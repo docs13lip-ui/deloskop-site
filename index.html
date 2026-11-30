@@ -1057,10 +1057,12 @@ html:not(.rezhim-otcheta) .hero .uv{width:100%;margin-top:0}
   // primer-legkij-v1 (25.10): пример «Условий сделки» просит только пакет «primer» (usloviya + sushchestvennoe + status-kod, ~130 КБ), а не весь отчёт (~535 КБ):
   // сервер пока отдаёт без сжатия, и каждый заход на главную без проверки скачивал полмегабайта. Весь отчёт — при проверке и намерении проверить.
   // Оба тега — async=false: исполняются в порядке вставки (как defer), «primer» всегда раньше «otchet».
-  var PRIMER_JS='/js/b/primer.0853a42333.js', OTCHET_JS='/js/b/otchet.a26a703e78.js', primerP=null, moduliP=null;
-  function teg(src){return new Promise(function(ok){var s=document.createElement('script');s.src=src;s.async=false;s.onload=s.onerror=function(){ok()};document.head.appendChild(s);});}
-  function gruzitPrimer(){if(!primerP)primerP=teg(PRIMER_JS);return primerP;}
-  function gruzitModuli(){if(moduliP)return moduliP;var p=gruzitPrimer();moduliP=Promise.all([p,teg(OTCHET_JS)]);return moduliP;}
+  // Сбой сети не блокирует отчёт, но следующий вызов повторяет только неудавшийся пакет.
+  // Успешный otchet помним отдельно: после сбоя primer его обработчики нельзя подключать повторно.
+  var PRIMER_JS='/js/b/primer.0853a42333.js', OTCHET_JS='/js/b/otchet.a26a703e78.js', primerP=null, otchetP=null, moduliP=null;
+  function teg(src){return new Promise(function(ok){var s=document.createElement('script');s.src=src;s.async=false;s.onload=function(){ok(true)};s.onerror=function(){ok(false)};document.head.appendChild(s);});}
+  function gruzitPrimer(){if(!primerP)primerP=teg(PRIMER_JS).then(function(gotov){if(!gotov)primerP=null;return gotov});return primerP;}
+  function gruzitModuli(){if(moduliP)return moduliP;var p=gruzitPrimer();if(!otchetP)otchetP=teg(OTCHET_JS).then(function(gotov){if(!gotov)otchetP=null;return gotov});moduliP=Promise.all([p,otchetP]).then(function(gotovy){if(!gotovy[0]||!gotovy[1])moduliP=null;});return moduliP;}
   function kogdaGotovo(p,f){p.then(function(){if(moduliGotovy)f();else document.addEventListener('DOMContentLoaded',function(){f()},{once:true});});}
   function kogdaModuli(f){kogdaGotovo(gruzitModuli(),f);}
   function kogdaPrimer(f){kogdaGotovo(gruzitPrimer(),f);}

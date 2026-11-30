@@ -145,6 +145,7 @@ select:disabled,input:disabled{background:var(--bg);color:var(--muted)}
 .vk-poyasn{margin:0 0 14px}
 a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .sg-svyaz{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:13px}
+#auSek{overflow-wrap:anywhere}#auJobs .nm b{white-space:normal;overflow:visible}
 </style>
 </head>
 <body>
@@ -197,6 +198,21 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
         <div class="pl pl--seryj" id="plGolos"><div class="pl__top"><span class="pl__dot"></span><b class="pl__n">—</b></div><p class="pl__p">что просят</p></div>
         <div class="pl pl--seryj" id="plLyudi"><div class="pl__top"><span class="pl__dot"></span><b class="pl__n">—</b></div><p class="pl__p">люди</p></div>
       </div>
+    </section>
+
+    <section class="card" id="auSek" hidden>
+      <div class="pult-head"><h2 style="margin:0">Автономные проверки</h2><button class="btn" type="button" id="auRun" disabled>Проверить сейчас</button></div>
+      <p class="muted">Контур проверяет метаданные загрузок 12 источников. Это не проверка полноты или свежести сведений обо всех компаниях.</p>
+      <p id="auState" role="status" aria-live="polite">Получаем состояние контура…</p>
+      <div class="stats">
+        <div class="stat"><b id="auCompleted">—</b><span>задач выполнено</span></div>
+        <div class="stat"><b id="auFailed">—</b><span>задач завершились ошибкой</span></div>
+        <div class="stat"><b id="auPending">—</b><span>задач ожидают или выполняются</span></div>
+      </div>
+      <p class="muted" id="auLast">Дата последнего выполнения неизвестна.</p>
+      <p class="muted" id="auRelease"></p>
+      <ul class="list" id="auJobs"></ul>
+      <p class="note" id="auNote" role="status" aria-live="polite"></p>
     </section>
 
     <section class="card" id="schSek" hidden>
@@ -417,6 +433,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   function vojti(){
     $('loading').hidden=true;$('adm').hidden=false;
     var A=function(){return isAdmin},tiho=function(){};
+    if(isAdmin&&window.DlkAutonomy)blok(function(){return DlkAutonomy.start(call,A)},tiho);
     if(window.DlkScheta)blok(function(){return DlkScheta.start(call,function(){return isAdmin},$('me').textContent)},tiho);
     if(window.DlkBazy)blok(function(){return DlkBazy.start(call,function(){return isAdmin})},tiho);
     if(window.DlkDokumenty)try{DlkDokumenty.start(call,function(){return isAdmin})}catch(_){}
@@ -440,6 +457,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 <script src="/js/admin-pult.js"></script>
 <script src="/js/admin-segodnya.js"></script>
 <script src="/js/admin-vk-stena.js"></script>
+<script src="/js/admin-autonomy.js"></script>
 <script src="/obnovleniya.js" defer></script>
 </body>
 </html>

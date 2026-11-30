@@ -152,6 +152,22 @@
     return { n: n, m: m, sloty: prim.map(function (g) { return g.status === 'ok'; }), tekst: t, ustarelo: ust, ne: ne };
   }
 
+  // Пояснение к уже посчитанной полноте: не меняет группы, число или вывод. Ответ группы может быть частичным.
+  function poyasnenie(G, r) {
+    var est = [], ne = [], dm = (r && r.damia) || {};
+    (G || []).forEach(function (g) {
+      if (g.status === 'n_a') return;
+      var nazv = KOROTKO[g.id] || g.nazv;
+      if (g.status === 'ok') {
+        est.push(nazv);
+        var opis = GRUPPY.filter(function (x) { return x.id === g.id; })[0];
+        if (opis && opis.damia && opis.damia.some(function (k) { return !dm[k] || typeof dm[k] !== 'object'; }))
+          ne.push(nazv + ' — часть ответов не получена');
+      } else ne.push(nazv + ' — ' + (METKA_NEIZV[g.status] || 'не проверяли') + (g.data ? ' (' + g.data + ')' : ''));
+    });
+    return { polucheno: est, ne: ne };
+  }
+
   // ---------- 1. Что это значит ----------
   function dataPravila(p) { var m = /(\d{4})-(\d{2})-(\d{2})/.exec(String(p || '')); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; }
   function vyvod(r, v) {
@@ -209,7 +225,7 @@
   function sobrat(r, opt) {
     opt = opt || {};
     var G = gruppy(r), vv = vyvod(r, opt.v);
-    return { vyvod: vv, polnota: polnota(G), deystviya: deystviya(r, vv, opt), fakty: fakty(r, G), gruppy: G };
+    return { vyvod: vv, polnota: polnota(G), poyasnenie: poyasnenie(G, r), deystviya: deystviya(r, vv, opt), fakty: fakty(r, G), gruppy: G };
   }
 
   // ---------- разметка ----------
@@ -225,6 +241,8 @@
     '.q4-avans{margin:0 0 16px;color:var(--ink2,#3A4868);font-size:15px}.q4-avans small{color:var(--muted,#5B6783);font-size:13px}' +
     '.q4-poln{background:var(--unk-bg);border:1px dashed var(--unk-line);border-radius:16px;padding:12px 14px;margin:0 0 18px;color:var(--unk);font-size:15px}' +
     '.q4-poln strong{color:var(--ink,#0D2247)}.q4-poln.vse{border-style:solid;border-color:var(--line,#E3DDCD);background:var(--card,#fff)}' +
+    '.q4-opis{margin:10px 0 0}.q4-opis>div+div{margin-top:8px}.q4-opis dt{display:inline;font-weight:600}.q4-opis dd{display:inline;margin:0}.q4-opis a{text-decoration:underline;text-underline-offset:2px}' +
+    '#cp-istochniki{scroll-margin-top:calc(var(--header-h,56px) + 16px)}' +
     '.q4-bar{display:flex;gap:4px;margin:0 0 10px}.q4-bar span{flex:1;height:6px;border-radius:3px;background:var(--ok,#16723F);transform-origin:left;animation:q4-ros .5s cubic-bezier(.2,.7,.2,1) both}' +
     '.q4-bar span.u{background:transparent;border:1px dashed var(--unk-line);animation:none}' +
     '@keyframes q4-ros{from{transform:scaleX(0)}to{transform:scaleX(1)}}@media(prefers-reduced-motion:reduce){.q4-bar span{animation:none}}' +
@@ -256,7 +274,15 @@
     h += '<div class="q4-poln' + (p.n === p.m ? ' vse' : '') + '" role="note" aria-label="Насколько полна проверка">';
     h += '<p class="q4-q" style="margin-bottom:10px"><b aria-hidden="true">2</b>Насколько полна проверка</p>';
     h += '<div class="q4-bar" aria-hidden="true">' + p.sloty.map(function (x) { return '<span' + (x ? '' : ' class="u"') + '></span>'; }).join('') + '</div>';
-    h += '<strong>' + esc(p.tekst[0]) + '</strong>' + (p.tekst.length > 1 ? ' ' + esc(p.tekst.slice(1).join(' ')) : '') + '</div>';
+    var po = o.poyasnenie || { polucheno: [], ne: [] };
+    // В плашке — короткий обзор; все полученные ответы и даты остаются в описи по ссылке.
+    var imena = po.polucheno.slice(0, 3).join(', '), eshche = po.polucheno.length - 3;
+    if (eshche > 0) imena += ' и ещё ' + eshche + NB + plural(eshche, 'группа', 'группы', 'групп');
+    h += '<strong>' + esc(p.tekst[0]) + '</strong>';
+    h += '<dl class="q4-opis"><div><dt>Что проверено: </dt><dd>' + (po.polucheno.length ? 'есть ответы — ' + esc(imena) + '.' : 'Ответов источников в этом отчёте нет.') + '</dd></div>';
+    h += '<div><dt>Чего не хватает: </dt><dd>' + (po.ne.length ? esc(po.ne.join('; ')) + '. Не проверяли — не значит «не нашли».' : 'Состав и даты ответов указаны ниже; ответ группы не означает проверку всех сведений.') + '</dd></div>';
+    h += '<div><dt>Что уточнить: </dt><dd><a href="#cp-istochniki">' + (po.ne.length ? 'Сверить недостающие сведения и даты в первоисточниках' : 'Сверить состав и даты источников') + '</a>.</dd></div></dl>';
+    h += '<p class="q4-leg">Индекс Делоскопа — наш расчёт по открытым данным, не оценка Банка России и не решение банка. <a href="/indeks/">Как считаем Индекс</a>.</p></div>';
     h += '<div class="q4-dej"><h2 class="q4-q"><b aria-hidden="true">3</b>Что сделать до оплаты</h2>';
     h += '<button class="q4-b p" type="button" data-q4-act="' + esc(d.glavnoe.vid) + '">' + esc(d.glavnoe.tekst) + '</button>';
     if (d.vtorye.length) h += '<div class="q4-dop">' + d.vtorye.map(function (x) { return '<a class="q4-b s" href="' + esc(x.href) + '" data-q4-act="' + esc(x.vid) + '">' + esc(x.tekst) + '</a>'; }).join('') + '</div>';
@@ -305,5 +331,5 @@
     return o;
   }
 
-  return { GRUPPY: GRUPPY, gruppy: gruppy, polnota: polnota, vyvod: vyvod, deystviya: deystviya, fakty: fakty, sobrat: sobrat, html: html, mount: mount, CSS: CSS, NEIZV: NEIZV };
+  return { GRUPPY: GRUPPY, gruppy: gruppy, polnota: polnota, poyasnenie: poyasnenie, vyvod: vyvod, deystviya: deystviya, fakty: fakty, sobrat: sobrat, html: html, mount: mount, CSS: CSS, NEIZV: NEIZV };
 });

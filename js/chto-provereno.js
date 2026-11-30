@@ -127,7 +127,7 @@
       var sam = (x.sam || []).map(function (a) { return '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(a.tekst) + '</a>'; }).join(', ');
       return '<li class="cp-net"><span class="cp-i" aria-hidden="true">○</span><span>' + esc(x.nazv) + (sam ? '<small>Проверьте сами: ' + sam + '</small>' : '') + '</span></li>';
     };
-    var h = '<div class="cp">';
+    var h = '<div class="cp" id="cp-istochniki" role="region" aria-label="Источники и даты проверки" tabindex="-1">';
     h += '<h3>Получено' + (o.na ? ' при проверке ' + esc(o.na) : '') + ' — ' + o.polucheno.length + '</h3>';
     h += o.polucheno.length ? '<ul>' + o.polucheno.map(li).join('') + '</ul>' : '<p class="cp-p">Сведений из источников в ответе нет.</p>';
     if (o.ne_proveryali.length) {

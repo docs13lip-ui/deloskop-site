@@ -48,7 +48,8 @@ test('ключ Яндекса есть, VK нет — одна кнопка, с�
   const [a] = el.querySelectorAll('[data-cherez]');
   assert.strictEqual(a.href, API + '/api/auth/yandex?next=%2Fcabinet.html');
   assert.match(el.textContent, /Войти с Яндекс ID/);
-  assert.match(el.textContent.replace(/\u00a0/g, ' '), /Пароль от Яндекс ID мы не видим\. Яндекс ID передаст нам имя, почту и номер профиля — по почте найдём ваш кабинет или создадим новый\./);
+  assert.match(el.textContent.replace(/\u00a0/g, ' '), /Пароль от Яндекс ID мы не видим\. Яндекс ID передаст нам идентификатор профиля и почту с вашего разрешения/);
+  assert.doesNotMatch(el.textContent, /передаст нам имя/);
   assert.doesNotMatch(el.textContent, /только имя/); // приходит и номер профиля
   assert.doesNotMatch(el.textContent, /VK ID/);
 });
@@ -58,14 +59,14 @@ test('обе кнопки — в порядке решения владельц�
   assert.strictEqual(await V.mount(el, { api: API, fetch: otvet({ vk: true, yandex: true }) }), 2);
   assert.deepStrictEqual(el.querySelectorAll('[data-cherez]').map((a) => a.attrs['data-cherez']), ['yandex', 'vk']);
   assert.match(el.textContent.replace(/\u00a0/g, ' '), /Яндекс ID и VK ID/);
-  assert.match(el.textContent.replace(/\u00a0/g, ' '), /VK ID мы не видим\. Площадка передаст нам имя, почту и номер профиля/);
+  assert.match(el.textContent.replace(/\u00a0/g, ' '), /VK ID мы не видим\. Площадка передаст нам идентификатор профиля и почту/);
 });
 
 test('next — только свой путь: чужие сайты и «//» не пропускаем (нет открытого редиректа)', () => {
   for (const plohoj of ['https://evil.ru/', '//evil.ru', '/\\evil.ru', 'javascript:alert(1)', '', null, 'cabinet.html', '/a b'])
     assert.strictEqual(V.svoj(plohoj), '/cabinet.html', String(plohoj));
   assert.strictEqual(V.svoj('/report.html?id=5'), '/report.html?id=5');
-  assert.strictEqual(V.ssylka(API, V.PROVAJDERY[1], '//evil.ru'), API + '/api/auth/vk?next=%2Fcabinet.html');
+  assert.strictEqual(V.ssylka(API, V.PROVAJDERY.find(p => p.id === 'vk'), '//evil.ru'), API + '/api/auth/vk?next=%2Fcabinet.html');
 });
 
 test('возврат с сервера: понятный текст ошибки по причине, метки убраны из адреса', () => {
@@ -74,7 +75,7 @@ test('возврат с сервера: понятный текст ошибки
   const loc = (q) => ({ search: q, pathname: '/cabinet.html', hash: '#watch' });
   let r = V.itog(loc('?vhod=oshibka&cherez=yandex&prichina=pochta&inn=7707083893'), hist);
   assert.strictEqual(r.ok, false);
-  assert.match(r.tekst, /^Яндекс\sID\sне\sпередал адрес почты/);
+  assert.match(r.tekst, /^Введите свою почту/);
   assert.strictEqual(novyj, '/cabinet.html?inn=7707083893#watch');
   r = V.itog(loc('?vhod=oshibka&cherez=vk&prichina=neznayu'), hist);
   assert.strictEqual(r.tekst, V.nb(V.PRICHINY.oshibka.replace(/\{p\}/g, 'VK ID')));
@@ -103,7 +104,7 @@ test('кабинет: место под кнопки скрыто, модуль 
   assert.match(vhod, /<div id="cherez" hidden><\/div>\s*<p class="oferta-vhod">/, 'кнопки — под почтой, над строкой об оферте');
   assert.ok(vhod.indexOf('id="fEmail"') < vhod.indexOf('id="cherez"'), 'главное действие — почта, кнопки площадок ниже');
   assert.match(kab, /<script src="\/js\/vhod-cherez\.js"><\/script>/);
-  assert.match(kab, /DlkVhodCherez\.mount\(\$\('cherez'\),\{api:API,next:'\/cabinet\.html'\}\)/);
+  assert.match(kab, /DlkVhodCherez\.mount\(\$\('cherez'\),\{api:API,next:A\?A\.providerNext\(location\)/);
   const js = chitat('js/vhod-cherez.js');
   assert.doesNotMatch(js, /innerHTML|document\.cookie|localStorage/);
   for (const t of [js, kab]) assert.doesNotMatch(t, /id\.vk\.(com|ru)|oauth\.yandex|passport\.yandex|vk\.com\/js|unpkg|sdk/i);
@@ -113,5 +114,39 @@ test('цели Метрики: ключ параметра vid есть в бе�
   const m = chitat('js/metrika.js');
   assert.match(m, /KLYUCHI = \{[^}]*\bvid: 1/);
   assert.match(chitat('js/vhod-cherez.js'), /dlkGoal\("vhod_cherez", \{ vid:/);
-  assert.match(chitat('cabinet.html'), /dlkGoal\('registration',\{vid:vhodItog\.cherez\}\)/);
+  assert.match(chitat('cabinet.html'), /dlkGoal\('registration',\{vid:vid\}\)/);
+});
+
+test('все комбинации трёх провайдеров: только strict true, Яндекс → Сбер → VK', async () => {
+  for (let mask = 0; mask < 8; mask++) {
+    const ids = ['yandex', 'sber', 'vk'];
+    const j = Object.fromEntries(ids.map((id, i) => [id, Boolean(mask & (1 << i))]));
+    const el = uzel('div');
+    assert.equal(await V.mount(el, { api: API, fetch: otvet(j) }), ids.filter(id => j[id]).length);
+    assert.deepEqual(el.querySelectorAll('[data-cherez]').map(a => a.attrs['data-cherez']), ids.filter(id => j[id]));
+  }
+  const el = uzel('div');
+  assert.equal(await V.mount(el, { api: API, fetch: otvet({ sber: 'true', google: true }) }), 0);
+});
+
+test('pending email — редактируемая подсказка; отсутствие почты не отменяет pending', () => {
+  assert.deepEqual(V.pending({ provider: 'sber', email: null }), { provider: 'sber', email: '', consent_revision: null });
+  assert.deepEqual(V.pending({ provider: 'vk', email: 'work@example.test', consent_revision: 'revision-A' }),
+    { provider: 'vk', email: 'work@example.test', consent_revision: 'revision-A' });
+  assert.equal(V.pending({ provider: 'sber', consent_revision: 'x'.repeat(129) }).consent_revision, null);
+  assert.equal(V.pending({ provider: 'unknown', email: 'a@b.test' }), null);
+  assert.equal(V.pending({ provider: 'sber', expires_at: '2000-01-01T00:00:00Z' }), null);
+});
+
+test('результат привязки: только linked/already_linked — успех, остальные сохраняют успешный вход с предупреждением', () => {
+  for (const status of ['linked', 'already_linked', 'expired', 'email_mismatch', 'conflict', 'not_requested', 'consent_changed', 'unavailable', 'new_unknown_status', 'constructor', '__proto__']) {
+    const r = V.linkResult({ status, provider: 'sber' }, null, true);
+    assert.equal(r.ok, ['linked', 'already_linked'].includes(status));
+    if (!r.ok) assert.match(r.text.replace(/\u00a0/g, ' '), /Вы вошли в кабинет|Вход выполнен/);
+  }
+  assert.equal(V.linkResult(null, { provider: 'sber' }, false).status, 'not_requested');
+  assert.equal(V.linkResult(null, null, false), null);
+  const r = V.itog({ search: '?vhod=oshibka&cherez=sber&prichina=link_required', pathname: '/cabinet.html' }, { replaceState() {} });
+  assert.equal(r.prichina, 'link_required');
+  assert.match(r.tekst.replace(/\u00a0/g, ' '), /Подтвердите почту один раз/);
 });

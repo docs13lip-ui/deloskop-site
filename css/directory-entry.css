@@ -1,0 +1,12 @@
+/* Главная: спокойный вход в существующий справочник, только glavnaya-stil. */
+.directory-entry{width:100%;max-width:720px;padding:16px 24px;border:1px solid var(--line);border-radius:var(--r-m,16px);background:var(--surface,transparent);text-align:left}
+.directory-entry__title{font-size:20px;line-height:1.35;letter-spacing:-.01em}
+.directory-entry__title a{display:inline-flex;align-items:center;gap:12px;min-height:44px;color:var(--ink);text-decoration:none}
+.directory-entry__title a:hover{color:var(--accent)}
+.directory-entry__title span{color:var(--accent);font-weight:500}
+.directory-entry__text{margin-top:4px;font-size:15px;line-height:1.5;color:var(--muted)}
+.directory-entry__links{display:flex;flex-wrap:wrap;gap:0 24px;list-style:none;padding:0;margin:8px 0 0}
+.directory-entry__links a{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:500}
+.rezhim-otcheta .directory-entry{display:none}
+@media(min-width:601px) and (max-width:1199px){.directory-entry{text-align:center}.directory-entry__links{justify-content:center}}
+@media(max-width:600px){html:not(.rezhim-otcheta) .hero-text>.directory-entry{order:-1}.directory-entry{padding:12px 16px}.directory-entry__links{gap:0 20px}}

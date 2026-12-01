@@ -100,3 +100,7 @@ html:not(.est-js) .ex-ix .zhi{--p:72}
 /* Подпись «Команда Делоскопа» в строке статьи ведёт на /o-proekte/#komanda: цвет строки и тонкая линия — читается как подпись, а не как кнопка. */
 .meta a.avtor{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
 .meta a.avtor:hover{text-decoration-color:currentColor}
+/* directory-v1: у справочника спокойное полотно вместо фонового движения и
+   фактуры. Остальные разделы сохраняют прежнее оформление и обе темы. */
+body.co::before{background:none;opacity:0;animation:none;transform:none;will-change:auto}
+body.co::after{display:none}

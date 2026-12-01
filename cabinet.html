@@ -69,8 +69,12 @@ ul.list .nm span{color:var(--muted);font-size:13px}
 .cherez{margin:14px 0 0}
 .cherez__ili{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-size:13px;color:var(--muted)}
 .cherez__ili::before,.cherez__ili::after{content:"";flex:1;height:1px;background:var(--line)}
-.cherez__ryad{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.cherez__ryad{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
 .cherez__btn{display:flex;align-items:center;justify-content:center;min-height:48px;text-align:center}
+.cherez__btn:focus-visible,#loginReturn:focus-visible,#providerLinkRetry:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media(max-width:640px){.cherez__ryad{grid-template-columns:minmax(0,1fr)}}
+.field input{min-width:0}
+.note.warn{color:var(--warn,#9a6700)}
 .cherez__pro{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--muted)}
 .retry{margin-left:8px}
 #nedWrap .ned{margin-top:8px;max-width:none}
@@ -238,6 +242,8 @@ ul.list .nm span{color:var(--muted);font-size:13px}
       <button class="btn primary" type="submit">Получить код</button>
     </form>
     <label class="sogl" id="soglVhod" hidden><input type="checkbox" id="rassylki"><span>Хочу получать письма Делоскопа о&nbsp;новых функциях, статьях и&nbsp;специальных предложениях. Согласие можно отозвать в&nbsp;любой момент ссылкой «Отписаться» в&nbsp;каждом письме. <a href="/rassylki/">Подробнее</a></span></label>
+    <label class="sogl" id="providerLinkWrap" hidden><input type="checkbox" id="providerLink"><span id="providerLinkText"></span></label>
+    <p class="note" id="providerLinkHelp" hidden>Можно указать другую почту, например рабочую. Код подтвердит доступ к&nbsp;ней. Без выбранного согласия вы&nbsp;войдёте в&nbsp;кабинет, а&nbsp;профиль сервиса останется неподключённым.</p>
     <form id="fCode" class="field" novalidate hidden style="margin-top:10px">
       <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" placeholder="Код из письма">
       <button class="btn primary" type="submit">Войти</button>
@@ -251,6 +257,9 @@ ul.list .nm span{color:var(--muted);font-size:13px}
 
   <!-- кабинет -->
   <div id="cab" hidden>
+    <p class="note" id="providerLinkResult" hidden role="status" aria-live="polite"></p>
+    <p><a class="btn" id="providerLinkRetry" hidden>Повторить подключение профиля</a></p>
+    <p><a class="btn" id="loginReturn" hidden>Вернуться к открытой странице</a></p>
     <section class="card">
       <div class="who">
         <div>
@@ -308,6 +317,7 @@ ul.list .nm span{color:var(--muted);font-size:13px}
 <script src="/js/nedavnie.js"></script>
 <script src="/js/papka-proverok.js"></script>
 <script src="/js/golos.js"></script>
+<script src="/js/auth-links.js"></script>
 <script src="/js/vhod-cherez.js"></script>
 <script>
 (function(){
@@ -374,7 +384,22 @@ ul.list .nm span{color:var(--muted);font-size:13px}
     }).catch(function(err){b.disabled=false;note($('pismaNote'),err.message,'err')})});
 
   // ---- вход по коду ----
-  var email='';
+  var email='',verifying=false,pendingProfile=null,pendingRequest=null,linkOutcome=null,linkFlowFinished=false;
+  var V=window.DlkVhodCherez,A=window.DlkAuthLinks;
+  function loadPending(){
+    if(pendingRequest)return pendingRequest;
+    pendingRequest=call('/api/auth/pending-link').then(function(j){
+      pendingProfile=V?V.pending(j):null;
+      $('providerLinkWrap').hidden=$('providerLinkHelp').hidden=!(pendingProfile&&pendingProfile.consent_revision);
+      $('providerLink').checked=false;
+      if(pendingProfile){
+        var p=V.PROVAJDERY.filter(function(x){return x.id===pendingProfile.provider})[0];
+        $('providerLinkText').textContent='Подключить '+p.imya+' к этому кабинету после подтверждения почты';
+        if(!$('email').value&&pendingProfile.email)$('email').value=pendingProfile.email;
+      }
+    }).catch(function(){pendingProfile=null;$('providerLinkWrap').hidden=$('providerLinkHelp').hidden=true;$('providerLink').checked=false;});
+    return pendingRequest;
+  }
   $('fEmail').onsubmit=function(e){e.preventDefault();
     email=$('email').value.trim().toLowerCase();
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){note($('lnote'),'Проверьте адрес почты','err');return}
@@ -383,12 +408,20 @@ ul.list .nm span{color:var(--muted);font-size:13px}
       $('fCode').hidden=false;$('code').focus();note($('lnote'),'Код отправлен на '+email+'. Письмо может идти до минуты — проверьте и «Спам».','ok');
     }).catch(function(err){note($('lnote'),err.message,'err')}).then(function(){b.disabled=false})};
   $('fCode').onsubmit=function(e){e.preventDefault();
+    if(verifying)return;
     var code=$('code').value.replace(/\D/g,'');
     if(code.length!==6){note($('lnote'),'Код — 6 цифр из письма','err');return}
-    var b=this.querySelector('button');b.disabled=true;
+    var b=this.querySelector('button');b.disabled=true;verifying=true;
     var sogl=galochka();
-    call('/api/auth/email/verify',{method:'POST',body:sGalochkoj({email:email,code:code})}).then(function(){if(window.dlkGoal){dlkGoal('registration');if(sogl)dlkGoal('rassylki_soglasie')}return load();})
-      .catch(function(err){note($('lnote'),err.message,'err')}).then(function(){b.disabled=false})};
+    var profile=pendingProfile,requested=!!(profile&&profile.consent_revision)&&!$('providerLinkWrap').hidden&&$('providerLink').checked;
+    var body=sGalochkoj({email:email,code:code});if(requested){body.provider_link=true;body.provider_link_revision=profile.consent_revision;}
+    call('/api/auth/email/verify',{method:'POST',body:body}).then(function(j){
+      linkFlowFinished=true;
+      linkOutcome=V?V.linkResult(j.provider_link,profile,requested):null;
+      if(profile&&!profile.consent_revision&&V)linkOutcome=V.linkResult({status:'unavailable',provider:profile.provider},null,false);
+      if(!linkOutcome&&wantsLink&&V)linkOutcome=V.linkResult({status:'unknown',provider:callbackProvider},null,false);
+      if(window.dlkGoal){dlkGoal('registration');if(sogl)dlkGoal('rassylki_soglasie')}return load();})
+      .catch(function(err){note($('lnote'),err.message,'err')}).then(function(){b.disabled=false;verifying=false})};
   $('code').addEventListener('input',function(){if(this.value.replace(/\D/g,'').length===6)$('fCode').requestSubmit()});
 
   $('logout').onclick=function(){call('/api/auth/logout',{method:'POST'}).catch(function(){}).then(function(){location.reload()})};
@@ -435,24 +468,38 @@ ul.list .nm span{color:var(--muted);font-size:13px}
     location.href='/?inn='+v};
   // ---- вход через Яндекс ID / VK ID (vhody-v2-sait): итог возврата с сервера и кнопки ----
   var vhodItog=window.DlkVhodCherez?DlkVhodCherez.itog():null;
+  var callbackProvider=vhodItog&&vhodItog.cherez;
+  var wantsLink=!!(vhodItog&&vhodItog.prichina==='link_required');
   // zapusk-blokov-v1 (17.11): этот сценарий исполняется до пакета «yadro» (defer), где живёт dlkGoal, — цель регистрации
   // через Яндекс ID / VK ID терялась всегда. Отправляем её после DOMContentLoaded (к нему defer-пакеты уже исполнены).
-  if(vhodItog&&vhodItog.novyj){var celVhoda=function(){if(window.dlkGoal)dlkGoal('registration',{vid:vhodItog.cherez})};
-    if(window.dlkGoal)celVhoda();else document.addEventListener('DOMContentLoaded',celVhoda,{once:true})}
+  function celVhoda(){if(vhodItog&&vhodItog.novyj){var vid=vhodItog.cherez;vhodItog.novyj=false;
+    var send=function(){if(window.dlkGoal)dlkGoal('registration',{vid:vid})};
+    if(window.dlkGoal)send();else document.addEventListener('DOMContentLoaded',send,{once:true})}}
   function showLogin(){
+    if(A)A.rememberCabinet(location,history,document.referrer);
     try{localStorage.removeItem('dlk_voshel')}catch(e){}$('login').hidden=false;$('cab').hidden=true;$('logout').hidden=true;
     $('goCheck').className='btn';
     $('nedWrap').hidden=!(window.Nedavnie&&Nedavnie.render($('ned')));
     proverSoglasie();
-    if(window.DlkVhodCherez&&API)DlkVhodCherez.mount($('cherez'),{api:API,next:'/cabinet.html'});
-    if(vhodItog&&vhodItog.tekst){note($('lnote'),vhodItog.tekst,'err');vhodItog=null}
+    if(window.DlkVhodCherez&&API)DlkVhodCherez.mount($('cherez'),{api:API,next:A?A.providerNext(location):'/cabinet.html'});
+    if(API)loadPending();
+    if(vhodItog&&vhodItog.tekst){note($('lnote'),vhodItog.tekst,vhodItog.prichina==='link_required'?'':'err');vhodItog=null}
   }
   function load(){
     $('loading').hidden=false;$('loading').textContent='Загружаем кабинет…';
-    return call('/api/me').then(function(j){
+    return Promise.all([call('/api/me'),loadPending()]).then(function(values){var j=values[0];
       $('loading').hidden=true;
-      if(!j.user){showLogin();if(soglItog){note($('lnote'),soglItog[1]==='ok'?soglItog[0]:'Ссылка устарела или уже не действует. Войдите и включите подписку в кабинете — пришлём новое письмо.',soglItog[1]);soglItog=null}return}
+      if(!j.user||((wantsLink||pendingProfile)&&!linkFlowFinished)){showLogin();if(soglItog){note($('lnote'),soglItog[1]==='ok'?soglItog[0]:'Ссылка устарела или уже не действует. Войдите и включите подписку в кабинете — пришлём новое письмо.',soglItog[1]);soglItog=null}return}
       var u=j.user;try{localStorage.setItem('dlk_voshel','1')}catch(e){}$('login').hidden=true;$('nedWrap').hidden=true;$('cab').hidden=false;$('logout').hidden=false;
+      celVhoda();
+      var back=A&&A.returnTarget(location);
+      if(linkOutcome){
+        var notice=$('providerLinkResult');notice.hidden=false;note(notice,linkOutcome.text,linkOutcome.ok?'ok':'warn');
+        var retry=pendingProfile&&$('cherez').querySelector('[data-cherez="'+pendingProfile.provider+'"]');
+        if(!linkOutcome.ok&&retry){$('providerLinkRetry').href=retry.href;$('providerLinkRetry').hidden=false;}
+        if(back&&!linkOutcome.ok){$('loginReturn').href=back;$('loginReturn').hidden=false;}
+      }
+      if(back&&(!linkOutcome||linkOutcome.ok)){location.replace(back);return;}
       $('goCheck').className='btn primary';
       $('uname').textContent=u.name||'Личный кабинет';
       $('uemail').textContent=u.email||'';

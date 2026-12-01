@@ -12,6 +12,7 @@
       "css/otchet.css",
       "css/perehod.css",
       "css/vitrina.css",
+      "css/directory-entry.css",
       "css/vizual2.css",
       "css/glubina.css"
     ],
@@ -37,7 +38,8 @@
       "js/perehod.js",
       "js/zhivoj-otchet.js",
       "js/vitrina.js",
-      "js/poisk.js"
+      "js/poisk.js",
+      "js/auth-links.js"
     ],
     "glavnaya-sinhr": [
       "js/limit.js",

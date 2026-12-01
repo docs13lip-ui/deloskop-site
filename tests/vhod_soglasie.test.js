@@ -30,7 +30,7 @@ test('строка об оферте под кнопкой; вход не зав
   // поле rassylki уходит только при отмеченной и видимой галочке; кнопки входа не блокируются
   assert.ok(S.includes("function sGalochkoj(b){if(galochka())b.rassylki=true;return b}"));
   assert.ok(S.includes("return !!(g&&!$('soglVhod').hidden&&g.checked)"));
-  assert.ok(S.includes("body:sGalochkoj({email:email})") && S.includes("body:sGalochkoj({email:email,code:code})"));
+  assert.ok(S.includes("body:sGalochkoj({email:email})") && S.includes("var body=sGalochkoj({email:email,code:code})"));
   assert.ok(!/rassylki'\)\.checked\)\s*return/.test(S) && !/disabled=!\$\('rassylki'\)/.test(S), 'галочка — не условие входа');
 });
 

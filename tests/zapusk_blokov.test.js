@@ -92,7 +92,7 @@ test('в разметке: внешние файлы блоков — обычн
 
 // Кабинет: цель регистрации через Яндекс ID / VK ID — после того как defer-пакет «yadro» определил dlkGoal
 function kabinetCel(dlkGoalSrazu) {
-  const kusok = KABINET.match(/ {2}if\(vhodItog&&vhodItog\.novyj\)\{[\s\S]*?\{once:true\}\)\}/);
+  const kusok = KABINET.match(/ {2}function celVhoda\(\)\{[\s\S]*?\{once:true\}\)\}\}/);
   assert.ok(kusok, 'кусок с целью регистрации найден');
   const celi = []; const slushateli = [];
   const window = {};
@@ -102,6 +102,8 @@ function kabinetCel(dlkGoalSrazu) {
     document: { addEventListener(t, f) { if (t === 'DOMContentLoaded') slushateli.push(f); } } };
   ctx.dlkGoal = (...a) => window.dlkGoal(...a);
   vm.runInNewContext(kusok[0], ctx);
+  assert.deepStrictEqual(celi, [], 'callback-параметры сами по себе не подтверждают сессию');
+  vm.runInNewContext('celVhoda();celVhoda();', ctx); // load calls it only after /api/me has a user
   return { celi, poyavilsya() { window.dlkGoal = goal; slushateli.splice(0).forEach(f => f()); } };
 }
 

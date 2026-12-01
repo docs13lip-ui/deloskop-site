@@ -1,4 +1,4 @@
-/* Делоскоп — вход через Яндекс ID и VK ID (vhody-v2-sait).
+/* Делоскоп — вход через Яндекс ID, Сбер ID и VK ID.
    Кнопки появляются, только когда сервер сам говорит, что ключи провайдера вставлены:
    GET /api/auth/vhody → {"yandex": true, "vk": false}. Нет ответа, 404, false — кнопок нет,
    экран входа такой же, как сейчас (вход по коду на почту). Иначе кнопка вела бы в ошибку .
@@ -8,15 +8,18 @@
    registration {vid} при новом аккаунте (ключ vid — из белого списка KLYUCHI в js/metrika.js). */
 (function (w) {
   "use strict";
+  var links = typeof module === "object" && module.exports ? require("./auth-links.js") : w.DlkAuthLinks;
   var PROVAJDERY = [
     { id: "yandex", imya: "Яндекс ID", put: "/api/auth/yandex" },
+    { id: "sber", imya: "Сбер ID", put: "/api/auth/sber" },
     { id: "vk", imya: "VK ID", put: "/api/auth/vk" }
   ];
   var PRICHINY = {
     otmena: "Вход через {p} отменён. Можно войти по коду на почту.",
-    pochta: "{p} не передал адрес почты — без него мы не найдём ваш кабинет. Разрешите доступ к почте или войдите по коду.",
+    pochta: "Введите свою почту и подтвердите её кодом, чтобы войти в кабинет.",
     ustarela: "Ссылка входа устарела. Нажмите «{p}» ещё раз.",
     zanyato: "Этот профиль {p} уже привязан к другому кабинету Делоскопа. Войдите по коду на почту того кабинета.",
+    link_required: "Подтвердите почту один раз, чтобы подключить этот способ входа.",
     oshibka: "Не получилось войти через {p}. Попробуйте ещё раз или войдите по коду на почту."
   };
 
@@ -34,8 +37,7 @@
 
   // только свой адрес: «/путь», без «//» и схем — иначе вход превращается в открытый редирект
   function svoj(next) {
-    next = String(next || "");
-    return /^\/(?![\/\\])[^\s]*$/.test(next) ? next : "/cabinet.html";
+    return links ? links.safe(next) : "/cabinet.html";
   }
 
   function ssylka(api, p, next) {
@@ -51,13 +53,14 @@
     var c = (/[?&]cherez=([a-z]+)/.exec(q) || [])[1];
     var p = imya(c);
     if (!p) return null;
-    var pr = (/[?&]prichina=([a-z]+)/.exec(q) || [])[1];
+    var pr = (/[?&]prichina=([a-z_]+)(?:&|$)/.exec(q) || [])[1];
     var ok = m[1] === "ok";
     var r = {
       ok: ok,
       cherez: c,
+      prichina: pr || null,
       novyj: ok && /[?&]novyj=1(?:&|$)/.test(q),
-      tekst: ok ? "" : nb((PRICHINY[pr] || PRICHINY.oshibka).replace(/\{p\}/g, p))
+      tekst: ok ? "" : nb((Object.prototype.hasOwnProperty.call(PRICHINY, pr) ? PRICHINY[pr] : PRICHINY.oshibka).replace(/\{p\}/g, p))
     };
     hist = hist || w.history;
     try {
@@ -74,6 +77,8 @@
     if (!spisok.length) return null;
     var box = doc.createElement("div");
     box.className = "cherez";
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "Другие способы входа");
     var ili = doc.createElement("p");
     ili.className = "cherez__ili";
     ili.textContent = "или";
@@ -91,16 +96,42 @@
     box.appendChild(ryad);
     var pr = doc.createElement("p");
     pr.className = "cherez__pro";
-    // площадка передаёт и номер профиля — «только имя и почта» было бы неточно (152-ФЗ)
+    // Имя не обещаем: вход использует идентификатор профиля и разрешённую почту.
     pr.textContent = nb("Пароль от " + spisok.map(function (p) { return p.imya; }).join(" и ") +
       " мы не видим. " + (spisok.length > 1 ? "Площадка" : spisok[0].imya) +
-      " передаст нам имя, почту и номер профиля — по почте найдём ваш кабинет или создадим новый.");
+      " передаст нам идентификатор профиля и почту с вашего разрешения. Подключение профиля к существующему кабинету подтверждается кодом на почту.");
     box.appendChild(pr);
     box.addEventListener("click", function (e) {
       var a = e.target.closest ? e.target.closest("[data-cherez]") : null;
       if (a && typeof w.dlkGoal === "function") w.dlkGoal("vhod_cherez", { vid: a.getAttribute("data-cherez") });
     });
     return box;
+  }
+
+  function pending(j, now) {
+    if (!j || !imya(j.provider)) return null;
+    var email = typeof j.email === "string" && j.email.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(j.email) ? j.email : "";
+    if (j.expires_at && (!isFinite(Date.parse(j.expires_at)) || Date.parse(j.expires_at) <= (now || Date.now()))) return null;
+    var revision = typeof j.consent_revision === "string" && /^[\x21-\x7e]{1,128}$/.test(j.consent_revision) ? j.consent_revision : null;
+    return { provider: j.provider, email: email, consent_revision: revision };
+  }
+  function linkResult(result, profile, requested) {
+    if (!result && !profile && !requested) return null;
+    var status = result && result.status || (requested ? "unknown" : "not_requested");
+    var p = imya(result && result.provider) || imya(profile && profile.provider) || "сервиса";
+    var text = {
+      linked: "Профиль {p} подключён к этому кабинету.",
+      already_linked: "Профиль {p} уже подключён к этому кабинету.",
+      expired: "Вы вошли в кабинет. Профиль {p} не подключён: время подтверждения истекло. Начните вход через сервис заново.",
+      email_mismatch: "Вы вошли в кабинет. Профиль {p} не подключён: подтверждена другая почта.",
+      conflict: "Вы вошли в кабинет. Профиль {p} не подключён: он уже связан с другим кабинетом.",
+      not_requested: "Вы вошли в кабинет. Профиль {p} не подключён: согласие на подключение не выбрано.",
+      consent_changed: "Профиль для подключения изменился в другой вкладке. Вход выполнен, подключение не сделано. Начните подключение заново.",
+      unavailable: "Вы вошли в кабинет. Подключение профиля {p} временно недоступно. Начните вход через сервис заново.",
+      unknown: "Вы вошли в кабинет. Подключение профиля {p} не подтверждено."
+    };
+    return { ok: status === "linked" || status === "already_linked", status: status,
+      text: nb((Object.prototype.hasOwnProperty.call(text, status) ? text[status] : text.unknown).replace(/\{p\}/g, p)) };
   }
 
   // mount(контейнер, {api, next, fetch}) → Promise<число показанных кнопок>
@@ -121,7 +152,8 @@
       });
   }
 
-  var api = { nb: nb, mount: mount, itog: itog, svoj: svoj, ssylka: ssylka, PROVAJDERY: PROVAJDERY, PRICHINY: PRICHINY };
+  var api = { nb: nb, mount: mount, itog: itog, svoj: svoj, ssylka: ssylka, pending: pending,
+    linkResult: linkResult, PROVAJDERY: PROVAJDERY, PRICHINY: PRICHINY };
   if (typeof module === "object" && module.exports) module.exports = api;
   w.DlkVhodCherez = api;
 })(typeof window !== "undefined" ? window : globalThis);

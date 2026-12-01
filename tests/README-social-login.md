@@ -1,0 +1,15 @@
+# Social login UI acceptance
+
+`node --test tests/auth_links.test.js tests/vhod_cherez.test.js tests/vhod_soglasie.test.js tests/zapusk_blokov.test.js tests/auth_return_search.test.js`
+
+`node tests/social_login_dom.js` uses Chromium/Playwright and intercepts every request. It exercises the real cabinet HTML at 320/390/1280 px in both themes, keyboard focus, editable/missing provider email, explicit unchecked link consent, link-result warnings, an existing session, availability failure, Sber-disabled metadata, and return to an existing company/report or an unsaved check. The unsaved check keeps the original INN in the search field without calling `/api/check`. Service workers are blocked and context-wide routes intercept requests, including navigation. The saved-destination stub opts into the same CSS navigation transition as the real pages; return assertions wait for the final URL and load instead of a temporary cabinet state. No real provider login, OTP email or API mutation occurs. Screenshots/results default to `/tmp/deloskop-social-login-qa` (`SOCIAL_QA_DIR` overrides it).
+
+Provider availability means the backend currently advertises that provider. It does not establish a successful real OAuth round trip. Sber remains hidden unless the response contains boolean `sber: true`. No provider SDK is loaded.
+
+Unknown profiles use the existing OTP form. Pending email is an unverified, editable hint, including an empty hint. `provider_link: true` is sent only with an explicit checked link checkbox during OTP verification; newsletter/cookie choices are independent. An OTP login may succeed without linking. The UI displays the returned link status and pauses return on warnings so they remain visible.
+
+Link consent includes `provider_link_revision` copied from the exact displayed pending profile's `consent_revision`. Without a valid revision the link checkbox is hidden and no linking flag is sent, even if a stale DOM checkbox is checked. A changed pending context returns `consent_changed`: login remains successful, linking is not reported as done, and a visible warning asks the user to start linking again. The revision is never placed in URLs or analytics.
+
+Return stays inside the cabinet callback. A saved report URL comes only from its existing route or an already rendered report link. Dynamic checks without a saved report return to search with the original query, not an automatic new check. Same-origin referrer is a fallback for static company/report pages; a missing/foreign referrer leaves the user in the cabinet. No new browser history, snapshots or accounts are migrated to a server by this UI.
+
+The helper is standalone in cabinet and included in the existing page-specific `glavnaya` bundle for index, preserving the initial request budget. Shared `yadro` and generated company pages are unchanged. Referrer fallback cannot recover a fragment that the browser did not send; explicit `next` preserves it. A visitor with a valid session can still open the cabinet normally. Release notes are reserved and handled separately by the release owner.

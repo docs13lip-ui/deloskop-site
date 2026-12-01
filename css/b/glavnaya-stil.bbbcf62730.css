@@ -1,4 +1,4 @@
-/* Делоскоп · пакет «glavnaya-stil» — собран tests/sobrat_js.py из 5 файлов (partials/sborka.json). Правьте исходники, не этот файл. */
+/* Делоскоп · пакет «glavnaya-stil» — собран tests/sobrat_js.py из 6 файлов (partials/sborka.json). Правьте исходники, не этот файл. */
 /* --- /css/otchet.css --- */
 :root{--r-doc:16px;--line-2:#D8D1BE;--ok-dot:#16723F;--warn-dot:#B86E00;--bad-dot:#B3261E;--na:#9CA8C2}
 .n{font-variant-numeric:tabular-nums}
@@ -589,6 +589,18 @@ border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,va
 .vv-inn__n{margin:12px 0 0;color:var(--ink-2);font-size:15px}
 @media (max-width:520px){.vv-inn__f{flex-direction:column}.vv-inn__f input{padding:0 12px}}
 .vv .vit{padding-top:24px}
+/* --- /css/directory-entry.css --- */
+.directory-entry{width:100%;max-width:720px;padding:16px 24px;border:1px solid var(--line);border-radius:var(--r-m,16px);background:var(--surface,transparent);text-align:left}
+.directory-entry__title{font-size:20px;line-height:1.35;letter-spacing:-.01em}
+.directory-entry__title a{display:inline-flex;align-items:center;gap:12px;min-height:44px;color:var(--ink);text-decoration:none}
+.directory-entry__title a:hover{color:var(--accent)}
+.directory-entry__title span{color:var(--accent);font-weight:500}
+.directory-entry__text{margin-top:4px;font-size:15px;line-height:1.5;color:var(--muted)}
+.directory-entry__links{display:flex;flex-wrap:wrap;gap:0 24px;list-style:none;padding:0;margin:8px 0 0}
+.directory-entry__links a{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:500}
+.rezhim-otcheta .directory-entry{display:none}
+@media(min-width:601px) and (max-width:1199px){.directory-entry{text-align:center}.directory-entry__links{justify-content:center}}
+@media(max-width:600px){html:not(.rezhim-otcheta) .hero-text>.directory-entry{order:-1}.directory-entry{padding:12px 16px}.directory-entry__links{gap:0 20px}}
 /* --- /css/vizual2.css --- */
 .ex-vid{display:flex;gap:4px;padding:4px;margin:18px 28px 2px;border-radius:999px;background:rgba(13,34,71,.05);width:max-content;max-width:calc(100% - 56px)}
 .ex-vid[hidden]{display:none}
@@ -731,3 +743,5 @@ body::before{animation:none;transform:none}
 @media print{body::before,body::after{display:none}.report.ex{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}}
 .meta a.avtor{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
 .meta a.avtor:hover{text-decoration-color:currentColor}
+body.co::before{background:none;opacity:0;animation:none;transform:none;will-change:auto}
+body.co::after{display:none}

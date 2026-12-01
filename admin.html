@@ -146,6 +146,7 @@ select:disabled,input:disabled{background:var(--bg);color:var(--muted)}
 a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .sg-svyaz{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:13px}
 #auSek{overflow-wrap:anywhere}#auJobs .nm b{white-space:normal;overflow:visible}
+#soSek{overflow-wrap:anywhere}#soPosts .social-post{display:block}.social-post h3{margin:0 0 8px;font-size:17px}.social-preview{white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -213,6 +214,16 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
       <p class="muted" id="auRelease"></p>
       <ul class="list" id="auJobs"></ul>
       <p class="note" id="auNote" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card" id="soSek" hidden>
+      <div class="pult-head"><h2 style="margin:0">Соцсети: план и предпросмотр</h2><button class="btn" type="button" id="soRefresh">Обновить обзор</button></div>
+      <p class="muted">Только чтение локального плана и текстов ВК. Этот блок ничего не публикует и не включает автопостинг; расписание других площадок здесь не ведётся.</p>
+      <p class="muted">Предпросмотр воспроизводит локальные тексты. Актуальность утверждений и источников не проверена.</p>
+      <p id="soState" role="status" aria-live="polite">Получаем локальный план…</p>
+      <p class="muted" id="soConfig">Состояние настроек неизвестно.</p>
+      <details><summary>Официальные аккаунты и что пока не проверено</summary><ul id="soAccounts"></ul></details>
+      <details><summary>Текстовый предпросмотр — до 10 постов</summary><ul class="list" id="soPosts"></ul></details>
     </section>
 
     <section class="card" id="schSek" hidden>
@@ -434,6 +445,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
     $('loading').hidden=true;$('adm').hidden=false;
     var A=function(){return isAdmin},tiho=function(){};
     if(isAdmin&&window.DlkAutonomy)blok(function(){return DlkAutonomy.start(call,A)},tiho);
+    if(isAdmin&&window.DlkSocialOverview)blok(function(){return DlkSocialOverview.start(call,A)},tiho);
     if(window.DlkScheta)blok(function(){return DlkScheta.start(call,function(){return isAdmin},$('me').textContent)},tiho);
     if(window.DlkBazy)blok(function(){return DlkBazy.start(call,function(){return isAdmin})},tiho);
     if(window.DlkDokumenty)try{DlkDokumenty.start(call,function(){return isAdmin})}catch(_){}
@@ -458,6 +470,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 <script src="/js/admin-segodnya.js"></script>
 <script src="/js/admin-vk-stena.js"></script>
 <script src="/js/admin-autonomy.js"></script>
+<script src="/js/admin-social-overview.js"></script>
 <script src="/obnovleniya.js" defer></script>
 </body>
 </html>

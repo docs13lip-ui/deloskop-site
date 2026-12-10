@@ -1,9 +1,9 @@
 # Делоскоп: проверка и выкладка сайта — ЕДИНЫЙ поток (v2, 28.09.2026, [Ночные запуски]).
 # Заменяет два файла: прежний proverka-i-vykladka.yml (тесты + деплой) и proverki.yml из site-v5 (расширенные проверки PR).
 #   PR в main      → полный набор проверок + сводка «что меняет PR» (красный крестик = не сливать).
-#   merge в main   → те же проверки → деплой в Timeweb (приложение 258987) → сайт отвечает новой версией
+#   push в main    → Timeweb собирает основное приложение по main. GitHub проверяет сайт после тестов.
 #                    → IndexNow: Яндексу уходят изменённые страницы из sitemap (сам, без кнопки).
-# Нужен секрет репозитория TIMEWEB_TOKEN (уже есть — автовыкладка работает с 26.09).
+# Ручной повтор деплоя использует переменную репозитория TIMEWEB_SITE_APP_ID и секрет TIMEWEB_TOKEN.
 name: Проверка и выкладка
 
 on:
@@ -14,7 +14,11 @@ on:
   workflow_dispatch:
     inputs:
       bez_testov:
-        description: "Срочно выложить без тестов (только если тесты сломаны не по вине сайта)"
+        description: "Пропустить тесты перед проверкой опубликованного сайта"
+        type: boolean
+        default: false
+      repeat_deploy:
+        description: "Запросить повторную сборку рабочего приложения в Timeweb"
         type: boolean
         default: false
 
@@ -109,7 +113,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   vykladka:
-    name: Выкладка в Timeweb
+    name: Проверка публикации в Timeweb
     needs: testy
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (needs.testy.result == 'success' || needs.testy.result == 'skipped') }}
     runs-on: ubuntu-latest
@@ -122,25 +126,23 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Запустить деплой коммита
+      - name: Повторно запустить сборку по ручному запросу
+        if: github.event_name == 'workflow_dispatch' && inputs.repeat_deploy
         env:
           TIMEWEB_TOKEN: ${{ secrets.TIMEWEB_TOKEN }}
+          TIMEWEB_SITE_APP_ID: ${{ vars.TIMEWEB_SITE_APP_ID }}
         run: |
-          if [ -z "$TIMEWEB_TOKEN" ]; then
-            echo "::warning::Секрет TIMEWEB_TOKEN не задан — автовыкладка пропущена, выложить вручную в Timeweb."
-            echo "NET_TOKENA=1" >> "$GITHUB_ENV"
-            exit 0
+          if [[ ! "$TIMEWEB_SITE_APP_ID" =~ ^[1-9][0-9]*$ || -z "$TIMEWEB_TOKEN" ]]; then
+            echo "::error::Для ручного деплоя задайте TIMEWEB_SITE_APP_ID и TIMEWEB_TOKEN в настройках репозитория."
+            exit 1
           fi
-          code=$(curl -s -o otvet.json -w "%{http_code}" -X POST \
-            "https://api.timeweb.cloud/api/v1/apps/258987/deploy" \
-            -H "Authorization: Bearer $TIMEWEB_TOKEN" \
-            -H "Content-Type: application/json" \
-            -d "{\"commit_sha\":\"${GITHUB_SHA}\"}")
-          echo "Ответ Timeweb: $code"; head -c 600 otvet.json; echo
-          test "$code" -ge 200 -a "$code" -lt 300
+          curl --silent --show-error --fail --max-time 30 --output /dev/null \
+            --request POST "https://api.timeweb.cloud/api/v1/apps/${TIMEWEB_SITE_APP_ID}/deploy" \
+            --header "Authorization: Bearer ${TIMEWEB_TOKEN}" \
+            --header "Content-Type: application/json" \
+            --data "{\"commit_sha\":\"${GITHUB_SHA}\"}"
 
       - name: Дождаться новой версии на живом сайте
-        if: env.NET_TOKENA != '1'
         # Не просто «сайт отвечает», а «отвечает ЭТОЙ версией»: верхняя запись ленты «Что нового» на живом = в коммите.
         run: |
           ZHDEM=$(python3 tests/versiya_lenty.py)
@@ -153,12 +155,11 @@ jobs:
             sleep 15
           done
           if [ -n "$ZHDEM" ] && [ "$ZHIVOE" != "$ZHDEM" ]; then
-            echo "::error::За 10 минут живой сайт не показал новую версию: ждали $ZHDEM, на сайте ${ZHIVOE:-нет ответа}. Смотреть журнал сборки в Timeweb → deloskop-site."
+            echo "::error::За 10 минут живой сайт не показал новую версию: ждали $ZHDEM, на сайте ${ZHIVOE:-нет ответа}. Проверьте журнал сборки рабочего приложения в Timeweb."
             exit 1
           fi
 
       - name: Главные страницы отвечают 200
-        if: env.NET_TOKENA != '1'
         run: |
           ploho=0
           for p in / /tarify/ /indeks/ /osnovatel/ /oferta/ /politika/ /skoraya-115-fz/ /obnovleniya/ /sitemap.xml /robots.txt; do
@@ -169,7 +170,7 @@ jobs:
           if [ "$ploho" = "1" ]; then echo "::error::Не все главные страницы отвечают 200 — см. список выше."; exit 1; fi
 
       - name: IndexNow — сообщить Яндексу об изменённых страницах
-        if: env.NET_TOKENA != '1' && github.event_name == 'push'
+        if: github.event_name == 'push'
         # не блокирует выкладку: сайт уже на живом; при сбое — кнопка «IndexNow — сообщить Яндексу» вручную
         continue-on-error: true
         env:

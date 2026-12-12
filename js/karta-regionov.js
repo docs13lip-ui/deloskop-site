@@ -11,7 +11,7 @@
       n % 10 >= 2 && n % 10 <= 4 ? few : many);
   const cards = n => label(n, 'карточка', 'карточки', 'карточек');
 
-  function group(items, contours) {
+  function group(items, contours, sector) {
     const byName = new Map(), groups = {}, used = new Set();
     function add(code, name) {
       groups[code] = {code, name, items: [], counts: Object.fromEntries(Object.keys(forms).map(k => [k, 0]))};
@@ -25,6 +25,7 @@
       const match = /^\/company\/(\d{10})-[a-z0-9-]+\/$/.exec(item.href);
       if (!match || used.has(match[1])) continue;
       used.add(match[1]);
+      if (sector && item.sector !== sector) continue;
       // Первые цифры ИНН не обязательно совпадают с текущим адресом.
       const area = groups[byName.get(item.region) || 'unknown'];
       const first = item.name.trim().split(/\s+/)[0].toUpperCase();
@@ -33,6 +34,14 @@
       area.counts[form]++;
     }
     return groups;
+  }
+
+  function compare(regions, first, second) {
+    if (!first || !second || first === second || first === 'unknown' || second === 'unknown') return [];
+    if (!regions[first] || !regions[second]) return [];
+    return [first, second].map(code => ({
+      code, name: regions[code].name, count: regions[code].items.length
+    }));
   }
 
   function verified(data, contours) {
@@ -63,18 +72,44 @@
       if (text !== undefined) node.textContent = text;
       return node;
     };
-    const items = [];
-    doc.querySelectorAll('.co-sec[id^="o-"] .co-sos--cols > li').forEach(li => {
-      const a = li.querySelector('a'), detail = li.querySelector('.caption');
-      if (a && detail) items.push({name: a.textContent, href: a.getAttribute('href'),
-        region: detail.dataset.region, caption: detail.textContent});
+    const items = [], sectors = new Map();
+    doc.querySelectorAll('.co-sec[id^="o-"]').forEach(section => {
+      // Заголовки небольших отраслей могут быть без ссылки. Число в h2 и
+      // счётчики общего каталога не подходят для подсчёта выбранной группы.
+      const heading = section.querySelector('h2')?.cloneNode(true);
+      heading?.querySelector('.caption')?.remove();
+      if (heading?.textContent.trim()) sectors.set(section.id, heading.textContent.trim());
+      section.querySelectorAll('.co-sos--cols > li').forEach(li => {
+        const a = li.querySelector('a'), detail = li.querySelector('.caption');
+        if (a && detail) items.push({name: a.textContent, href: a.getAttribute('href'),
+          region: detail.dataset.region, caption: detail.textContent, sector: section.id});
+      });
     });
-    const regions = group(items, contours);
+    const catalog = group(items, contours);
+    let regions = catalog;
     const areas = Object.values(regions).filter(r => r.code !== 'unknown').sort((a,b) => a.name.localeCompare(b.name, 'ru'));
-    const covered = areas.filter(r => r.items.length);
-    const total = covered.reduce((sum, r) => sum + r.items.length, 0);
-    const unknown = regions.unknown.items.length;
     const svg = el('svg'), view = el('view'), choices = el('region'), tip = el('tip');
+    const filters = make('div'), pair = make('div');
+    filters.className = 'kr-filters';
+    pair.id = 'kr-pair';
+    pair.setAttribute('aria-live', 'polite');
+    el('modes').after(filters, pair);
+    function field(key, title, placeholder) {
+      const wrapper = make('label'), caption = make('span', title), input = make('select');
+      wrapper.className = 'kr-field';
+      caption.className = 'caption';
+      input.id = 'kr-' + key;
+      input.add(new Option(placeholder, ''));
+      wrapper.append(caption, input);
+      filters.appendChild(wrapper);
+      return input;
+    }
+    const sector = field('sector', 'Отрасль по основному ОКВЭД', 'Все отрасли');
+    const second = field('compare', 'Сравнить с регионом', 'Без сравнения');
+    for (const [id, title] of [...sectors].sort((a,b) => a[1].localeCompare(b[1], 'ru'))) {
+      sector.add(new Option(title, id));
+    }
+    sector.disabled = !sectors.size;
     const paths = {}, dots = {};
     let selected = '77', displayed = '', zoom = 1, stats = null, official = false;
     let filtered = [], cursor = 0;
@@ -92,9 +127,10 @@
     for (const region of areas) {
       const code = region.code;
       choices.add(new Option(region.name, code));
+      second.add(new Option(region.name, code));
       paths[code] = shape('path', code, {d: contours[code].d});
     }
-    if (unknown) choices.add(new Option(regions.unknown.name + ' · ' + unknown, 'unknown'));
+    if (catalog.unknown.items.length) choices.add(new Option(catalog.unknown.name, 'unknown'));
     for (const code of ['77', '78', '92']) {
       const area = contours[code];
       dots[code] = shape('circle', code, {cx: area.x, cy: area.y, r: 7});
@@ -116,11 +152,11 @@
       if (start && list.children[start]) list.children[start].firstChild.focus();
     }
 
-    function reveal(form) {
-      const region = regions[selected];
+    function reveal(form, code = selected) {
+      const region = regions[code];
       filtered = region.items.filter(x => !form || x.form === form);
       if (!filtered.length) return;
-      el('list-title').textContent = [region.name, forms[form], cards(filtered.length)].filter(Boolean).join(' · ');
+      el('list-title').textContent = [region.name, sectors.get(sector.value), forms[form], cards(filtered.length)].filter(Boolean).join(' · ');
       el('links').replaceChildren();
       cursor = 0; showBatch();
       el('results').hidden = false;
@@ -141,7 +177,8 @@
       pin.style.display = area ? '' : 'none';
       el('name').textContent = r.name;
       el('label').textContent = official ? 'Действующие на ' + stats.asOf.split('-').reverse().join('.') : 'Карточки Делоскопа';
-      el('total').textContent = official ? content(code) : n ? cards(n) : 'Пока нет карточек';
+      el('total').textContent = official ? content(code) : n ? cards(n) :
+        sector.value ? 'Нет карточек этой отрасли' : 'Пока нет карточек';
       const box = el('forms');
       box.replaceChildren();
       const counts = official ? stats.regions[code] : r.counts;
@@ -166,7 +203,9 @@
         }
       }
       if (!official) {
-        const msg = make('p', n ? 'ИП в этой подборке не представлены.' : 'Сведения о числе ИП и организаций в регионе пока недоступны.');
+        const msg = make('p', n ? 'ИП в этой подборке не представлены.' :
+          sector.value ? 'Попробуйте другую отрасль или выберите «Все отрасли».' :
+            'Сведения о числе ИП и организаций в регионе пока недоступны.');
         msg.className = 'caption'; box.appendChild(msg);
       }
       el('list').hidden = !r.items.length;
@@ -179,14 +218,49 @@
       view.scrollLeft = view.scrollWidth * area.x / 1200 - view.clientWidth / 2;
       view.scrollTop = view.scrollHeight * area.y / 660 - view.clientHeight / 2;
     }
+    function drawPair() {
+      second.disabled = selected === 'unknown';
+      if (second.disabled) second.value = '';
+      for (const option of second.options) option.disabled = option.value === selected;
+      const rows = compare(regions, selected, second.value);
+      pair.replaceChildren();
+      pair.hidden = !rows.length;
+      if (!rows.length) return;
+      const title = make('p', (sectors.get(sector.value) || 'Все отрасли') + ' · Карточки в подборке');
+      title.className = 'caption';
+      pair.appendChild(title);
+      for (const row of rows) {
+        const item = make(row.count ? 'button' : 'div');
+        item.className = 'kr-pair-row';
+        item.append(make('span', row.name), make('b', row.count ? cards(row.count) + ' →' : 'Нет карточек'));
+        if (row.count) {
+          item.type = 'button';
+          item.setAttribute('aria-controls', 'kr-results');
+          item.addEventListener('click', () => reveal(null, row.code));
+        }
+        pair.appendChild(item);
+      }
+    }
+
     function select(code) {
       if (!regions[code] || (official && code === 'unknown')) return;
       if (code !== selected) el('results').hidden = true;
+      // При выборе на карте второго региона меняем их местами.
+      if (second.value === code) second.value = selected;
       selected = choices.value = code;
+      drawPair();
       display(code); tip.hidden = true;
     }
 
     function draw() {
+      filters.hidden = official;
+      if (official) { sector.value = ''; second.value = ''; }
+      regions = sector.value ? group(items, contours, sector.value) : catalog;
+      const covered = areas.filter(r => regions[r.code].items.length);
+      const total = covered.reduce((sum, r) => sum + regions[r.code].items.length, 0);
+      const unknown = regions.unknown.items.length;
+      el('results').hidden = true;
+      el('links').replaceChildren();
       el('coverage').textContent = official ? 'Действующие ИП, КФХ и юридические лица по данным ФНС' :
         cards(total) + ' · ' + label(covered.length, 'регион', 'региона', 'регионов') + ' · Выборка справочника';
       el('origin').replaceChildren();
@@ -209,7 +283,10 @@
         }
       }
       const opt = choices.querySelector('[value="unknown"]');
-      if (opt) opt.disabled = opt.hidden = official;
+      if (opt) {
+        opt.disabled = opt.hidden = official || !unknown;
+        opt.textContent = regions.unknown.name + ' · ' + unknown;
+      }
       el('local').setAttribute('aria-pressed', String(!official));
       el('fns').setAttribute('aria-pressed', String(official));
       const scale = el('scale');
@@ -225,9 +302,14 @@
       }
       displayed = '';
       for (const path of Object.values(paths)) path.classList.remove('kr-current');
-      select(official && selected === 'unknown' ? '77' : selected);
+      select((official || !unknown) && selected === 'unknown' ? '77' : selected);
     }
-svg.addEventListener('pointermove', e => {
+    sector.addEventListener('change', draw);
+    second.addEventListener('change', () => {
+      el('results').hidden = true;
+      drawPair();
+    });
+    svg.addEventListener('pointermove', e => {
       if (e.pointerType === 'touch') return;
       const code = e.target.dataset.code;
       if (!code) { display(selected); tip.hidden = true; return; }
@@ -288,6 +370,6 @@ svg.addEventListener('pointermove', e => {
     }
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = {group, verified, cards};
+  if (typeof module !== 'undefined' && module.exports) module.exports = {group, compare, verified, cards};
   if (typeof document !== 'undefined') init(document, window.DlkKontury);
 })();

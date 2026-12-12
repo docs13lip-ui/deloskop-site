@@ -6,7 +6,7 @@
  *   ИНН предпринимателя — персональные данные. В тексте перед отправкой вырезаем почту, телефоны и 10–12-значные числа
  *   (сервер делает то же самое — вторая защита). Хранится у нас только отметка «эту страницу уже оценили».
  * Блок ставится сам — перед подвалом страницы, куда подключён этот файл (отчёт, Паспорт, карточка компании).
- * Сервер не ответил (до выкладки API beta-v1 — 404) — благодарим и предлагаем письмо: отзыв не теряется.
+ * Подтверждение — только HTTP 204. При сбое оставляем текст в открытой вкладке и предлагаем повтор с тем же id.
  * namerenie-v1 (04.10.2026, метрика беты М6 «намерение платить», ТЗ [команда] 04.10): сразу после «Да, полезно» или
  * «Не понял» — один вопрос «Перед следующей оплатой поставщику проверите его здесь же?» («Да» / «Пока нет»). Только в бете
  * и только на отчёте, Паспорте и карточке компании; один раз на страницу. Ответ — только цель Метрики namerenie_da /
@@ -78,14 +78,23 @@
   var API = /(^|\.)deloskop\.ru$/.test(location.hostname) ? "https://api.deloskop.ru" : "";
   var beta = !!document.querySelector('meta[name="deloskop-rezhim"][content="beta"]');
   function uzhe() { try { return !!localStorage.getItem(KLYUCH + stranica(location.pathname)); } catch (e) { return false; } }
-  function zapomnit() { try { localStorage.setItem(KLYUCH + stranica(location.pathname), String(Date.now())); } catch (e) {} }
+  function zapomnit(path) { try { localStorage.setItem(KLYUCH + path, String(Date.now())); } catch (e) {} }
   var KLYUCH_N = "dlk_namerenie:";
   function uzheN() { try { return !!localStorage.getItem(KLYUCH_N + stranica(location.pathname)); } catch (e) { return false; } }
   function zapomnitN() { try { localStorage.setItem(KLYUCH_N + stranica(location.pathname), String(Date.now())); } catch (e) {} }
-  function otpravit(b) {
-    if (!API && location.protocol === "file:") return Promise.reject();
-    return fetch(API + "/api/otzyv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r; });
+  async function otpravit(b) {
+    if (!API && location.protocol === "file:") throw new Error();
+    var controller = new AbortController(), timer;
+    try {
+      var timeout = new Promise(function (_, reject) {
+        timer = root.setTimeout(function () { controller.abort(); reject(new Error()); }, 10000);
+      });
+      var response = await Promise.race([timeout, root.fetch(API + "/api/otzyv", {
+        method: "POST", signal: controller.signal, credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify(b)
+      })]);
+      if (response.status !== 204 || response.redirected) throw new Error();
+    } finally { root.clearTimeout(timer); }
   }
   function cel(c, p) { try { if (window.dlkGoal) window.dlkGoal(c, p); } catch (e) {} }
 
@@ -99,9 +108,17 @@
     ".otz__r{display:flex;gap:8px;flex-wrap:wrap}.otz :focus-visible{outline:3px solid #12305F;outline-offset:2px}" +
     ".otz__n{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;margin-top:12px;padding:18px 20px;border-radius:16px;background:#fff;box-shadow:0 1px 2px rgba(13,34,71,.04)}" +
     ".otz__n .otz__q{font-size:17px}.otz__r--n{flex-wrap:nowrap}.otz__r--n .otz__b{min-width:96px}.otz__n .otz__s{margin:0;font-size:15px;color:#5B6783}" +
+    ".otz__b[hidden]{display:none}.otz__b:disabled{opacity:.65;cursor:progress}.otz__f{min-width:0}.otz__state{margin:0;font-size:15px;overflow-wrap:anywhere}" +
     "@media print{.otz{display:none}}";
 
   function blok() {
+    // На карточке можно отдельно сообщить об ошибке даже после оценки.
+    if (vid(location.pathname) === "kartochka" && document.querySelector(".co-head") &&
+        !document.querySelector('script[src="/js/obratnaya-svyaz.js"]')) {
+      var script = document.createElement("script");
+      script.src = "/js/obratnaya-svyaz.js";
+      document.head.appendChild(script);
+    }
     if (document.querySelector("[data-otzyv]")) return;
     var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
     var d = document.createElement("section");
@@ -112,34 +129,77 @@
     d.innerHTML = '<div class="otz__in"><p class="otz__q">Полезно?<span>' + (beta ? "Идёт открытая бета — ваш ответ решает, что доделать первым." : "Ответ помогает сделать Делоскоп понятнее.") + '</span></p>' +
       '<button type="button" class="otz__b" data-o="polezno">Да, полезно</button>' +
       '<button type="button" class="otz__b otz__b--tiho" data-o="neponyal">Не понял</button></div>';
-    d.querySelectorAll("[data-o]").forEach(function (b) { b.addEventListener("click", function () { ocenit(d, b.getAttribute("data-o")); }); });
+    var started = false;
+    d.querySelectorAll("[data-o]").forEach(function (b) { b.addEventListener("click", function () {
+      if (started) return;
+      started = true;
+      ocenit(d, b.getAttribute("data-o"));
+    }); });
   }
 
-  function spasibo(d, ok) {
-    d.querySelector(".otz__in").innerHTML = '<p class="otz__q" tabindex="-1">Спасибо! Читаем каждый ответ.' +
-      (ok ? "" : '<span>Сайт не принял ответ — если не трудно, <a href="mailto:help@deloskop.ru?subject=%D0%9E%D1%82%D0%B7%D1%8B%D0%B2">напишите нам</a>.</span>') + "</p>";
+  function spasibo(d, sTekstom) {
+    d.querySelector(".otz__in").innerHTML = '<p class="otz__q" tabindex="-1" role="status">' +
+      (sTekstom ? "Спасибо! Оценка и комментарий приняты." : "Спасибо! Оценка принята.") + "</p>";
     try { d.querySelector(".otz__q").focus(); } catch (e) {}
   }
 
   function ocenit(d, ocenka) {
-    zapomnit(); cel("otzyv", { ocenka: ocenka, vid: vid(stranica(location.pathname)) });
-    var id = novyjId();
-    var pervyj = otpravit(telo(location.pathname, ocenka, "", beta, id));
-    pervyj.catch(function () {}); // до выкладки API ответа нет — без «Uncaught (in promise)» в консоли; «Спасибо» решают обработчики ниже
+    var id = novyjId(), path = stranica(location.pathname);
+    var confirmed = false, busy = false, done = false;
     var vopros = ocenka === "polezno" ? "Что было самым полезным? Чего не хватило?" : "Что было непонятно?";
-    d.querySelector(".otz__in").innerHTML = '<p class="otz__q">Спасибо!<span>' + vopros + " Одной строкой, если хотите.</span></p>" +
-      '<div class="otz__f"><label class="vh" for="otz-t">' + vopros + '</label><textarea id="otz-t" maxlength="' + MAX + '" placeholder="Необязательно"></textarea>' +
-      '<p class="otz__m">Без имён, телефонов и почты — ответ анонимный.</p>' +
-      '<div class="otz__r"><button type="button" class="otz__b" data-go>Отправить</button><button type="button" class="otz__b otz__b--tiho" data-net>Не сейчас</button></div></div>';
-    var ta = d.querySelector("textarea");
+    d.querySelector(".otz__in").innerHTML = '<label class="otz__q" for="otz-t">' + vopros + '</label>' +
+      '<div class="otz__f"><textarea id="otz-t" maxlength="' + MAX + '" placeholder="Комментарий по желанию" autocomplete="off" aria-describedby="otz-hint otz-state"></textarea>' +
+      '<p class="otz__m" id="otz-hint">Не указывайте имена, телефоны и почту. При закрытии страницы черновик исчезнет.</p>' +
+      '<p class="otz__state" id="otz-state" role="status" aria-live="polite" aria-atomic="true"></p>' +
+      '<div class="otz__r"><button type="button" class="otz__b" data-go>Отправить комментарий</button><button type="button" class="otz__b otz__b--tiho" data-net>Без комментария</button></div></div>';
+    var ta = d.querySelector("textarea"), state = d.querySelector("#otz-state");
+    var go = d.querySelector("[data-go]"), skip = d.querySelector("[data-net]");
     try { ta.focus({ preventScroll: true }); } catch (e) {}
     namerenie(d);
-    d.querySelector("[data-net]").addEventListener("click", function () { pervyj.then(function () { spasibo(d, true); }, function () { spasibo(d, false); }); });
-    d.querySelector("[data-go]").addEventListener("click", function () {
-      var t = chistyj(ta.value);
-      if (!t) { pervyj.then(function () { spasibo(d, true); }, function () { spasibo(d, false); }); return; }
-      otpravit(telo(location.pathname, ocenka, t, beta, id)).then(function () { spasibo(d, true); }, function () { spasibo(d, false); });
+
+    // Пока сохраняется оценка, текст уже можно набирать. Следующий запрос — только по кнопке.
+    async function send(first) {
+      if (busy || done) return;
+      var body = telo(path, ocenka, first ? "" : ta.value, beta, id);
+      if (confirmed && !body.tekst) {
+        state.textContent = "Введите комментарий или оставьте только оценку.";
+        ta.focus();
+        return;
+      }
+      busy = go.disabled = skip.disabled = true;
+      ta.readOnly = !first;
+      state.textContent = body.tekst ? "Отправляем отзыв…" : "Отправляем оценку…";
+      try {
+        await otpravit(body);
+      } catch (e) {
+        state.textContent = confirmed
+          ? "Оценка принята. Доставка комментария не подтверждена. Попробуйте ещё раз."
+          : "Доставка оценки не подтверждена. Повторите отправку или напишите на help@deloskop.ru.";
+        go.textContent = "Повторить отправку";
+        skip.hidden = !confirmed;
+        return;
+      } finally {
+        busy = go.disabled = skip.disabled = ta.readOnly = false;
+      }
+      if (!confirmed) {
+        confirmed = true;
+        zapomnit(path);
+        cel("otzyv", { ocenka: ocenka, vid: body.vid });
+      }
+      if (first) {
+        state.textContent = "Оценка принята. Комментарий можно отправить отдельно.";
+      } else {
+        done = true;
+        spasibo(d, !!body.tekst);
+      }
+    }
+    go.addEventListener("click", function () { send(false); });
+    skip.addEventListener("click", function () {
+      if (busy || done || !confirmed) return;
+      done = true;
+      spasibo(d, false);
     });
+    send(true);
   }
 
   // namerenie-v1: вопрос — продолжение карточки «Полезно?», ниже неё через 12 px

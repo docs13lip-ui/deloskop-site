@@ -70,6 +70,16 @@ select:disabled,input:disabled{background:var(--bg);color:var(--muted)}
 .users .meta{color:var(--muted);font-size:13px}
 .tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;background:var(--bg);color:var(--muted);margin-left:6px;vertical-align:1px}
 .tag.admin{background:#EEF3FD;color:var(--accent)} .tag.tester{background:var(--warn-bg);color:var(--warn)} .tag.blocked{background:var(--bad-bg);color:var(--bad)}
+#fbSek{overflow-wrap:anywhere}
+#fbSek .stats{margin:12px 0}
+#fbSek .field{align-items:flex-end}
+#fbSek .field label{display:grid;gap:4px;max-width:100%;font-weight:500}
+#fbSek .field select{min-width:0;width:100%}
+#fbSek .field .fb-new{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer}
+.fb-new input{flex:none;min-height:0;width:18px;height:18px;accent-color:var(--accent);padding:0;margin:0}
+#fbSek :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#fbSek a{text-decoration:underline;text-underline-offset:3px}
+#fbSek .fb .pill{margin-right:8px}
 .fb{padding:12px 0;border-top:1px solid var(--line)} .fb p{margin:4px 0 0;white-space:pre-wrap}
 .log{font-size:15px} .log li{padding:8px 0}
 .help{background:var(--bg);border-radius:16px;padding:12px 14px;font-size:15px;color:var(--ink2);margin-top:14px}
@@ -178,7 +188,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
         <div class="stat"><b id="sActive">0</b><span>заходили за сутки</span></div>
         <div class="stat"><b id="sToday">0</b><span>проверок сегодня</span></div>
         <div class="stat"><b id="sWeek">0</b><span>проверок за 7 дней</span></div>
-        <div class="stat"><b id="sFb">0</b><span>новых отзывов</span></div>
+        <div class="stat"><b id="sFb">—</b><span>новых отзывов всего</span></div>
       </div>
     </section>
 
@@ -318,6 +328,26 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 
     <section class="card" id="fbSek">
       <h2>Отзывы и обращения</h2>
+      <div id="fbTools" hidden>
+        <p class="muted" id="fbScope"></p>
+        <div class="stats">
+          <div class="stat"><b id="fbNew">—</b><span>Новые</span></div>
+          <div class="stat"><b id="fbProblems">—</b><span>Проблемы</span></div>
+          <div class="stat"><b id="fbIdeas">—</b><span>Идеи</span></div>
+        </div>
+        <div class="field" role="group" aria-label="Фильтры обращений">
+          <label>Тема<select id="fbKind" aria-controls="fb">
+            <option value="">Все темы</option><option value="problem">Проблемы</option><option value="idea">Идеи</option>
+            <option value="praise">Похвала</option><option value="report_vote">Оценки отчётов</option>
+          </select></label>
+          <label>Откуда пишут<select id="fbSource" aria-controls="fb">
+            <option value="">Все страницы</option><option value="card">Карточки</option><option value="catalog">Каталог и карта</option>
+            <option value="compare">Сравнение</option><option value="home">Главная</option><option value="other">Остальные</option>
+          </select></label>
+          <label class="fb-new"><input type="checkbox" id="fbOnlyNew" aria-controls="fb">Только новые</label>
+        </div>
+        <p id="fbCount" class="note" role="status" aria-live="polite"></p>
+      </div>
       <div id="fb"></div>
     </section>
 
@@ -363,7 +393,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
     var s=j.summary;isAdmin=j.me.role==='admin';
     $('me').textContent=j.me.email;$('myrole').textContent=ROLES[j.me.role];$('myrole').className='rolepill '+j.me.role;
     $('sUsers').textContent=s.users;$('sNew').textContent=s.users_7d;$('sActive').textContent=s.active_1d;
-    $('sToday').textContent=s.checks_today;$('sWeek').textContent=s.checks_7d;$('sFb').textContent=s.feedback_new;
+    $('sToday').textContent=s.checks_today;$('sWeek').textContent=s.checks_7d;$('sFb').textContent=Number.isSafeInteger(s.feedback_new)&&s.feedback_new>=0?s.feedback_new:'—';
     gotovStranica.then(function(){zapustitSejchas(s)});
     Array.prototype.forEach.call($('fRole').elements,function(el){el.disabled=!isAdmin});
     if(!isAdmin)note($('rNote'),'Вы тестировщик: можно смотреть, менять роли и тарифы — только администратору.');
@@ -403,12 +433,56 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
       .catch(function(err){note($('rNote'),err.message,'err')}).then(function(){b.disabled=false})};
   $('fSearch').onsubmit=function(e){e.preventDefault();loadUsers().catch(function(err){note($('uNote'),err.message,'err')})};
 
+  // Только последняя выборка формы. Общий счётчик новых отзывов приходит из /summary.
+  function feedbackSource(page){
+    var path=typeof page==='string'?page.split(/[?#]/)[0]:'';
+    if(/^\/company\/\d{10}(?:-[a-z0-9-]+)?\/$/.test(path))return {key:'card',label:'Карточка компании',path:path};
+    if(path==='/company/')return {key:'catalog',label:'Каталог и карта'};
+    if(path==='/sravnit/')return {key:'compare',label:'Сравнение'};
+    if(path==='/')return {key:'home',label:'Главная'};
+    return {key:'other',label:'Другая страница'};
+  }
+  function feedbackText(message){
+    return typeof message==='string'?message
+      .replace(/https?:\/\/\S+/gi,'[ссылка]')
+      .replace(/[^\s@]+@[^\s@]+/g,'[почта]')
+      .replace(/(?:\+?\d[\s().-]*){9,}\d/g,'[номер]'):'';
+  }
+  function feedbackItem(f){
+    var source=feedbackSource(f.page);
+    var where=source.path?'<a href="'+esc(source.path)+'">'+source.label+'</a>':source.label;
+    var kind=Object.prototype.hasOwnProperty.call(KINDS,f.kind)?KINDS[f.kind]:'Обращение';
+    var rating=Number.isInteger(f.rating)&&f.rating>=1&&f.rating<=5?' · оценка '+f.rating+' из 5':'';
+    var date=typeof f.created_at==='string'&&Number.isFinite(Date.parse(f.created_at))?dt(f.created_at,true)+' МСК':'Дата неизвестна';
+    var message=feedbackText(f.message);
+    return '<div class="fb"><div class="meta muted">'+(f.status==='new'?'<span class="pill low">Новое</span>':'')+
+      esc(kind)+rating+' · '+where+' · '+esc(date)+(f.has_email===true?' · Оставлена почта для ответа':'')+
+      '</div>'+(message?'<p>'+esc(message)+'</p>':'')+'</div>';
+  }
   function loadFeedback(){return call('/api/admin/feedback').then(function(j){
-    var rows=j.feedback||[];
-    $('fb').innerHTML=rows.length?rows.map(function(f){
-      return '<div class="fb"><div class="meta muted">'+esc(KINDS[f.kind]||f.kind)+(f.rating?' · оценка '+f.rating+' из 5':'')+' · '+dt(f.created_at,true)+
-        (f.email?' · '+esc(f.email):'')+(f.page?' · '+esc(f.page):'')+'</div>'+(f.message?'<p>'+esc(f.message)+'</p>':'')+'</div>'}).join('')
-      :'<p class="empty">Отзывов пока нет.</p>';
+    if(!j||!Array.isArray(j.feedback)||j.feedback.some(function(f){
+      return !f||typeof f.status!=='string'||!f.status||typeof f.kind!=='string'||!f.kind;
+    }))throw new Error('Неполные данные отзывов');
+    var rows=j.feedback.filter(function(f){return f.status!=='spam'});
+    if(!rows.length){
+      $('fb').innerHTML=j.feedback.length?'<p class="empty">Среди последних обращений все отмечены как спам.</p>':'<p class="empty">Отзывов пока нет.</p>';
+      return;
+    }
+    $('fbScope').textContent='Последние обращения по форме сайта. Загружено '+j.feedback.length+' из возможных 50. В сводке и списке без спама — '+rows.length+'.';
+    $('fbNew').textContent=rows.filter(function(f){return f.status==='new'}).length;
+    $('fbProblems').textContent=rows.filter(function(f){return f.kind==='problem'}).length;
+    $('fbIdeas').textContent=rows.filter(function(f){return f.kind==='idea'}).length;
+    var kind=$('fbKind'),source=$('fbSource'),onlyNew=$('fbOnlyNew');
+    function show(){
+      var selected=rows.filter(function(f){
+        return (!kind.value||f.kind===kind.value)&&(!source.value||feedbackSource(f.page).key===source.value)&&(!onlyNew.checked||f.status==='new');
+      });
+      $('fbCount').textContent='Показано '+selected.length+' из '+rows.length;
+      $('fb').innerHTML=selected.length?selected.map(feedbackItem).join(''):'<p class="empty">Нет подходящих обращений. Измените фильтры.</p>';
+    }
+    kind.onchange=source.onchange=onlyNew.onchange=show;
+    $('fbTools').hidden=false;
+    show();
   })}
   function loadLog(){return call('/api/admin/log').then(function(j){
     var rows=j.log||[];

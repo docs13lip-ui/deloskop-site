@@ -666,12 +666,17 @@ POISK_HABA = """<div class="co-sec co-find" id="co-find" role="search" aria-labe
 </section>
 <script src="/js/kontury-regionov.js" defer></script>
 <script src="/js/karta-regionov.js" defer></script>
+<script src="/js/obratnaya-svyaz.js" defer></script>
 """
 
 
 def s_poiskom_haba(t, kart):
     """Поиск только на первой странице статического каталога. Сохраняем исходные ссылки и подписи."""
     regiony = {k["inn"]: k["region"] for k in kart if k.get("region")}
+    # Первая страница включает поиск и карту. Описание и OG используют один и тот же охват.
+    t = t.replace("Компании в Делоскопе: проверка по ИНН — Делоскоп", "Справочник компаний по ИНН, регионам и отраслям — Делоскоп")
+    t = t.replace("с выводами по открытым реестрам: доходы, штат, налоги и долги — у каждой цифры источник и дата сведений.",
+                  "в справочнике. Поиск по ИНН и названию, карта регионов, выручка и налоговые долги. Сравнение двух поставщиков.")
 
     def dopolnit(m):
         region = regiony.get(m.group(1))

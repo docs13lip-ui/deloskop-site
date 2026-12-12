@@ -2,8 +2,16 @@
 .kr{--kr-bg:#f3f7fa;--kr-zero:#d2ddea;--kr-a:#96ccda;--kr-b:#56a4c2;--kr-c:#246f99;--kr-d:#103f68;--kr-pin:#f5b941;--kr-stroke:#fff;scroll-margin-top:84px}
 [data-theme=dark] .kr{--kr-bg:#091a38;--kr-zero:#2a4266;--kr-a:#236082;--kr-b:#3387a8;--kr-c:#62b7c8;--kr-d:#aae7de;--kr-stroke:#0a1a36}
 .kr[hidden],.kr [hidden]{display:none}
-.kr-top,.kr-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(292px,30%);gap:var(--s-5)}
-.kr-top{align-items:center;margin-bottom:var(--s-5)}
+.kr-top,.kr-grid,.kr-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(292px,30%);gap:var(--s-5)}
+.kr-top{align-items:center;margin-bottom:var(--s-2)}
+.kr-filters{align-items:end;margin-bottom:var(--s-4)}
+#kr-pair:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;padding:12px 16px;margin-bottom:16px;border-radius:var(--r-m);background:var(--kr-bg)}
+#kr-pair p{grid-column:1/-1}
+.kr-pair-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font:inherit;font-size:var(--t-small);color:var(--ink-2);background:none;border:0;text-align:left;overflow-wrap:anywhere;padding:0}
+.kr-pair-row b{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
+button.kr-pair-row{color:var(--accent);cursor:pointer}
+button.kr-pair-row b{border-bottom:1px solid currentColor}
+button.kr-pair-row:hover span{text-decoration:underline}
 .co .kr #kr-title{font-size:clamp(23px,2.4vw,32px);line-height:1.16;margin:0 0 7px;letter-spacing:-.03em}
 #kr-coverage,.kr-field select,.kr-row,.kr-foot{font-size:var(--t-small)}
 #kr-coverage{color:var(--ink-2)}
@@ -53,11 +61,16 @@ button.kr-row:hover,button.kr-row:focus-visible{background:var(--accent-soft)}
 #kr-modes button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 @media(max-width:940px){
  .kr-top,.kr-grid{grid-template-columns:minmax(0,1fr);gap:12px}
- .kr-top{margin-bottom:16px}
+ .kr-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .kr-side{padding:16px}
  #kr-scale{gap:4px 10px;margin-top:8px}
  .kr-zoom{position:static;width:max-content;margin:6px auto}
  #kr-tip{display:none}
  .kr-field select{font-size:var(--t-body)}
+}
+@media(max-width:670px){
+ .kr-filters,#kr-pair:not([hidden]){grid-template-columns:minmax(0,1fr)}
+ #kr-pair:not([hidden]){padding:10px 12px}
+ .kr-pair-row+.kr-pair-row{border-top:1px solid var(--line)}
 }
 @media print{.kr-zoom,.kr-help,.kr-field,#kr-list,#kr-more,#kr-modes{display:none}}

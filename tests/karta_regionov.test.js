@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
-const {group, verified, cards} = require('../js/karta-regionov.js');
+const {group, compare, verified, cards} = require('../js/karta-regionov.js');
 const contours = require('../js/kontury-regionov.js');
 const root = path.resolve(__dirname, '..');
 
@@ -11,6 +11,29 @@ test('Карта. Склонение зависит от двух последн
   for (const n of [0, 5, 11, 12, 14, 111]) assert.equal(cards(n), n + ' карточек');
   for (const n of [1, 21, 101]) assert.equal(cards(n), n + ' карточка');
   for (const n of [2, 4, 22, 124]) assert.equal(cards(n), n + ' карточки');
+});
+
+test('Карта. Сравнение двух регионов ограничено выбранной отраслью и карточками с адресом', () => {
+  const items = [
+    ['Москва', 'ООО', 'o-trade'], ['Москва', 'ПАО', 'o-trade'],
+    ['Москва', 'АО', 'o-machines'], ['Калужская область', 'АО', 'o-machines'],
+    ['Калужская область', 'ООО', 'o-trade'], ['', 'ООО', 'o-trade']
+  ].map(([region, form, sector], i) => ({
+    region, name: form + ' «Пример»', sector, href: '/company/480000000' + i + '-test/'
+  }));
+  items.push({...items[0], sector: 'o-machines'});
+  const trade = group(items, contours, 'o-trade');
+  assert.deepEqual(compare(trade, '77', '40'), [
+    {code: '77', name: 'Москва', count: 2},
+    {code: '40', name: 'Калужская область', count: 1}
+  ]);
+  assert.deepEqual(trade['77'].counts, {ooo: 1, ao: 0, pao: 1, oao: 0, zao: 0, other: 0});
+  assert.equal(trade.unknown.items.length, 1);
+  assert.deepEqual(compare(trade, '40', '48').map(r => r.count), [1, 0]);
+  assert.deepEqual(compare(group(items, contours, 'o-machines'), '40', '77').map(r => r.count), [1, 1]);
+  assert.deepEqual(compare(group(items, contours), '77', '40').map(r => r.count), [3, 2]);
+  for (const code of ['77', '', 'unknown', '100']) assert.deepEqual(compare(trade, '77', code), []);
+  assert.deepEqual(compare(trade, 'unknown', '40'), []);
 });
 
 test('Карта. Регион определяется по адресу, формы по отдельному слову, ИП не считаются', () => {
@@ -61,17 +84,23 @@ test('Карта. Числа отражают карточки из карты �
   assert.match(html, /id="kr-modes"[^>]*hidden/);
   const paths = Array.from(xml.matchAll(/(\/company\/\d{10}-[a-z0-9-]+\/)<\/loc>/g), m => m[1]);
   const items = [];
-  for (const [, section] of html.matchAll(/<section class="co-sec" id="o-[^"]+">([\s\S]*?)<\/section>/g)) {
+  const sectors = new Set();
+  for (const [, sector, section] of html.matchAll(/<section class="co-sec" id="(o-[^"]+)">([\s\S]*?)<\/section>/g)) {
+    assert.ok(!sectors.has(sector));
+    sectors.add(sector);
+    assert.match(section, /<h2>(?:<a [^>]+>)?[^<]+/);
     for (const [, href, name, region] of section.matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><span class="caption"(?: data-region="([^"]+)")?>/g)) {
-      items.push({name, href, region});
+      items.push({name, href, region, sector});
     }
   }
   assert.ok(paths.length > 0);
   const regions = group(items, contours);
+  const bySector = Array.from(sectors, sector => group(items, contours, sector));
   assert.deepEqual(items.map(i => i.href).sort(), paths.sort());
   assert.deepEqual(Object.values(regions).flatMap(r => r.items.map(i => i.href)).sort(), paths);
   assert.equal(regions.unknown.items.length, items.filter(i => !i.region).length);
   for (const r of Object.values(regions)) {
+    assert.equal(bySector.reduce((sum, subset) => sum + subset[r.code].items.length, 0), r.items.length, r.name);
     assert.equal(Object.values(r.counts).reduce((s, n) => s + n, 0), r.items.length, r.name);
     if (r.code !== 'unknown') assert.equal(r.items.length, items.filter(i => i.region === r.name).length, r.name);
   }

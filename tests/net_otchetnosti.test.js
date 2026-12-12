@@ -29,9 +29,12 @@ test('мета по ТЗ: title 67 с «— Делоскоп», description ≤ 
   assert.strictEqual(ld[2].mainEntity[1].name, 'Почему у банка может не быть отчётности в ГИР БО?', '[Право] 1.4: «может не быть»');
 });
 
-test('ответ — первым абзацем после H1: причина чаще законная, попросите отчётность у компании', () => {
+test('пустая строка не доказывает нулевую выручку, уточняем год и запрашиваем отчётность', () => {
   const lead = T.slice(T.indexOf('</h1>')).match(/<div class="lead">([\s\S]*?)<\/div>/)[1];
-  assert.ok(lead.includes('Чаще всего причина законная'));
+  assert.ok(lead.includes('не означает нулевую выручку'));
+  assert.ok(lead.includes('отчётный год') && lead.includes('дату регистрации'));
+  assert.ok(lead.includes('доступ к данным ограничен'));
+  assert.doesNotMatch(lead, /чаще всего причина законная/i);
   assert.ok(lead.includes('попросите отчётность у самой компании'));
 });
 

@@ -629,6 +629,58 @@ def nepolnye_otvety(otchet, opublikovannye):
     return {inn for inn, pr, _ in otchet.get("po_inn", []) if pr == NET_FIN and inn in opublikovannye}
 
 
+POISK_HABA = """<div class="co-sec co-find" id="co-find" role="search" aria-label="Поиск по каталогу" hidden>
+<label for="co-find-query">Название, ИНН или регион</label>
+<div class="co-find__row">
+<input type="search" id="co-find-query" placeholder="Например, Тандер Краснодар" autocomplete="off" spellcheck="false" maxlength="120" aria-controls="co-find-results" aria-describedby="co-find-status">
+<button type="button" class="btn btn--ghost" id="co-find-reset" hidden>Сбросить</button>
+</div>
+<p class="caption" id="co-find-status" role="status" aria-live="polite"></p>
+<p id="co-find-empty" hidden>Попробуйте сократить название или <a href="/">проверьте компанию по ИНН на главной</a>.</p>
+<ul id="co-find-results" class="co-find__results" hidden></ul>
+<button type="button" class="btn btn--secondary" id="co-find-more" aria-controls="co-find-results" hidden>Показать ещё</button>
+</div>
+<script src="/js/poisk-kataloga.js" defer></script>
+<link rel="stylesheet" href="/css/karta-regionov.css">
+<section class="co-sec kr" id="karta" hidden aria-labelledby="kr-title">
+<header class="kr-top"><div><h2 id="kr-title">Карта бизнеса России</h2>
+<p id="kr-coverage"></p></div>
+<label class="kr-field"><span class="caption">Выбрать регион</span><select id="kr-region"></select></label></header>
+<div id="kr-modes" hidden><button type="button" id="kr-local">Карточки</button><button type="button" id="kr-fns">Реестры ФНС</button></div>
+<div class="kr-grid">
+<div class="kr-map">
+<div class="kr-frame">
+<div id="kr-view"><svg id="kr-svg" viewBox="0 0 1200 660" fill-rule="evenodd" aria-hidden="true"></svg></div>
+<div class="kr-zoom"><button type="button" id="kr-in" aria-label="Приблизить карту">+</button><button type="button" id="kr-out" aria-label="Отдалить карту">−</button></div>
+<div id="kr-tip" hidden></div></div>
+<div id="kr-scale"></div>
+<p class="caption kr-help">Наведите на регион для обзора. Нажмите, чтобы закрепить выбор.</p></div>
+<div class="kr-side"><p class="kr-kicker" id="kr-label"></p><h3 id="kr-name"></h3>
+<p id="kr-total"></p><div id="kr-forms"></div>
+<button class="btn btn--primary" type="button" id="kr-list" aria-controls="kr-results">Показать компании</button>
+</div></div>
+<div id="kr-results" hidden><h3 id="kr-list-title" tabindex="-1"></h3><ul class="co-find__results" id="kr-links"></ul>
+<button class="btn btn--secondary" type="button" id="kr-more">Показать ещё</button></div>
+<div class="kr-foot caption"><p id="kr-origin"></p>
+<p>Схема по кодам регионов. Границы условные. Основа — <a href="https://www.naturalearthdata.com/" rel="noopener noreferrer" target="_blank">Natural Earth</a>.</p></div>
+</section>
+<script src="/js/kontury-regionov.js" defer></script>
+<script src="/js/karta-regionov.js" defer></script>
+"""
+
+
+def s_poiskom_haba(t, kart):
+    """Поиск только на первой странице статического каталога. Сохраняем исходные ссылки и подписи."""
+    regiony = {k["inn"]: k["region"] for k in kart if k.get("region")}
+
+    def dopolnit(m):
+        region = regiony.get(m.group(1))
+        return m.group(0) + (' data-region="%s"' % e(region) if region else "")
+
+    t = re.sub(r'<li><a href="/company/(\d{10})-[^"]+/">[^<]*</a><span class="caption"', dopolnit, t)
+    return re.sub(r'<header class="co-head">.*?</header>\n', lambda m: m.group(0) + POISK_HABA, t, count=1, flags=re.S)
+
+
 def sobrat(zapisi, koren=KOREN, limit=STUPENI[0], spros=None, kontrol=None, dobavit=False,
            partiya=PARTIYA_V_SUTKI, segodnya=None):
     kart, otchet = otobrat(zapisi, limit, spros, kontrol)
@@ -862,7 +914,10 @@ def sobrat(zapisi, koren=KOREN, limit=STUPENI[0], spros=None, kontrol=None, doba
     if vse:
         for n, chast in enumerate(str_haba, 1):
             put = os.path.join(koren, adres_stranicy_haba(n).strip("/"), "index.html")
-            zapisat(put, ss.sobrat_stranicu(html_haba(chast, hub_index, n, len(str_haba), vse, kg, statyi, v_sm), r, podval, shapka))
+            hab = html_haba(chast, hub_index, n, len(str_haba), vse, kg, statyi, v_sm)
+            if n == 1 and chast:
+                hab = s_poiskom_haba(hab, chast)
+            zapisat(put, ss.sobrat_stranicu(hab, r, podval, shapka))
     elif os.path.exists(os.path.join(papka, "index.html")):
         os.remove(os.path.join(papka, "index.html"))
     papka_str = os.path.join(papka, HAB_STRANICA)

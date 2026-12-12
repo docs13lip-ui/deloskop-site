@@ -79,6 +79,28 @@ test('(1) perehod: статья, разбор, карточка, ВК — и ч�
   assert.strictEqual(window.dlkPerehod('/nalogi/x/', 'https://t.me/share/url?url=x', O), null);
 });
 
+test('сверка реквизитов и паспорт: каждая ссылка в статье даёт ровно один article_to_tool', () => {
+  for (const [slug, href, goal] of [
+    ['pismo-o-smene-rekvizitov-kak-proverit', '/proverit-schet/#smena'],
+    ['net-otchetnosti-v-otkrytyh-dannyh', '/pasport/', 'girbo_pasport'],
+    ['svezhest-dannyh-proverki-kontragenta', '/pasport/', 'svezhest_pasport']
+  ]) {
+    const statya = '/nalogi/' + slug + '/';
+    const html = fs.readFileSync(path.join(KOREN, 'nalogi', slug, 'index.html'), 'utf8');
+    const article = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)[1];
+    const links = [...article.matchAll(/<a\b[^>]*>/g)]
+      .map(m => Object.fromEntries([...m[0].matchAll(/([\w-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v])))
+      .filter(a => a.href === href);
+    assert.strictEqual(links.length, 1, statya);
+    if (goal) assert.strictEqual(links[0]['data-goal'], goal);
+    const s = zapustit(O + statya);
+    s.klik(s.el('a', links[0], [{ tag: 'article' }, { tag: 'main' }]));
+    assert.deepStrictEqual(s.celi().filter(([name]) => name === 'article_to_tool'), [
+      ['article_to_tool', { statya, kuda: new URL(href, O).pathname, sposob: 'ssylka' }]
+    ]);
+  }
+});
+
 test('(2) клик: в тексте статьи — цель; в шапке, меню, крошках и подвале — нет', () => {
   const S = zapustit(O + '/nalogi/kak-proverit-schet-pered-oplatoj/');
   S.klik(S.el('a', { href: '/proverit-schet/' }, [{ tag: 'p' }, { tag: 'article' }, { tag: 'main' }]));

@@ -41,3 +41,47 @@ test('новости ЦБ выводятся текстом, выбор чита
 test('отбор материалов для редактора проверяется локально, без запросов к СМИ', () => {
   execFileSync('python3', ['-B', 'tests/test_povestka.py'], {cwd, stdio: 'pipe'});
 });
+
+test('разборы по ролям с пояснениями, поиском по каталогу и закладками', () => {
+  const roles = new Set(['ip', 'accountant', 'director', 'lawyer']);
+  const found = new Set();
+  for (const story of stories) {
+    const card = page.match(new RegExp('<article class="story" id="' + story.id + '"[\\s\\S]+?</article>'))[0].replaceAll('&nbsp;', ' ').replaceAll(String.fromCharCode(160), ' ');
+    assert.ok(story.roles.length && story.roles.every(id => roles.has(id)));
+    for (const role of story.roles) found.add(role);
+    for (const key of ['audience', 'risk', 'comment']) assert.ok(story[key].trim());
+    assert.match(card, /Кому важно/);
+    assert.match(card, /В чём риск/);
+    assert.match(card, /Что делать/);
+    assert.match(card, /class="save" aria-describedby="save-hint" aria-pressed="false"/);
+    assert.ok(card.includes('data-roles="' + story.roles.join(' ') + '"'));
+    assert.ok(card.includes('class="advice"'));
+    assert.ok(page.includes('<option value="' + story.topic + '"'));
+  }
+  assert.deepEqual(found, roles);
+  for (const key of ['role-filter', 'topic-filter','source-search','saved-filter','save-note']) {
+    assert.equal(page.split('id="' + key + '"').length, 2);
+  }
+  assert.ok(page.includes('href="#bez-karty"'));
+  assert.ok(read('index.html').includes('href="/novosti/#bez-karty"'));
+});
+
+const compare = require('../novosti/fees.js');
+test('комиссии за одинаковый месячный оборот в копейках, с постоянными расходами и без', () => {
+  assert.deepEqual(compare('100 000','1,50','0.7'), {card:150000,qr:70000});
+  assert.deepEqual(compare('100\u202f000','1,5','0,7','100','150'), {card:160000,qr:85000});
+  assert.deepEqual(compare('12,50','0','100','12,5'), {card:1250,qr:1250});
+  assert.deepEqual(compare('0,05','10','9,99'), {card:1,qr:0});
+  assert.deepEqual(compare('999 999 999 999,99','100','0'), {card:99999999999999, qr:0});
+  assert.doesNotMatch(read('novosti/fees.js'), /fetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|innerHTML/);
+});
+test('нулевой оборот, неверная ставка и неполная сумма не дают ложного результата', () => {
+  for (const invalid of ['', '0',' ', '1 1','12,','+5','500 00','0.006','-3','1e6','Infinity','--','42₽']) {
+    assert.equal(compare(invalid,'1','2').invalid[0], true);
+  }
+  for (const invalid of ['', '1,123','100.01','-1','1%']) {
+    assert.equal(compare('100',invalid,'0').invalid[1], true);
+    assert.equal(compare('100','0',invalid).invalid[2], true);
+  }
+  assert.deepEqual(compare('300','2','1','-1','2 3').invalid, [false,false,false,true,true]);
+});

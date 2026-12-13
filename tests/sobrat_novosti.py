@@ -20,8 +20,10 @@ PATH = '/novosti/'
 BASE = 'https://deloskop.ru' + PATH
 NAME = 'Деловая лента'
 TOPICS = ['Платежи', 'Банки и 115-ФЗ', 'Налоги', 'Контрагенты', 'Экономика']
-COVER = 'podpiski'
-FEATURED = ['patent-2027', 'grafik-bankov', 'audit-kontrol']
+ROLES = {'ip': 'Для ИП', 'accountant': 'Бухгалтеру', 'director': 'Руководителю', 'lawyer': 'Юристу'}
+MARK = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg>'
+COVER = 'bez-karty'
+FEATURED = ['patent-2027', 'grafik-bankov', 'bez-karty']
 
 
 def read(file):
@@ -43,7 +45,9 @@ def validate(rows, sources):
         ids.add(k)
         seen.add(x['url'])
         date.fromisoformat(x['date'])
-        if not all(x[f].strip() for f in ('kind', 'source', 'fact', 'comment', 'title')) or x['topic'] not in TOPICS:
+        if not all(x[f].strip() for f in ('kind', 'source', 'fact', 'risk', 'comment', 'title', 'audience')) or x['topic'] not in TOPICS:
+            raise ValueError(k)
+        if not isinstance(x['roles'], list) or not x['roles'] or any(r not in ROLES for r in x['roles']):
             raise ValueError(k)
         for link in (x['url'], x.get('tool')):
             if not link:
@@ -57,15 +61,46 @@ def validate(rows, sources):
                 raise ValueError(link)
 
 
-def story(x):
-    action = ('<a href="%s">%s →</a>' % (h(x['tool']), h(x['action']))) if x.get('tool') else ''
-    label = 'Открыть разбор' if x['url'].startswith('/') else 'Источник'
-    return f"""<article class="story" id="{x['id']}" data-topic="{h(x['topic'])}" tabindex="-1">
-<div class="story-meta"><strong>{h(x['topic'])}</strong><time datetime="{x['date']}">{data_ru(x['date'])}</time><span>{h(x['kind'])}</span></div>
-<h3><a href="#{x['id']}">{h(x['title'])}</a></h3>
-<p>{h(x['fact'])}</p>
-<div class="news-comment"><b><img alt="" width="20" height="20" src="/favicon.svg">Комментарий Делоскопа</b><p>{h(x['comment'])}</p></div>
-<div class="story-bottom"><a class="source" href="{h(x['url'])}">{label} · {h(x['source'])} →</a>{action}</div>
+def fees():
+    def field(name, label, unit, hint=''):
+        return f"""<label>{label}<span><input id="{name}" type="text" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="{hint}" aria-describedby="fee-warning">{unit}</span></label>"""
+    return f"""<section id="fees" aria-labelledby="fees-title" hidden>
+<div class="fees-top"><h4 id="fees-title">Расходы за месяц</h4>
+<button type="button" id="fee-example">Пример</button>
+<button type="button" id="fee-clear" hidden>Очистить</button></div>
+<p id="fee-demo" hidden>Условный пример. Замените цифры на свои.</p>
+{field('turnover','Оборот, который сравниваем','₽','Например, 100 000')}
+<div class="fee-pair">{field('card-rate','По карте','%')}{field('qr-rate','По QR через СБП','%')}</div>
+<details><summary>Постоянные расходы за месяц</summary>
+<p>Например, аренда терминала или плата за обслуживание.</p>
+<div class="fee-pair">{field('card-extra','По карте','₽','0')}{field('qr-extra','По QR','₽','0')}</div>
+</details>
+<div role="status" aria-atomic="true">
+<p id="fee-warning" hidden></p>
+<div id="fee-output" hidden>
+<div class="fee-pair"><span>Карта <b id="fee-card-total"></b></span><span>QR <b id="fee-qr-total"></b></span></div>
+<strong id="fee-conclusion"></strong></div></div>
+<p class="fee-note">Сравниваем один и тот же оборот по двум тарифам. Считаем процент за месяц и добавляем постоянные расходы. Лимиты и округление каждой операции не учитываем. Суммы остаются в вашем браузере.</p>
+</section>"""
+
+
+def story(x, first):
+    action = ('<a class="tool" href="%s">%s →</a>' % (h(x['tool']), h(x['action']))) if x.get('tool') else ''
+    label = 'Дело в Делоскопе' if x['url'].startswith('/') else h(x['source'])
+    return f"""<article class="story" id="{x['id']}" data-topic="{h(x['topic'])}" data-roles="{' '.join(x['roles'])}" tabindex="-1" aria-labelledby="{x['id']}-title">
+<div class="story-meta"><strong>{h(x['topic'])}</strong><time datetime="{x['date']}">{data_ru(x['date'])}</time>
+<button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «{h(x['title'])}»" hidden>{MARK}<span>Сохранить</span></button></div>
+<h3 id="{x['id']}-title"><a href="#{x['id']}">{h(x['title'])}</a></h3>
+<p class="audience"><b>Кому важно</b> · {h(x['audience'])}</p>
+<p class="fact">{h(x['fact'])}</p>
+{fees() if x['id'] == 'bez-karty' else ''}
+<details class="advice"{' open' if first else ''}>
+<summary><img alt="" width="22" height="22" src="/favicon.svg">Разбор Делоскопа</summary>
+<div class="news-comment">
+<p><b>В чём риск</b> {h(x['risk'])}</p>
+<p><b>Что делать</b> {h(x['comment'])}</p>{action}
+</div></details>
+<div class="story-bottom"><span>{h(x['kind'])}</span><a class="source" href="{h(x['url'])}">{label} →</a></div>
 </article>"""
 
 
@@ -90,21 +125,24 @@ def page(rows, sources):
               {'@type': 'ListItem', 'position': i + 1, 'name': x['title'], 'url': BASE + '#' + x['id']}
               for i, x in enumerate(rows)]}}]
     top = journal.golova(title, desc, PATH, ld, False).replace('content="article"', 'content="website"')
-    top = top.replace('/css/zhurnal.css','/novosti/style.css').replace('</head>', '''<link rel="alternate" type="application/rss+xml" title="Деловая лента — Делоскоп" href="/novosti/rss.xml">
-<script src="/novosti/feed.js" defer></script>
+    top = top.replace('/css/zhurnal.css','/novosti/style.css?v=2').replace('</head>', '''<link rel="alternate" type="application/rss+xml" title="Деловая лента — Делоскоп" href="/novosti/rss.xml">
+<script src="/novosti/fees.js" defer></script>
+<script src="/novosti/feed.js?v=2" defer></script>
 </head>''')
     cover = next(x for x in rows if x['id'] == COVER)
     buttons = ''.join('<button type="button" data-filter="%s" aria-pressed="%s">%s</button>' %
                       (h(t), 'false' if t else 'true', h(t or 'Все темы')) for t in ['', *TOPICS])
+    options = ''.join(f'<option value="{h(t)}">{h(t)}</option>' for t in TOPICS)
+    roles = ''.join(f'<option value="{key}">{label}</option>' for key, label in ROLES.items())
     page_body = f"""
 <main id="main" class="desk">
 {kroshki_html(nav)}
 <header class="desk-title"><h1>{NAME}</h1>
-<nav aria-label="Разделы ленты"><a href="#cbr">Сообщения ЦБ</a><a href="#sources">Источники</a><a href="/novosti/rss.xml" aria-label="RSS комментариев Делоскопа"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="13" r="2" fill="currentColor"/><path d="M1 7a8 8 0 0 1 8 8M1 2a13 13 0 0 1 13 13" fill="none" stroke="currentColor" stroke-width="2"/></svg> RSS</a></nav></header>
+<nav aria-label="Разделы ленты"><a href="#comments">Разборы</a><a href="#cbr">Банк России</a><a href="#sources">Источники</a><a href="/novosti/rss.xml" aria-label="RSS комментариев Делоскопа"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="13" r="2" fill="currentColor"/><path d="M1 7a8 8 0 0 1 8 8M1 2a13 13 0 0 1 13 13" fill="none" stroke="currentColor" stroke-width="2"/></svg> RSS</a></nav></header>
 <div class="headlines">
 <a class="cover" href="#{cover['id']}">
 <span class="cover-tag">Выбор редакции · {data_ru(cover['date'])}</span>
-<strong>{h(cover['title'])}</strong><span class="cover-more">Читать разбор <span aria-hidden="true">→</span></span>
+<strong>{h(cover['title'])}</strong><span class="cover-more"><span id="cover-action">Читать разбор</span> <span aria-hidden="true">→</span></span>
 </a>
 <div class="quotes" aria-label="Показатели Банка России" role="region">
 <div class="quote-heading"><h2>Банк России</h2><a href="https://www.cbr.ru/" aria-label="Открыть сайт Банка России">ЦБ РФ →</a></div>
@@ -114,13 +152,23 @@ def page(rows, sources):
 </div></div>
 <div class="desk-grid">
 <section id="comments" aria-labelledby="comments-title">
-<div class="feed-heading"><h2 id="comments-title">С комментарием Делоскопа</h2>
-<label class="desk-search" hidden><span>Поиск в разборах</span><input id="news-search" type="search" maxlength="80" placeholder="Тема или источник" autocomplete="off"></label></div>
-<div class="topics" role="group" aria-label="Фильтр разборов" hidden>{buttons}</div>
-<p class="feed-status" role="status" id="results"></p>
-<div id="stories">{''.join(story(x) for x in rows)}</div>
+<div class="feed-heading"><h2 id="comments-title">Разборы</h2>
+<button type="button" id="saved-filter" aria-pressed="false" hidden>{MARK} Сохранённые <span id="saved-count">0</span></button></div>
+<div id="news-filters" hidden>
+<div class="finder">
+<label class="desk-search"><span>Поиск в разборах</span><input id="news-search" type="search" maxlength="80" placeholder="Патент или 115-ФЗ" autocomplete="off"></label>
+<select id="role-filter" aria-label="Для кого" autocomplete="off"><option value="">Для всех</option>{roles}</select>
+<select id="topic-filter" aria-label="Тема разбора" autocomplete="off"><option value="">Все темы</option>{options}</select>
+</div>
+<div class="topics" role="group" aria-label="Тема разбора">{buttons}</div>
+<div class="filter-feedback"><p class="feed-status" role="status" id="results"></p>
+<button type="button" id="clear" hidden>Сбросить</button></div>
+<span id="save-hint" hidden>Закладки хранятся только в этом браузере.</span>
+<p id="save-note" role="status" hidden></p>
+</div>
+<div id="stories">{''.join(story(x, i == 0) for i,x in enumerate(rows))}</div>
 <button type="button" class="more" id="more" hidden>Ещё материалы</button>
-<button type="button" class="more" id="clear" hidden>Сбросить фильтры</button>
+
 </section>
 <aside aria-labelledby="cbr-title" id="cbr">
 <h2 id="cbr-title">Сообщения ЦБ</h2>
@@ -130,8 +178,11 @@ def page(rows, sources):
 <a class="to-cbr" href="https://www.cbr.ru/press/">Пресс-служба Банка России →</a>
 </aside>
 </div>
-<section id="sources" aria-labelledby="sources-title"><h2 id="sources-title">Где проверить информацию</h2>
-<p>Прямые ссылки на ведомства, реестры и деловые издания. Автоматически загружаем только сообщения, ставку и курсы Банка России. В карточках выше дата относится к публикации источника. Для судебных разборов это дата выхода материала Делоскопа.</p>
+<section id="sources" aria-labelledby="sources-title">
+<div class="source-heading"><h2 id="sources-title">Где проверить информацию</h2>
+<label class="desk-search" hidden><span>Поиск по источникам</span><input id="source-search" type="search" maxlength="80" placeholder="Например, ФНС" autocomplete="off"></label></div>
+<p>Здесь собраны ссылки на ведомства, реестры и издания. Сайт автоматически получает сообщения, ставку и курсы Банка России. Дата в разборе относится к публикации источника или судебному разбору Делоскопа.</p>
+<div id="source-result" role="status" hidden></div>
 {catalogue(sources)}
 <p>Для решения по сделке проверьте документы и действующую редакцию нормы. Сообщение о проекте или заявление должностного лица само по себе правил не меняет.</p>
 </section>
@@ -154,7 +205,7 @@ def rss(rows):
     for x in rows:
         item = ET.SubElement(feed, 'item')
         link = BASE + '#' + x['id']
-        text = f"{data_ru(x['date'])} · {x['source']}. {x['fact']}\n\nКомментарий Делоскопа. {x['comment']}\n\n{urljoin(BASE,x['url'])}"
+        text = f"{data_ru(x['date'])} · {x['source']}. {x['fact']}\n\nКому важно — {x['audience']}. В чём риск — {x['risk']}\n\nКомментарий Делоскопа. {x['comment']}\n\n{urljoin(BASE,x['url'])}"
         for k, v in [('title',x['title']), ('link',link), ('guid',link), ('category',x['topic']), ('description',h(text))]:
             ET.SubElement(item, k).text = v
     ET.indent(root)

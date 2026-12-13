@@ -681,6 +681,7 @@ if (!saveList(w, rest)) {
 render('Не удалось изменить список. Проверьте разрешение на хранение данных в браузере.');
 return;
 }
+if (adding) { try { if (w.dlkGoal) w.dlkGoal('kartochka_v_spisok'); } catch (e) {} }
 render(adding ? 'Компания добавлена. Список доступен в этой вкладке без расхода проверок.' :
 'Компания убрана из списка. Проверки не потрачены.');
 });
@@ -692,6 +693,11 @@ Array.prototype.forEach.call(doc.querySelectorAll('.co-dejstv [data-cel]'), func
 a.addEventListener('click', function () { try { if (self.dlkGoal) self.dlkGoal(a.getAttribute('data-cel')); } catch (e) {} });
 });
 listControl(doc);
+if (doc.querySelector('svg.co-chart') && !doc.querySelector('script[src="/js/finansy-kartochki.js"]')) {
+var chart = doc.createElement('script');
+chart.src = '/js/finansy-kartochki.js';
+doc.head.appendChild(chart);
+}
 var sek = doc.querySelector('.co-rekv'), k = sek && sek.querySelector('[data-rk-kop]');
 if (!k) return;
 var ok = sek.querySelector('.co-rekv__ok'), src = sek.querySelector('.co-src');

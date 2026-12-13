@@ -368,3 +368,40 @@
 #co-find-empty,#co-find-more{margin-top:var(--s-3)}
 @media (min-width:760px){.co-find__results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--s-5)}}
 @media (max-width:480px){.co-find__row input{padding-inline:var(--s-2)}.co-find__row .btn{padding-inline:var(--s-1)}}
+
+/* Суммы берём из таблицы, исходный SVG оставляем для печати. */
+.co-years{--plot:146px;--year-label:36px;margin-block:0 var(--s-4);font-variant-numeric:tabular-nums}
+.co-years__tabs{display:inline-flex;max-width:100%;padding:4px;gap:4px;background:var(--accent-soft);border-radius:16px}
+.co-years button{margin:0;border:none;font:inherit;color:var(--ink);background:none;cursor:pointer}
+.co-years__tabs button{border-radius:10px;font-size:15px;line-height:1.15;font-weight:600;min-height:40px;padding:8px 16px}
+.co-years__tabs [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.co-years__values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:center;margin:20px 0}
+.co-years__item{display:grid;gap:3px;min-width:0}
+.co-years__item+.co-years__item,.co-years__first{padding-left:16px;border-left:1px solid var(--line);color:var(--ink-2)}
+.co-years__name,.co-years__first,.co-years__hint{font-size:13px;color:var(--muted);line-height:1.4}
+.co-years__amount{font-size:clamp(20px,2.1vw,30px);letter-spacing:-.03em;line-height:1.24;font-weight:600}
+.co-years__amount.is-loss{color:var(--bad)}
+.co-years__graph{position:relative;display:flex;isolation:isolate;margin-top:12px;background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%) top / 100% var(--plot) no-repeat}
+.co-years__line{position:absolute;height:1px;background:var(--muted);left:0;right:0;z-index:-1;pointer-events:none}
+.co-years__graph{height:var(--plot);margin-bottom:calc(var(--year-label) + 10px)}
+.co-years .co-years__year{flex:1;min-width:0;padding:0;height:calc(var(--plot) + var(--year-label));display:flex;flex-direction:column;align-items:center;border-radius:6px;touch-action:manipulation}
+.co-years__track{position:relative;width:min(64%,64px);height:var(--plot)}
+.co-years__bar{position:absolute;left:0;width:100%;border-radius:6px 6px 0 0;background:var(--accent);opacity:.36;min-height:2px}
+.co-years__bar.is-loss{background:var(--bad);border-radius:0 0 6px 6px;opacity:.54}
+.co-years__bar.is-zero{height:2px;background:var(--muted);opacity:.45}
+.co-years__label{height:var(--year-label);display:grid;place-items:center;font-size:13px;color:var(--muted)}
+.co-years__year[aria-pressed=true] .co-years__bar{opacity:1}
+.co-years__year[aria-pressed=true] .co-years__label{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.co-years__year:focus-visible,.co-years__tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:540px){
+  .co-years{--plot:120px}
+  .co-years__tabs{display:flex}
+  .co-years__tabs button{font-size:13px;flex:auto;padding:8px}
+  .co-years__name,.co-years__hint,.co-years__first,.co-years__label{font-size:13px}
+  .co-years__values{gap:10px;margin-block:16px;align-items:start}
+  .co-years__item+.co-years__item,.co-years__first{padding-left:10px}
+  .co-years__amount{font-size:clamp(16px,4.7vw,21px)}
+}
+@media(max-width:360px){.co-years__label{font-size:12px}.co-years__name{font-size:12px}}
+@media screen{.co-chart.co-chart--static{display:none}}
+@media print{.co-years{display:none}}

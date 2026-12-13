@@ -51,11 +51,23 @@ button.kr-row:hover,button.kr-row:focus-visible{background:var(--accent-soft)}
 .kr-row i{display:block;height:100%;background:var(--kr-c);border-radius:8px}
 .kr-row b{font-weight:600;text-align:right}
 #kr-forms p{margin-top:8px}
-#kr-list{margin-top:16px;width:100%}
+#kr-list{margin-top:16px;width:100%;padding-inline:10px}
 .kr-foot,#kr-results{border-top:1px solid var(--line);margin-top:var(--s-5);padding-top:var(--s-4);scroll-margin-top:90px}
 #kr-list-title{font-size:20px;scroll-margin-top:90px}
 #kr-origin button{text-decoration:underline;text-underline-offset:.2em;color:var(--accent);min-height:36px}
 #kr-more{margin-top:12px}
+#kr-links li{display:flex;align-items:center}
+#kr-links a{flex:1;min-width:0}
+.kr-pick,.kr-names button{display:grid;place-items:center;flex:none;width:44px;min-height:44px;cursor:pointer}
+.kr-pick input{width:21px;height:21px;margin:0;accent-color:var(--accent);cursor:pointer}
+.kr-pick input:disabled{cursor:default}
+#kr-chosen:not([hidden]){display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px 20px;margin-top:var(--s-5);padding:16px;background:var(--kr-bg);border-radius:var(--r-m);scroll-margin-top:90px}
+.kr-names{display:grid;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kr-names div{display:flex;align-items:center;justify-content:space-between;font-size:var(--t-small);font-weight:600;overflow-wrap:anywhere;line-height:1.35;padding:9px 0 9px 12px;border-radius:var(--r-s);background:var(--surface)}
+.kr-names .caption{display:block;font-weight:400;font-variant-numeric:tabular-nums}
+.kr-names button{color:var(--ink-2);background:none;border:0;font:inherit;font-size:24px}
+.kr-names button:hover{color:var(--accent);background:var(--accent-soft)}
+#kr-cost{color:var(--ink-2)}
 #kr-modes:not([hidden]){display:flex;gap:12px;margin:12px 0}
 #kr-modes button{padding:10px 16px;font-weight:600;border-radius:var(--r-s)}
 #kr-modes button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
@@ -69,8 +81,11 @@ button.kr-row:hover,button.kr-row:focus-visible{background:var(--accent-soft)}
  .kr-field select{font-size:var(--t-body)}
 }
 @media(max-width:670px){
+ #kr-chosen:not([hidden]),.kr-names{grid-template-columns:minmax(0,1fr);gap:8px}
+ #kr-chosen:not([hidden]){padding:10px}
+ #kr-chosen .btn{padding-inline:10px}
  .kr-filters,#kr-pair:not([hidden]){grid-template-columns:minmax(0,1fr)}
  #kr-pair:not([hidden]){padding:10px 12px}
  .kr-pair-row+.kr-pair-row{border-top:1px solid var(--line)}
 }
-@media print{.kr-zoom,.kr-help,.kr-field,#kr-list,#kr-more,#kr-modes{display:none}}
+@media print{.kr-zoom,.kr-help,.kr-field,#kr-list,#kr-more,#kr-modes,.kr-pick,#kr-chosen:not([hidden]){display:none}}

@@ -157,15 +157,15 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .sg-svyaz{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:13px}
 #auSek{overflow-wrap:anywhere}#auJobs .nm b{white-space:normal;overflow:visible}
 #soSek{overflow-wrap:anywhere}#soPosts .social-post{display:block}.social-post h3{margin:0 0 8px;font-size:17px}.social-preview{white-space:pre-wrap}
-#cbrNews{padding-block:18px;scroll-margin-top:12px;overflow-wrap:anywhere}
-#cbrNews summary{cursor:pointer;font-size:15px;font-weight:600;padding:11px 0}
-#cbrNews>summary{font-size:17px}
-#cbrNews summary::marker{color:var(--muted)}
-#cbrNews :focus-visible{outline:2px solid var(--accent-hover);outline-offset:3px}
-#cbrNews .pult-head{align-items:center;margin:6px 0 12px}
-#cbrNews .note{margin:0;flex:1 1 260px}
-#cbrNews .muted{font-size:13px;margin:6px 0}
-#cbrNews details{border-top:1px solid var(--line);padding:3px 0}
+:is(#cbrNews,#mediaNews){padding-block:18px;scroll-margin-top:12px;overflow-wrap:anywhere}
+:is(#cbrNews,#mediaNews) summary{cursor:pointer;font-size:15px;font-weight:600;padding:11px 0}
+:is(#cbrNews,#mediaNews)>summary{font-size:17px}
+:is(#cbrNews,#mediaNews) summary::marker{color:var(--muted)}
+:is(#cbrNews,#mediaNews) :focus-visible{outline:2px solid var(--accent-hover);outline-offset:3px}
+:is(#cbrNews,#mediaNews) .pult-head{align-items:center;margin:6px 0 12px}
+:is(#cbrNews,#mediaNews) .note{margin:0;flex:1 1 260px}
+:is(#cbrNews,#mediaNews) .muted{font-size:13px;margin:6px 0}
+:is(#cbrNews,#mediaNews) details{border-top:1px solid var(--line);padding:3px 0}
 #cbrNews .pill{margin-left:8px;white-space:normal}
 #cbrNews .cbr-check{display:block;color:var(--muted);font-size:13px;font-weight:400;margin:4px 0 0 18px}
 #cbrNews ul{list-style:none;padding:0 16px;margin:0 0 14px;border-radius:16px;background:var(--bg)}
@@ -174,6 +174,22 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 #cbrNews li a:hover{text-decoration:underline;text-underline-offset:3px}
 #cbrNews time{flex:none;color:var(--muted);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}
 @media(max-width:600px){#cbrNews li a{flex-direction:column}#cbrNews .pill{display:flex;width:fit-content;margin:6px 0 0 18px}}
+#mediaHealth{padding:0 0 12px}
+#mediaHealth li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 0}
+#mediaHealth .pill{white-space:normal}
+#mediaHealth b{margin-right:auto;font-size:15px}
+#mediaNews .field{margin:10px 0}
+#mediaNews .field label{display:grid;gap:4px;flex:1 1 255px;min-width:0;font-weight:500}
+#mediaNews .field label:last-child{flex-grow:2}
+#mediaNews :is(select,input){width:100%;min-width:0;font-weight:400}
+#mediaNews :is(ul,ol){list-style:none;padding-left:0;margin:0}
+#mediaNews li{border-top:1px solid var(--line)}
+#mediaList a{display:block;padding:12px 0;font-weight:500}
+#mediaList a:hover{text-decoration:underline;text-underline-offset:3px}
+#mediaList .muted{display:flex;flex-wrap:wrap;gap:3px 14px;align-items:baseline;margin:0 0 4px}
+#mediaList b{color:var(--ink2)}
+#mediaNews time{font-variant-numeric:tabular-nums}
+#mediaMore{width:100%;margin-top:8px}
 </style>
 </head>
 <body>
@@ -219,6 +235,32 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
       <p class="muted">За&nbsp;последние 7&nbsp;дней. Время публикации в&nbsp;ленте ЦБ указано по&nbsp;Москве. Дату вступления в&nbsp;силу проверьте в&nbsp;документе.</p>
       <div id="cbrChannels"></div>
       <p class="muted">Ссылки открывают сайт Банка России. Материалы не&nbsp;публикуются автоматически.</p>
+    </details>
+
+    <details class="card" id="mediaNews" hidden>
+      <summary>Деловые СМИ · темы для&nbsp;редакции</summary>
+      <div class="pult-head">
+        <p id="mediaState" class="note" role="status"></p>
+        <button class="btn" type="button" id="mediaRefresh">Обновить список</button>
+      </div>
+      <div id="mediaBody" hidden>
+        <details id="mediaHealth">
+          <summary id="mediaReport">Состояние каналов</summary>
+          <ul id="mediaChannels"></ul>
+        </details>
+        <p class="muted">До&nbsp;80&nbsp;материалов каждого канала за&nbsp;последние 7&nbsp;дней. Сначала свежие. Время московское.</p>
+        <p class="muted">Перед публикацией сверьте факты и&nbsp;даты с&nbsp;первоисточником. Автоматической публикации нет.</p>
+        <div class="field">
+          <label>Канал<select id="mediaSource" autocomplete="off"></select></label>
+          <label>Поиск по&nbsp;заголовкам<input id="mediaQuery" type="search" autocomplete="off" maxlength="160" placeholder="Например, НДС"></label>
+        </div>
+        <div class="pult-head">
+          <p id="mediaCount" class="note" role="status"></p>
+          <button type="button" id="mediaReset" class="btn" hidden>Сбросить фильтры</button>
+        </div>
+        <ol id="mediaList"></ol>
+        <button type="button" class="btn" id="mediaMore" hidden>Показать ещё</button>
+      </div>
     </details>
 
     <section class="card" id="sgSek">
@@ -547,6 +589,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
     $('loading').hidden=true;$('adm').hidden=false;
     var A=function(){return isAdmin},tiho=function(){};
     if(isAdmin&&window.DlkCbrNews)blok(function(){return DlkCbrNews.start(call,A)},tiho);
+    if(isAdmin&&window.DlkMediaNews)blok(function(){return DlkMediaNews.start(call,A)},tiho);
     if(isAdmin&&window.DlkAutonomy)blok(function(){return DlkAutonomy.start(call,A)},tiho);
     if(isAdmin&&window.DlkSocialOverview)blok(function(){return DlkSocialOverview.start(call,A)},tiho);
     if(window.DlkScheta)blok(function(){return DlkScheta.start(call,function(){return isAdmin},$('me').textContent)},tiho);
@@ -573,6 +616,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 <script src="/js/admin-segodnya.js"></script>
 <script src="/js/admin-vk-stena.js"></script>
 <script src="/js/admin-cbr-news.js"></script>
+<script src="/js/admin-media-news.js"></script>
 <script src="/js/admin-autonomy.js"></script>
 <script src="/js/admin-social-overview.js"></script>
 <script src="/obnovleniya.js" defer></script>

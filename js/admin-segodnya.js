@@ -1,10 +1,9 @@
 /* Админка: экран «Сегодня» — pult-statistika-v1 (план [Маркетинг] 24.10, разд. 3.2).
- * Один экран, который владелец смотрит каждый день: «одна цифра» (dovedeno-vernulis-v1, 11.11) во всю ширину + 8 плиток — Люди · Проверки по ИНН · Откуда приходят · Путь посетителя ·
- * Что читают · Посты · Поиск Яндекса · Голос клиента. Правило то же, что у «Сейчас»: цифра крупно → что это значит → что сделать.
+ * Сводка за сегодня и неделю. Поиск по сайту и отчёт Яндекс Вебмастера показаны отдельно.
  *
  * Данные — одной сводкой GET /api/admin/pult/segodnya (контракт — ниже), без
  * персональных данных: только счётчики по часу, ни ИНН, ни адресов, ни текстов отзывов. Свои данные сервера — всегда;
- * Метрика и Вебмастер — только при токене Яндекса, иначе плитка «Поиск» серая с подсказкой.
+ * Вебмастер — только при наличии отдельного отчёта. Переходы по источнику оценивает счётчик сайта.
  * «Нет данных» (поле null или его нет) ≠ «0»: ноль — это цифра, серая плитка — «не подключено».
  * Подписи — data/pult_slova.json (правятся без кода). Обновление — каждые 60 с, «обновлено N с назад».
  * Нет связи — плитки остаются с прошлыми цифрами и строкой «нет связи с сервером Делоскопа с ЧЧ:ММ».
@@ -15,14 +14,14 @@
  *              proverka_dovedena / vozvrat_1_7 из sobytiya_den (сегодня, вчера, дни 0–6, дни 7–13, возвраты за дни 0–6)
  *    lyudi:    { segodnya, vchera_k_chasu, vchera, nedelya, proshlaya_nedelya, zahody_nedelya },
  *    proverki: { segodnya, gosti, voshedshie, limit, porog, vchera, nedelya },
- *    otkuda:   { poisk_yandex: n, vk: n, … }   — заходы извне за 7 дней по виду источника счётчика (vnutri не входит)
- *    zahody:   { za_7_dnej: { izvne, pryamye }, segodnya: { izvne, pryamye } } — новые поля сервера (16.11, ✎ Штаба п. 8):
- *              период может прийти и числом (= извне); по видам — в otkuda, если сервер их делит. Плитки «Откуда» и «Люди»
- *              берут извне отсюда, когда otkuda пуст или нулевой (16.11: otkuda — 0, za_7_dnej.izvne — 12, экран писал «нет»).
+ *    otkuda:   [{istochnik, n}] — старый топ-30 со смешанными внутренними и прямыми. Ранее — словарь.
+ *    zahody:   { za_7_dnej, segodnya } — период содержит izvne, pryamye, vnutri и три списка
+ *              poisk, ploshchadki, prochie с парами {istochnik, n}. Ранее период был числом (= извне).
  *    voronka:  { prishli, proverka, otchet, vhod, slezhenie } — за 7 дней, null = шаг не считается
  *    chitayut: [{ put: "/nalogi/…/", n }]      — топ-10 страниц за 7 дней
  *    posty:    [{ kampaniya: "rubrika-115", n }] — переходы по utm_campaign за 7 дней; null = сервер метку не хранит
- *    poisk:    { v_poiske, pokazy, kliki, poziciya, isklyucheny } | null — только при токене Вебмастера
+ *    poisk:    { vsego, pusto, vyborov, ispravleno_raskladka } — внутренний поиск за сегодня
+ *    webmaster: { v_poiske, pokazy, kliki, poziciya, isklyucheny } — опциональный внешний отчёт
  *    golos:    { sutki, nedelya, temy: { sudy: n, … }, poslednij: ISO } }
  * Чистые функции — без DOM, для автотестов: tests/admin_segodnya.test.js. */
 (function (root) {
@@ -37,6 +36,10 @@
   }
   function est(x) { return x !== null && x !== undefined && x !== "" && !(typeof x === "number" && isNaN(x)); }
   function num(x) { return est(x) && isFinite(+x) ? +x : null; }
+  function schet(x) {
+    if (typeof x === "string" && /^\d+$/.test(x)) x = Number(x);
+    return Number.isSafeInteger(x) && x >= 0 ? x : null;
+  }
   // «{n} {n|просмотр|просмотра|просмотров}» → «1 234 просмотра»; {proc} и строки — как есть
   function fmt(s, v) {
     return String(s || "").replace(/\{(\w+)(?:\|([^|}]*)\|([^|}]*)\|([^|}]*))?\}/g, function (_, k, a, b, c) {
@@ -49,13 +52,13 @@
   /* zahody-izvne-v1: новые поля сервера. Период — число (извне) или { izvne, pryamye } (прямые — и pryamoj, pryamyh).
    * «Нет поля» → null, ноль — цифра. Без выдумок: суммы извне и прямых не складываем — сервер может считать их по-разному. */
   function period(x) {
-    if (num(x) !== null) return { izvne: +x, pryamye: null };
+    if (schet(x) !== null) return { izvne: +x, pryamye: null };
     if (!x || typeof x !== "object") return { izvne: null, pryamye: null };
-    var pr = [x.pryamye, x.pryamoj, x.pryamyh].map(num).filter(function (v) { return v !== null; });
-    return { izvne: num(x.izvne), pryamye: pr.length ? pr[0] : null };
+    var pr = [x.pryamye, x.pryamoj, x.pryamyh].map(schet).filter(function (v) { return v !== null; });
+    return { izvne: schet(x.izvne), pryamye: pr.length ? pr[0] : null };
   }
   function zahodyIz(z) {
-    z = z && typeof z === "object" ? z : {};
+    z = z && typeof z === "object" && z.available !== false ? z : {};
     return { ned: period(z.za_7_dnej), seg: period(z.segodnya) };
   }
   function seraya(zag, tekst, delat) { return { cvet: "seryj", zag: zag, cifra: "—", podpis: "", smysl: tekst, delat: delat || "", stroki: [] }; }
@@ -86,12 +89,14 @@
   /* 1. Люди */
   function plLyudi(d, S, seichas, svodka) {
     var T = S.lyudi, zn = zahodyIz(svodka && svodka.zahody).ned.izvne;
-    if (!d || num(d.segodnya) === null) return seraya(T.zag, T.net);
-    var seg = num(d.segodnya), ned = num(d.nedelya), pr = num(d.proshlaya_nedelya);
+    if (!d || schet(d.segodnya) === null) return seraya(T.zag, T.net);
+    var seg = schet(d.segodnya), ned = schet(d.nedelya), pr = schet(d.proshlaya_nedelya);
     var p = { cvet: "ok", zag: T.zag, cifra: chislo(seg), podpis: fmt(T.podpis, { n: seg }), stroki: [], delat: T.delat_ok };
     if (ned === 0 && seg === 0) { p.cvet = "seryj"; p.smysl = T.pusto; p.delat = T.pusto_delat; return p; }
-    p.smysl = fmt(T.smysl, { vchera_k_chasu: num(d.vchera_k_chasu) !== null ? +d.vchera_k_chasu : S.net_dannyh,
-      nedelya: ned || 0, zahody: zn !== null ? zn : num(d.zahody_nedelya) || 0 });
+    if (zn === null) zn = schet(d.zahody_nedelya);
+    p.smysl = fmt(T.smysl, { vchera_k_chasu: schet(d.vchera_k_chasu) !== null ? +d.vchera_k_chasu : S.net_dannyh,
+      nedelya: ned === null ? S.net_dannyh : fmt(T.prosmotry, { n: ned }),
+      zahody: zn === null ? S.net_dannyh : fmt(T.okolo, { n: zn }) });
     if (ned !== null && pr !== null && pr > 0) {
       var r = Math.round((ned - pr) * 100 / pr);
       if (r <= -40 && pr >= 50) { p.cvet = "warn"; p.smysl += " " + fmt(T.spad, { proc: -r }); p.delat = T.delat_spad; }
@@ -115,32 +120,68 @@
     return p;
   }
 
-  /* 3. Откуда приходят — заходы извне за 7 дней. По видам — из otkuda; нет видов (или все нули) — из zahody сервера:
-   * извне и прямые за 7 дней строками, «сегодня» — в смысле. Плитка не пишет «заходов нет», если сервер их насчитал. */
+  // 3. Списки из schetchik.razlozhit_zahody. Источники с неизвестным именем
+  // объединяем, чтобы не выводить произвольные домены и рекламные метки.
+  function istochniki(period, T) {
+    if (!period || typeof period !== "object") return null;
+    var counts = new Map(), sum = 0;
+    for (var key of ["poisk", "ploshchadki", "prochie"]) {
+      if (!Array.isArray(period[key])) return null;
+      for (var row of period[key]) {
+        if (!row || typeof row.istochnik !== "string" || schet(row.n) === null) return null;
+        var src = row.istochnik, n = schet(row.n);
+        if (src === "vnutri" || src === "pryamoj") continue;
+        if (key === "prochie" || !Object.prototype.hasOwnProperty.call(T.vidy, src)) src = "drugoe";
+        counts.set(src, (counts.get(src) || 0) + n);
+        sum += n;
+      }
+    }
+    if (sum !== schet(period.izvne)) return null;
+    return counts;
+  }
+
   function plOtkuda(d, S, seichas, svodka) {
     var T = S.otkuda, z = zahodyIz(svodka && svodka.zahody);
     var seg = "";
     if (z.seg.izvne !== null) seg = " " + fmt(z.seg.pryamye !== null ? T.segodnya_s_pryamymi : T.segodnya, { izvne: z.seg.izvne, pryamye: z.seg.pryamye });
-    var vidy = d && typeof d === "object" ? Object.keys(d).filter(function (k) { return k !== "vnutri" && num(d[k]) !== null; }) : [];
+    var zahody = (svodka && svodka.zahody) || {};
+    var week = istochniki(zahody.za_7_dnej, T), today = istochniki(zahody.segodnya, T);
+    // У старого массива otkuda обрезана выдача и pryamoj включает vnutri.
+    // Суммирование этого массива искажает и итог, и доли.
+    if (Array.isArray(d)) d = null;
+    var vidy = d && typeof d === "object" ? Object.keys(d).filter(function (k) { return k !== "vnutri" && schet(d[k]) !== null; }) : [];
     var vsego = vidy.reduce(function (a, k) { return a + (+d[k]); }, 0);
-    if (!vsego && (z.ned.izvne !== null || z.ned.pryamye !== null)) {
-      var n = z.ned.izvne !== null ? z.ned.izvne : 0;
-      var q = { cvet: "ok", zag: T.zag, cifra: chislo(n), podpis: fmt(T.podpis, { n: n }), stroki: [], delat: T.delat_ok, primechanie: T.grubo };
-      if (z.ned.izvne !== null) q.stroki.push({ tekst: T.stroka_izvne, n: z.ned.izvne, proc: null });
+    if (week || (!vsego && (z.ned.izvne !== null || z.ned.pryamye !== null))) {
+      var n = z.ned.izvne;
+      if (n === null) {
+        var partial = seraya(T.zag, T.net + seg);
+        partial.stroki.push({ tekst: T.pryamye_nedelya, n: z.ned.pryamye, proc: null });
+        return partial;
+      }
+      var q = { cvet: "ok", zag: T.zag, cifra: chislo(n), podpis: fmt(T.podpis, { n: n }), stroki: [], delat: "", primechanie: T.grubo };
+      if (week) {
+        q.stroki = Array.from(week).filter(function (x) { return x[1] > 0; })
+          .sort(function (a, b) { return b[1] - a[1]; })
+          .map(function (x) {
+            var row = { tekst: T.vidy[x[0]], n: x[1], proc: proc(x[1], n) };
+            if (today && today.has(x[0])) row.tip = fmt(T.iz_nih, { n: today.get(x[0]) });
+            return row;
+          });
+      } else q.stroki.push({ tekst: T.stroka_izvne, n: n, proc: null });
       if (z.ned.pryamye !== null) q.stroki.push({ tekst: T.vidy.pryamoj, n: z.ned.pryamye, proc: null });
       if (!n && !z.ned.pryamye) { q.cvet = "seryj"; q.smysl = T.pusto + seg; q.delat = ""; return q; }
-      q.smysl = T.bez_vidov + seg;
+      q.smysl = (week ? T.doli : T.bez_vidov) + seg;
       return q;
     }
-    if (!d || typeof d !== "object") return seg ? Object.assign(seraya(T.zag, T.net), { smysl: T.net + seg }) : seraya(T.zag, T.net);
-    var p = { cvet: "ok", zag: T.zag, cifra: chislo(vsego), podpis: fmt(T.podpis, { n: vsego }), stroki: [], delat: T.delat_ok, primechanie: T.grubo };
+    if (!vidy.length) return seraya(T.zag, T.net + seg);
+    var p = { cvet: "ok", zag: T.zag, cifra: chislo(vsego), podpis: fmt(vidy.includes("pryamoj") ? T.s_pryamymi : T.podpis, { n: vsego }), stroki: [], delat: T.delat_ok, primechanie: T.grubo };
     if (!vsego) { p.cvet = "seryj"; p.smysl = T.pusto + seg; p.delat = ""; return p; }
     vidy.sort(function (a, b) { return d[b] - d[a] || (a < b ? -1 : 1); });
     p.stroki = vidy.filter(function (k) { return +d[k] > 0; }).map(function (k) {
       return { tekst: T.vidy[k] || k, n: +d[k], proc: proc(+d[k], vsego) };
     });
     p.smysl = fmt(T.smysl, { glavnyj: T.vidy[vidy[0]] || vidy[0], proc: proc(+d[vidy[0]], vsego) }) + seg;
-    if (!(+d.vk > 0) && vsego >= MALO) { p.cvet = "warn"; p.smysl += " " + T.vk_nol; p.delat = T.vk_nol_delat; }
+    if (schet(d.vk) === 0 && vsego >= MALO) { p.cvet = "warn"; p.smysl += " " + T.vk_nol; p.delat = T.vk_nol_delat; }
     return p;
   }
 
@@ -197,14 +238,33 @@
       stroki: spisok.slice(0, 8).map(function (r) { return { tekst: r.kampaniya, n: +r.n, proc: proc(+r.n, vsego) }; }) };
   }
 
-  /* 7. Поиск Яндекса — только при токене Вебмастера */
+  // Внутренние поисковые запросы не дают сведений об индексации.
+  function plPoiskSajta(d, S) {
+    var T = S.poisk_sajta, n = schet(d.vsego);
+    if (n === null) return seraya(T.zag, T.net);
+    var empty = schet(d.pusto);
+    if (empty > n) empty = null;
+    return {
+      cvet: "ok", zag: T.zag, cifra: chislo(n), podpis: fmt(T.podpis, { n: n }),
+      smysl: T.smysl,
+      stroki: [
+        { tekst: T.pusto, n: empty, proc: n && empty !== null ? proc(empty, n) : null },
+        { tekst: T.vybor, n: schet(d.vyborov) },
+        { tekst: T.raskladka, n: schet(d.ispravleno_raskladka) }
+      ],
+      delat: empty > 0 ? T.delat : ""
+    };
+  }
+
+  /* 7. Поиск Яндекса — только по отчёту Вебмастера */
   function plPoisk(d, S) {
     var T = S.poisk;
-    if (!d || num(d.v_poiske) === null) return seraya(T.zag, T.net, T.net_delat);
-    var isk = num(d.isklyucheny) || 0;
-    var p = { cvet: "ok", zag: T.zag, cifra: chislo(+d.v_poiske), podpis: fmt(T.podpis, { n: +d.v_poiske }), stroki: [], delat: T.delat_ok, metka: "по Вебмастеру" };
-    p.smysl = fmt(T.smysl, { pokazy: num(d.pokazy) || 0, kliki: num(d.kliki) || 0,
-      poziciya: num(d.poziciya) !== null ? String(Math.round(d.poziciya * 10) / 10).replace(".", ",") : "—" });
+    if (!d || schet(d.v_poiske) === null) return seraya(T.zag, T.net, T.net_delat);
+    var isk = schet(d.isklyucheny), pos = num(d.poziciya);
+    var p = { cvet: "ok", zag: T.zag, cifra: chislo(+d.v_poiske), podpis: fmt(T.podpis, { n: +d.v_poiske }),
+      stroki: [{ tekst: T.pokazy, n: schet(d.pokazy) }, { tekst: T.kliki, n: schet(d.kliki) }],
+      delat: T.delat_ok, metka: "по Вебмастеру" };
+    p.smysl = fmt(T.smysl, { poziciya: pos > 0 ? String(Math.round(pos * 10) / 10).replace(".", ",") : S.net_dannyh });
     if (isk > 0) { p.cvet = "warn"; p.smysl += " " + fmt(T.isklyucheny, { isklyucheny: isk }); p.delat = T.isklyucheny_delat; }
     return p;
   }
@@ -228,10 +288,26 @@
   var PLITKI = [["cifra", plCifra], ["lyudi", plLyudi], ["proverki", plProverki], ["otkuda", plOtkuda], ["voronka", plVoronka],
     ["chitayut", plChitayut], ["posty", plPosty], ["poisk", plPoisk], ["golos", plGolos]];
 
-  // сводка → 8 плиток; сводки нет (сервер старый) — 8 серых с одной причиной
+  // Старый формат под poisk присылал данные Вебмастера. Сейчас там поиск по сайту.
   function plitki(svodka, S, seichas) {
     if (!svodka || !svodka.est) return PLITKI.map(function (x) { return seraya(S[x[0]].zag, S.net_svodki, S.net_svodki_delat); });
-    return PLITKI.map(function (x) { var p = x[1](svodka[x[0]], S, seichas, svodka); p.id = x[0]; return p; });
+    var tiles = [], poisk = svodka.poisk;
+    var internal = poisk && typeof poisk === "object" && "vsego" in poisk;
+    PLITKI.forEach(function (x) {
+      var id = x[0], data = svodka[id];
+      if (svodka.zahody && svodka.zahody.available === false && ["lyudi", "otkuda", "chitayut"].includes(id)) {
+        tiles.push(Object.assign({ id: id }, seraya(S[id].zag, S[id].net)));
+        return;
+      }
+      if (id === "poisk") {
+        if (internal && S.poisk_sajta) tiles.push(Object.assign({ id: "poisk_sajta" }, plPoiskSajta(poisk, S)));
+        if (internal || "webmaster" in svodka) data = svodka.webmaster;
+      }
+      var p = x[1](data, S, seichas, svodka);
+      p.id = id;
+      tiles.push(p);
+    });
+    return tiles;
   }
   function bezZhargona(p) {
     return !ZAPRET.test([p.cifra, p.podpis, p.smysl, p.delat, p.primechanie || ""].concat((p.stroki || []).map(function (s) { return s.tip || ""; })).join(" "));

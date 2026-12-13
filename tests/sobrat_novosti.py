@@ -90,6 +90,29 @@ def fees():
 </section>"""
 
 
+def yuan():
+    def field(name, label, unit, value):
+        return f"""<label>{label}<span><input id="yuan-{name}" type="text" inputmode="decimal" autocomplete="off" maxlength="20" value="{value}" aria-describedby="yuan-warning">{unit}</span></label>"""
+    return f"""<section id="yuan" aria-labelledby="yuan-title" hidden>
+<div class="fees-top"><h4 id="yuan-title">Сравните цены</h4>
+<button type="button" id="yuan-reset">Вернуть пример</button></div>
+<p class="fee-note">Пример по курсу ЦБ на 12 декабря 2026 года. Для своей сделки введите курс вручную.</p>
+<div class="fee-pair">
+{field('amount','Первый поставщик','CNY','10 000')}
+{field('offer','Второй поставщик','₽','125 000')}
+{field('rate','Курс за юань','₽','12,3578')}
+{field('extra','Надбавка к курсу','%','2')}
+</div>
+<div role="status" aria-atomic="true">
+<p id="yuan-warning" hidden></p>
+<div id="yuan-output" hidden>
+<strong id="yuan-result"></strong>
+<p id="yuan-total"></p><p id="yuan-limit"></p>
+</div></div>
+<p class="fee-note">Налоги и доставка одинаковы. Итог округляем один раз до копеек. Расчёт остаётся в браузере.</p>
+</section>"""
+
+
 def story(x, first):
     action = ('<a class="tool" href="%s">%s →</a>' % (h(x['tool']), h(x['action']))) if x.get('tool') else ''
     label = 'Дело в Делоскопе' if x['url'].startswith('/') else h(x['source'])
@@ -99,7 +122,7 @@ def story(x, first):
 <h3 id="{x['id']}-title"><a href="#{x['id']}">{h(x['title'])}</a></h3>
 <p class="audience"><b>Кому важно</b> · {h(x['audience'])}</p>
 <p class="fact">{h(x['fact'])}</p>
-{fees() if x['id'] == 'bez-karty' else ''}
+{fees() if x['id'] == 'bez-karty' else yuan() if x['id'] == 'cena-v-yuanyah' else ''}
 <details class="advice"{' open' if first else ''}>
 <summary><img alt="" width="22" height="22" src="/favicon.svg">Разбор Делоскопа</summary>
 <div class="news-comment">
@@ -131,7 +154,8 @@ def page(rows, sources):
               {'@type': 'ListItem', 'position': i + 1, 'name': x['title'], 'url': BASE + '#' + x['id']}
               for i, x in enumerate(rows)]}}]
     top = journal.golova(title, desc, PATH, ld, False).replace('content="article"', 'content="website"')
-    top = top.replace('/css/zhurnal.css','/novosti/style.css?v=3').replace('</head>', '''<link rel="alternate" type="application/rss+xml" title="Деловая лента — Делоскоп" href="/novosti/rss.xml">
+    top = top.replace('/css/zhurnal.css','/novosti/style.css?v=4').replace('</head>', '''<link rel="alternate" type="application/rss+xml" title="Деловая лента — Делоскоп" href="/novosti/rss.xml">
+<script src="/novosti/yuan.js" defer></script>
 <script src="/novosti/fees.js" defer></script>
 <script src="/novosti/feed.js?v=4" defer></script>
 </head>''')

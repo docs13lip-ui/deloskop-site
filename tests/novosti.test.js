@@ -161,3 +161,27 @@ test('при пустом пересечении читатель сам реш�
   topic.onchange();
   assert.equal(box.hidden,true);
 });
+
+const yuan = require('../novosti/yuan.js');
+test('договор в юанях, надбавка меняет выбор, порог относится к курсу после надбавки', () => {
+  const values = ['10\u202f000','125 000','12,3578'];
+  assert.deepEqual(yuan(...values, '2'), {first:12604956n, second:12500000n, limit:125000n, approximate:false});
+  assert.equal(yuan(...values, '0').first, 12357800n);
+  assert.equal(yuan('10000','125000','12.50','0').first, 12500000n);
+  assert.equal(yuan('3','1','1','0').limit, 3333n);
+  assert.equal(yuan('3','1','1','0').approximate, true);
+  assert.equal(yuan('0,01','1','0,5','0').first, 1n);
+  assert.equal(yuan('0,01','1','0,4999','0').tooSmall, true);
+  assert.equal(yuan('999999999999.99','1','10000','100').first, 1999999999999980000n);
+});
+test('пустые, неоднозначные и некорректные цены требуют правки, надбавка 0 допустима', () => {
+  for (const bad of ['', ' ', '-3', '1e10', '1 1', '52 002,', '12 34', '1.00001', '1,0,1', 'NaN', 'Infinity', '12 ₽', '1%']) {
+    assert.deepEqual(yuan(bad,bad,bad,bad).invalid, [true,true,true,true]);
+  }
+  assert.deepEqual(yuan('0','0','0','0').invalid, [true,true,true,false]);
+  assert.deepEqual(yuan('1,001','2,001','12,3578','100,01').invalid, [true,true,false,true]);
+  assert.deepEqual(yuan('1','2','3').invalid, [false,false,false,true]);
+  assert.match(page,/id="yuan" aria-labelledby="yuan-title" hidden/);
+  assert.equal((page.match(/<input id="yuan-/g) || []).length, 4);
+  assert.doesNotMatch(read('novosti/yuan.js'), /fetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|innerHTML|document\.cookie/);
+});

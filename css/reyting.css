@@ -31,3 +31,61 @@
 .ry-otr__l{grid-column:1 / -1;font-size:var(--t-caption);color:var(--muted)}.ry-otr__l a{color:var(--ink-2)}
 .ry-kak p+p{margin-top:var(--s-3)}
 @media (max-width:419px){.ry-t th,.ry-t td{padding-left:6px;padding-right:6px}.ry-t th:first-child,.ry-t td:first-child{padding-left:0}.ry-t th:last-child,.ry-t td:last-child{padding-right:0}}
+
+/* Сравнение двух карточек, без изменения исходных таблиц. */
+.ry{max-width:976px}
+.ry-head{margin-bottom:var(--s-5)}
+.ry-head .lead{margin-block:12px;font-size:var(--t-body)}
+.ry-filter{scroll-margin-top:calc(var(--header-h) + 10px);box-shadow:var(--shadow);overflow-wrap:anywhere}
+.ry-filter [hidden],.ry-filter[hidden]{display:none}
+.ry-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.ry-heading h2{margin:0;letter-spacing:-.02em}
+.ry-heading span{font-size:var(--t-small);font-weight:600;background:var(--accent-soft);color:var(--accent);border-radius:var(--r-pill);padding:5px 13px}
+.ry-intro{margin:10px 0 18px;font-size:var(--t-small);color:var(--ink-2)}
+.ry-fields{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:12px}
+.ry-fields label{min-width:0;font-size:var(--t-caption);font-weight:600;color:var(--ink-2)}
+.ry-fields input,.ry-fields select{display:block;width:100%;margin-top:5px;font:400 17px var(--font);padding:9px 10px;min-height:46px;color:var(--ink);background:var(--surface);border:1px solid var(--muted);border-radius:var(--r-s);text-overflow:ellipsis}
+.ry-fields input::placeholder{color:var(--muted);opacity:1}
+#ry-count,.ry-explain{margin:16px 0 8px;font-size:var(--t-small);color:var(--ink-2)}
+#ry-list{list-style:none;padding:0;margin:0 0 12px}
+#ry-list li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;border-block-start:1px solid var(--line);padding:13px 0}
+#ry-list li:has(:checked){background:var(--accent-soft);border-radius:var(--r-s);padding-right:8px}
+#ry-list label,.ry-col button{display:grid;place-items:center;min-height:44px;min-width:44px;cursor:pointer}
+#ry-list input{width:21px;height:21px;cursor:pointer;accent-color:var(--accent)}
+#ry-list :disabled{cursor:default}
+.ry-filter a{color:var(--accent);font-weight:600;text-underline-offset:3px}
+#ry-list a,.ry-col a{color:var(--ink);text-decoration:none}
+#ry-list a:hover,.ry-col a:hover{text-decoration:underline}
+.ry-filter small{display:block;color:var(--muted);font-size:var(--t-caption);line-height:1.45;margin-top:3px}
+.ry-figure{text-align:right;font-variant-numeric:tabular-nums}
+.ry-figure b{font-weight:600}
+#ry-note{margin-top:18px}
+.ry-filter .co-src{margin-top:10px}
+#ry-pair{background:var(--accent-soft);border-radius:var(--r-m);padding:18px;margin-top:18px;scroll-margin-top:calc(var(--header-h) + 12px)}
+#ry-pair h3{font-size:var(--t-body);margin:0 0 10px}
+.ry-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ry-col{background:var(--surface);border-radius:var(--r-s);padding:15px;position:relative}
+.ry-col:only-child{grid-column:1/-1}
+.ry-col button{position:absolute;right:1px;top:1px;background:none;border:0;color:var(--ink-2);font-size:24px}
+.ry-col a{display:block;padding-right:28px}
+.ry-col dl{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:var(--t-small)}
+.ry-col dt{color:var(--ink-2)}
+.ry-col dd{font-weight:600;margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.ry-filter :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:760px){
+ .ry-fields{grid-template-columns:1fr 1fr}
+ .ry-fields label:first-child{grid-column:1/-1}
+ .ry-cards{grid-template-columns:1fr}
+ .ry-col{font-size:var(--t-small);padding:12px}
+ .ry-filter .ry-heading h2{font-size:20px}
+}
+@media(max-width:560px){
+ .ry-filter{padding:18px 14px}
+ .ry-fields{grid-template-columns:1fr;gap:8px}
+ #ry-list li{grid-template-columns:44px minmax(0,1fr);gap:4px;padding-block:12px;font-size:var(--t-small)}
+ .ry-figure{grid-column:2;display:flex;flex-wrap:wrap;gap:2px 6px;text-align:left;align-items:baseline}
+ .ry-figure small{order:-1}
+ #ry-pair{padding:12px}
+ .ry-col dl{font-size:var(--t-small);column-gap:4px}
+ #ry-more{width:100%}
+}

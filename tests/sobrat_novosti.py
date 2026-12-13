@@ -131,9 +131,9 @@ def page(rows, sources):
               {'@type': 'ListItem', 'position': i + 1, 'name': x['title'], 'url': BASE + '#' + x['id']}
               for i, x in enumerate(rows)]}}]
     top = journal.golova(title, desc, PATH, ld, False).replace('content="article"', 'content="website"')
-    top = top.replace('/css/zhurnal.css','/novosti/style.css?v=2').replace('</head>', '''<link rel="alternate" type="application/rss+xml" title="Деловая лента — Делоскоп" href="/novosti/rss.xml">
+    top = top.replace('/css/zhurnal.css','/novosti/style.css?v=3').replace('</head>', '''<link rel="alternate" type="application/rss+xml" title="Деловая лента — Делоскоп" href="/novosti/rss.xml">
 <script src="/novosti/fees.js" defer></script>
-<script src="/novosti/feed.js?v=3" defer></script>
+<script src="/novosti/feed.js?v=4" defer></script>
 </head>''')
     cover = next(x for x in rows if x['id'] == COVER)
     buttons = ''.join('<button type="button" data-filter="%s" aria-pressed="%s">%s</button>' %
@@ -175,6 +175,10 @@ def page(rows, sources):
 <div class="topics" role="group" aria-label="Тема разбора">{buttons}</div>
 <div class="filter-feedback"><p class="feed-status" role="status" id="results"></p>
 <button type="button" id="clear" hidden>Сбросить</button></div>
+<div id="broaden" role="group" aria-label="Что оставить в фильтре" hidden>
+<button type="button" id="keep-role"></button>
+<button type="button" id="keep-topic"></button>
+</div>
 <span id="save-hint" hidden>Закладки хранятся только в этом браузере.</span>
 <p id="save-note" role="status" hidden></p>
 </div>

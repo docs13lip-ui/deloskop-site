@@ -21,7 +21,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://deloskop.ru/"}, {"@type": "ListItem", "position": 2, "name": "Деловая лента", "item": "https://deloskop.ru/novosti/"}]}, {"@context": "https://schema.org", "@type": "CollectionPage", "url": "https://deloskop.ru/novosti/", "name": "Финансовые новости для бизнеса и комментарии Делоскопа", "inLanguage": "ru-RU", "description": "Новости для ИП и компаний о платежах, налогах, банках и проверке контрагентов. Курсы валют, ключевая ставка, ссылки на источники и комментарии Делоскопа.", "mainEntity": {"@type": "ItemList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Патент на 2027 год. Какие доходы сложить до подачи заявления", "url": "https://deloskop.ru/novosti/#patent-2027"}, {"@type": "ListItem", "position": 2, "name": "Аудитор просит пояснить сделку. Какие документы сверить", "url": "https://deloskop.ru/novosti/#audit-kontrol"}, {"@type": "ListItem", "position": 3, "name": "Ставка 13,18% по вкладам. Можно ли на неё рассчитывать бизнесу?", "url": "https://deloskop.ru/novosti/#vklady-dekabr"}, {"@type": "ListItem", "position": 4, "name": "Как отличить оплату заказа от личного перевода", "url": "https://deloskop.ru/novosti/#dohody-za-perevody"}, {"@type": "ListItem", "position": 5, "name": "Что спросить у крупного заказчика на первой встрече", "url": "https://deloskop.ru/novosti/#postavki-msp"}, {"@type": "ListItem", "position": 6, "name": "Поручительство по кредиту. Что уточнить у регионального фонда", "url": "https://deloskop.ru/novosti/#garantii-msp"}, {"@type": "ListItem", "position": 7, "name": "Что можно будет узнать о владельцах страховой компании", "url": "https://deloskop.ru/novosti/#strahovshik"}, {"@type": "ListItem", "position": 8, "name": "Подписки в цифровых рублях. Что проверить продавцу", "url": "https://deloskop.ru/novosti/#podpiski"}, {"@type": "ListItem", "position": 9, "name": "Взносы и НДФЛ за работников. Что заплатить 28 и 30 декабря", "url": "https://deloskop.ru/novosti/#ndfl-dekabr"}, {"@type": "ListItem", "position": 10, "name": "Платежи выросли на 8,3%. Стоит ли дать покупателю больше времени на оплату?", "url": "https://deloskop.ru/novosti/#platezhi-otrasli"}, {"@type": "ListItem", "position": 11, "name": "Продажи выросли на распродаже. Увеличивать ли запас?", "url": "https://deloskop.ru/novosti/#zapasy-regiony"}, {"@type": "ListItem", "position": 12, "name": "Как запланировать оплату поставщику на новогодние праздники", "url": "https://deloskop.ru/novosti/#grafik-bankov"}, {"@type": "ListItem", "position": 13, "name": "Как понять, выгодно ли принимать оплату по QR-коду", "url": "https://deloskop.ru/novosti/#bez-karty"}, {"@type": "ListItem", "position": 14, "name": "Долг на едином налоговом счёте вырос. Ждать ли нового требования?", "url": "https://deloskop.ru/novosti/#obespechenie-ens"}, {"@type": "ListItem", "position": 15, "name": "Как вычет НДС меняет результат закупки", "url": "https://deloskop.ru/novosti/#cena-nds"}, {"@type": "ListItem", "position": 16, "name": "Банк списал штраф за непредставленные документы. Что решил суд", "url": "https://deloskop.ru/novosti/#otvet-banku"}]}}]</script>
-<link rel="stylesheet" href="/novosti/style.css?v=2">
+<link rel="stylesheet" href="/novosti/style.css?v=3">
 <link rel="preload" href="/fonts/onest-cyrillic-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/onest-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/onest-cyrillic-600.woff2" as="font" type="font/woff2" crossorigin>
@@ -30,7 +30,7 @@
 <script src="/js/metrika.js" defer></script>
 <link rel="alternate" type="application/rss+xml" title="Деловая лента — Делоскоп" href="/novosti/rss.xml">
 <script src="/novosti/fees.js" defer></script>
-<script src="/novosti/feed.js?v=3" defer></script>
+<script src="/novosti/feed.js?v=4" defer></script>
 <script src="/obnovleniya.js" defer></script>
 <script src="/js/kopiya.js" defer></script>
 <link rel="icon" type="image/png" sizes="120x120" href="/favicon-120.png">
@@ -194,6 +194,10 @@
 <div class="topics" role="group" aria-label="Тема разбора"><button type="button" data-filter="" aria-pressed="true">Все темы</button><button type="button" data-filter="Платежи" aria-pressed="false">Платежи</button><button type="button" data-filter="Банки и 115-ФЗ" aria-pressed="false">Банки и&nbsp;115&#8209;ФЗ</button><button type="button" data-filter="Налоги" aria-pressed="false">Налоги</button><button type="button" data-filter="Контрагенты" aria-pressed="false">Контрагенты</button><button type="button" data-filter="Экономика" aria-pressed="false">Экономика</button></div>
 <div class="filter-feedback"><p class="feed-status" role="status" id="results"></p>
 <button type="button" id="clear" hidden>Сбросить</button></div>
+<div id="broaden" role="group" aria-label="Что оставить в фильтре" hidden>
+<button type="button" id="keep-role"></button>
+<button type="button" id="keep-topic"></button>
+</div>
 <span id="save-hint" hidden>Закладки хранятся только в&nbsp;этом браузере.</span>
 <p id="save-note" role="status" hidden></p>
 </div>

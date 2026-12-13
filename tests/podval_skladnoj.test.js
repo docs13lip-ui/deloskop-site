@@ -79,3 +79,8 @@ test('без подвала на странице скрипт молчит', ()
   vm.runInNewContext(chitat('js/shapka.js'), { window: win, document: doc, location: { pathname: '/' }, localStorage: { getItem: () => null } });
   assert.strictEqual(win.dlkPodval(doc, { matches: true }), null);
 });
+
+test('на узком экране раскрытый подвал помещается в одну колонку и без скриптов', () => {
+  const css = chitat('css/glubina.css');
+  assert.match(css, /@media\s*\(max-width:359px\)\s*\{\s*\.podval:not\(\.podval--skl\)\s+\.podval__cols\s*\{grid-template-columns:minmax\(0,1fr\)/);
+});

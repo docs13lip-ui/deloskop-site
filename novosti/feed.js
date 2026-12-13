@@ -7,52 +7,157 @@
   const topics = all('button[data-filter]');
   const search = byId('news-search');
   const clean = s => s.toLowerCase().replace(/ё/g, 'е').replace(/[‐‑–—]/g, '-').replace(/\s+/g, ' ').trim();
-  const texts = articles.map(s => clean(s.textContent));
+  const texts = articles.map(card => clean(Array.from(card.querySelectorAll(
+    '.story-meta strong, time, h3, .audience, .fact, .news-comment, .story-bottom'
+  ), el => el.textContent).join(' ')));
+  const topicSelect = byId('topic-filter');
+  const role = byId('role-filter');
+  const savedButton = byId('saved-filter');
+  const note = byId('save-note');
+  const known = new Set(articles.map(a => a.id));
+  const storeKey = 'deloskop.news.saved.v1';
   const size = 5;
-  let topic = '', limit = size;
+  let topic = '', limit = size, savedOnly = false, temporary = false;
 
+  function readSaved() {
+    try {
+      const ids = JSON.parse(localStorage.getItem(storeKey) || '[]');
+      return new Set(Array.isArray(ids) ? ids.filter(id => known.has(id)) : []);
+    } catch { return new Set(); }
+  }
+  let saved = readSaved();
+  function refreshMarks() {
+    byId('saved-count').textContent = saved.size;
+    for (const card of articles) {
+      const b = card.querySelector('.save');
+      const active = saved.has(card.id);
+      b.hidden = false;
+      b.setAttribute('aria-pressed', String(active));
+      b.querySelector('span').textContent = active ? 'Сохранено' : 'Сохранить';
+      b.title = active ? 'Убрать из сохранённых' : 'Сохранить в этом браузере';
+    }
+  }
   function filter() {
+    topicSelect.value = topic;
     const words = clean(search.value).split(' ');
     let n = 0;
+    savedButton.setAttribute('aria-pressed', String(savedOnly));
     for (const b of topics) b.setAttribute('aria-pressed', String(topic === b.dataset.filter));
     articles.forEach((card, i) => {
-      const match = (!topic || card.dataset.topic === topic) && words.every(w => texts[i].includes(w));
+      const match = (!savedOnly || saved.has(card.id)) && (!topic || card.dataset.topic === topic)
+        && (!role.value || card.dataset.roles.split(' ').includes(role.value))
+        && words.every(w => texts[i].includes(w));
       card.hidden = !match || ++n > limit;
     });
-    byId('results').textContent = n ? 'Показано ' + Math.min(limit, n) + ' из ' + n :
-      'Совпадений нет. Попробуйте другую тему или сократите запрос.';
-    byId('clear').hidden = n > 0;
+    let label = n ? 'Показано ' + Math.min(limit, n) + ' из ' + n : 'Совпадений нет. Измените запрос или фильтры.';
+    if (savedOnly && !saved.size) label = 'Пока пусто. Нажмите на закладку у нужного разбора.';
+    byId('results').textContent = label;
+    const reset = byId('clear');
+    reset.hidden = !topic && !role.value && !search.value && !savedOnly;
+    reset.textContent = savedOnly && !saved.size ? 'Все разборы' : 'Сбросить';
     byId('more').hidden = n <= limit;
     byId('more').textContent = 'Показать ещё ' + Math.max(0, Math.min(size, n - limit));
+    note.hidden = !savedOnly && !temporary;
+    note.textContent = temporary ? 'Сохранение в браузере недоступно. Закладки видны до обновления страницы.' :
+      'Ваши закладки хранятся только в этом браузере.';
   }
-  function change(t) {
-    topic = t;
+  function reset() {
+    role.value = ''; search.value = ''; topic = ''; savedOnly = false;
+  }
+  function change() {
     limit = size;
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     filter();
+    const first = articles.find(a => !a.hidden);
+    if (first) first.querySelector('.advice').open = true;
+    if (clean(search.value)) {
+      for (const card of articles) if (!card.hidden) card.querySelector('.advice').open = true;
+    }
   }
   function anchor() {
     const i = articles.findIndex(card => '#' + card.id === location.hash);
     if (i < 0) return;
     if (articles[i].hidden) {
-      topic = ''; search.value = ''; limit = Math.max(size, i + 1);
+      reset(); limit = Math.max(size, i + 1);
       filter();
     }
+    articles[i].querySelector('.advice').open = true;
     articles[i].focus({preventScroll: true});
     articles[i].scrollIntoView({block: 'start'});
   }
-  for (const b of topics) b.onclick = () => change(b.dataset.filter);
-  search.oninput = () => change(topic);
+  for (const [index, card] of articles.entries()) {
+    card.querySelector('.save').onclick = () => {
+      // Другая вкладка могла изменить закладки до события storage.
+      if (!temporary) saved = readSaved();
+      const removing = saved.has(card.id);
+      if (removing) saved.delete(card.id);
+      else saved.add(card.id);
+      try {
+        if (saved.size) localStorage.setItem(storeKey, JSON.stringify([...saved]));
+        else localStorage.removeItem(storeKey);
+      } catch { temporary = true; }
+      refreshMarks();
+      filter();
+      if (savedOnly && removing) {
+        const next = articles.slice(index + 1).find(a => !a.hidden)
+          || articles.filter(a => !a.hidden).pop();
+        (next ? next.querySelector('.save') : byId('clear')).focus();
+      } else if (!temporary && !savedOnly) {
+        note.hidden = false;
+        note.textContent = removing ? 'Закладка удалена.' : 'Сохранено в этом браузере. Откройте «Сохранённые», чтобы вернуться к разбору.';
+      }
+    };
+  }
+  window.addEventListener('storage', e => {
+    if (!temporary && (e.key === storeKey || e.key === null)) {
+      saved = readSaved(); refreshMarks(); filter();
+    }
+  });
+  for (const b of topics) b.onclick = () => { topic = b.dataset.filter; change(); };
+  topicSelect.onchange = () => { topic = topicSelect.value; change(); };
+  role.onchange = search.oninput = change;
+  savedButton.onclick = () => {
+    const next = !savedOnly;
+    reset(); savedOnly = next; change();
+  };
   byId('more').onclick = () => {
     const first = articles.filter(a => a.hidden);
     limit += size; filter();
     const item = first.find(a => !a.hidden);
+    if (clean(search.value)) {
+      for (const card of first) if (!card.hidden) card.querySelector('.advice').open = true;
+    }
     if (item) item.focus();
   };
-  byId('clear').onclick = () => {search.value = ''; change(''); search.focus();};
-  document.querySelector('.topics').hidden = document.querySelector('.desk-search').hidden = false;
+  byId('clear').onclick = () => { reset(); change(); search.focus(); };
+  byId('news-filters').hidden = savedButton.hidden = false;
   window.addEventListener('hashchange', anchor);
-  filter(); anchor();
+  refreshMarks(); filter(); anchor();
+
+  const directory = byId('source-search');
+  const result = byId('source-result');
+  const groups = all('#sources details');
+  directory.parentElement.hidden = false;
+  directory.oninput = () => {
+    const query = clean(directory.value).replace(/банкротств[ао]/g, 'банкротств');
+    const words = query.split(' ');
+    let total = 0;
+    for (const group of groups) {
+      const links = Array.from(group.querySelectorAll('a'));
+      let count = 0;
+      for (const a of links) {
+        const text = clean(a.textContent + ' ' + a.hostname + ' ' + group.querySelector('summary').firstChild.textContent);
+        a.hidden = !words.every(w => text.includes(w));
+        if (!a.hidden) count++;
+      }
+      group.querySelector('small').textContent = count;
+      group.hidden = !count;
+      group.open = !!query && !!count;
+      total += count;
+    }
+    result.hidden = !query;
+    result.textContent = total ? 'Найдено источников — ' + total : 'Ничего не найдено. Попробуйте другое название.';
+  };
 
   const date = new Intl.DateTimeFormat('ru-RU', {timeZone:'Europe/Moscow', day:'2-digit', month:'2-digit', year:'numeric'});
   const instant = new Intl.DateTimeFormat('ru-RU', {timeZone:'Europe/Moscow', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});

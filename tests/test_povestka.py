@@ -64,6 +64,51 @@ class Queue(unittest.TestCase):
         rows, _ = parse(*(item(t) for t in titles))
         self.assertEqual([r["title"] for r in rows], titles[:6])
 
+    def test_new_channels_metadata_only(self):
+        for key, title, url in [
+            ("pravo", "Суд взыскал долг по договору", "https://pravo.ru/news/123/"),
+            ("klerk", "Сроки выплаты зарплаты", "https://www.klerk.ru/buh/news/45/"),
+            ("komm", "ФАС уточнила требования к торгам", "https://www.kommersant.ru/doc/67"),
+            ("frank", "Ключевая ставка в декабре", "https://frankmedia.ru/82"),
+        ]:
+            with self.subTest(key=key):
+                rows, state = parse(item(title, url=url + "?utm_source=rss"), key=key)
+                self.assertEqual(state["status"], "ok")
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0]["url"], url)
+                self.assertEqual(rows[0]["source_type"], "media")
+                self.assertFalse(rows[0]["is_primary"])
+                self.assertEqual(rows[0]["review_status"], "needs_review")
+                self.assertNotIn("Закрытый текст", str(rows))
+                self.assertIsNone(p.article(key, url.replace(".ru/", ".ru.invalid/")))
+                self.assertIsNone(p.article(key, url + "/.."))
+
+    def test_newsrooms_only(self):
+        for key, url in [
+            ("pravo", "https://pravo.ru/company_news/123/"),
+            ("pravo", "https://pravo.ru/opinion/123/"),
+            ("klerk", "https://www.klerk.ru/buh/articles/45/"),
+            ("klerk", "https://www.klerk.ru/user/blog/45/"),
+            ("klerk", "https://www.klerk.ru/system/news/45/"),
+        ]:
+            rows, state = parse(item("НДС и налоги", url=url), key=key)
+            self.assertEqual(rows, [])
+            self.assertEqual(state["ignored"], {"outside_section": 1})
+            self.assertEqual(state["status"], "ok")
+        rows, state = parse(item("НДС и налоги", url="https://pravo.ru/redirect/1/"), key="pravo")
+        self.assertEqual(rows, [])
+        self.assertEqual(state["status"], "partial")
+        self.assertEqual(state["ignored"], {"bad_link": 1})
+
+    def test_financial_topics(self):
+        url = "https://www.kommersant.ru/doc/99"
+        stories = ["ФНС об отчётности", "Изменения по 115-ФЗ", "Решение о банкротстве",
+                   "Погода в субботу", "ЦБ снизил курс доллара", "ЦБ повысил курс евро"]
+        sport = item("Налоги", url=url).replace("</item>", "<category>Спорт</category></item>")
+        rows, state = parse(sport, *(item(title, url=url) for title in stories), key="komm")
+        self.assertEqual([r["title"] for r in rows], stories[:3])
+        self.assertEqual(state["ignored"], {"unrelated": 4})
+
     def test_strict_links(self):
         for bad in ["http://www.finmarket.ru/main/article/11", "https://www.finmarket.ru.evil.invalid/main/article/11",
                     "https://www.finmarket.ru@evil.invalid/main/article/11", "https://www.finmarket.ru:8443/main/article/11",
@@ -111,7 +156,7 @@ class Queue(unittest.TestCase):
             raise OSError("private path")
         with patch.object(p, "get_feed", read):
             data = p.collect(Path("."), NOW)
-        self.assertEqual(len(data["feeds"]), 10)
+        self.assertEqual(len(data["feeds"]), len(p.FEEDS))
         self.assertEqual(data["status"], "partial")
         self.assertEqual(len(data["candidates"]), 1)
         self.assertEqual(data["feeds"]["tass"]["reason"], "timeout")

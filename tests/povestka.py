@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Кандидаты из десяти RSS для редактора. JSON в stdout, публикации нет.
+"""Кандидаты из RSS для редактора. JSON в stdout, публикации нет.
 
 python3 tests/povestka.py --local /путь/к/снимкам  # только файлы без расширений
-python3 tests/povestka.py                         # GET десяти RSS, без переходов
+python3 tests/povestka.py                         # GET каналов RSS, без переходов
 
 Берём дату публикации в RSS с явным часовым поясом, а не дату события
 или вступления нормы в силу. Окно ровно 168 часов, включая обе границы.
@@ -47,11 +47,37 @@ FEEDS = {
            "www.consultant.ru", r"/law/hotdocs/(?:[0-9]+\.html|link/\?id=[0-9]+)"),
     "ved": ("Ведомости", "https://www.vedomosti.ru/rss/rubric/economics",
             "www.vedomosti.ru", r"/(?:economics|business|finance|politics)/(?:news|articles)/[0-9]{4}/[0-9]{2}/[0-9]{2}/[0-9]+-[a-z0-9_-]+"),
+    # Только для поиска тем. Внешние материалы, анонсы и иллюстрации не публикуются.
+    "komm": ("Коммерсантъ", "https://www.kommersant.ru/rss/news.xml",
+             "www.kommersant.ru", r"/doc/[0-9]+"),
+    "klerk": ("Клерк · Новости", "https://www.klerk.ru/xml/index.xml",
+              "www.klerk.ru", r"/buh/news/[0-9]+/"),
+    "pravo": ("Право.ru · Новости", "https://pravo.ru/rss/",
+              "pravo.ru", r"/news/[0-9]+/"),
+    "frank": ("Frank Media", "https://frankmedia.ru/feed",
+              "frankmedia.ru", r"/[0-9]+"),
     "cbev": ("Банк России · События", "https://www.cbr.ru/rss/eventrss",
              "www.cbr.ru", r"/press/event/\?id=[0-9]+"),
     "cbp": ("Банк России · Пресс-релизы", "https://www.cbr.ru/rss/RssPress",
             "www.cbr.ru", r"/press/PR/\?file=[0-9A-Za-z_-]+\.htm"),
 }
+# Смешанные ленты. Пропуски известных сторонних разделов не означают сбой RSS.
+SKIP_SECTIONS = {
+    "klerk": re.compile(r"/(?:buh/articles|system/news|(?:user|blogs)/[a-zA-Z0-9_-]+)/[0-9]+/"),
+    "pravo": re.compile(r"/(?:story|company_news|opinion)/[0-9]+/"),
+}
+# В широких и смешанных лентах ищем конкретную деловую тему в самом заголовке.
+BUSINESS_FEEDS = {"komm", "klerk", "pravo", "frank"}
+BUSINESS_TOPICS = re.compile(
+    r"\b(?:налог|доначислен|ндс\b|ндфл\b|усн\b|псн\b|фнс\b|взнос|сфр\b|патентн\w* систем|"
+    r"отч[её]тност|срок\w* (?:уплат|выплат)|госзакуп|тендер|фас\b|контрагент|субсиди|"
+    r"мал\w* бизнес|предпринимател|мсп\b|банкрот|взыск|(?:суд|исполнител)\w* (?:приказ|документ)|"
+    r"арбитраж|должник|обеспечительн\w* мер|задолжен|долгов\w* рын|дефолт|реструктуризаци|кредитн\w* рейтинг|"
+    r"антиотмыв|115[\s\-‐‑–—]*фз\b|блокировк\w* сч[её]т|ключев\w* ставк|"
+    r"росфинмониторинг|цб\b|банк\w* россии|валютн\w* контрол|сбп\b|цифров\w* рубл|инфляц)", re.I)
+# Официальные ежедневные курсы уже есть в ленте ЦБ. Не дублируем сводки в очереди.
+EXCLUDED_CATEGORIES = {"Мир", "Спорт", "Культура", "Происшествия", "Мировые финансы"}
+DIGEST_EXCLUSIONS = re.compile(r"\bцб (?:снизил|повысил|установил) курс", re.I)
 PRIMARY = {"cbev", "cbp"}
 TOPICS = re.compile(
     r"\b(?:бизнес|предприяти|предпринимател|компани[яиюей]|корпоратив|мсп\b|малому бизнес|"
@@ -157,6 +183,14 @@ def pubdate(value):
         return None
 
 
+def outside_section(key, link):
+    if key not in SKIP_SECTIONS or not link or len(link) > 512:
+        return False
+    # Никаких переходов. Чужой хост или неожиданный путь остаётся ошибкой ссылки.
+    base = "https://" + FEEDS[key][2]
+    return link.startswith(base + "/") and SKIP_SECTIONS[key].fullmatch(link[len(base):]) is not None
+
+
 def candidates(key, items, now):
     found, ignored = [], Counter()
     latest = None
@@ -180,11 +214,20 @@ def candidates(key, items, now):
         categories = [(c.text or "").strip() for c in item.findall("category")]
         # Категория ТАСС «Экономика и бизнес» включает расписание авиарейсов.
         thematic = key != "tass" and any(CATEGORIES.match(c) for c in categories)
-        if key not in PRIMARY and (not (TOPICS.search(title) or thematic) or re.search(
+        if key in BUSINESS_FEEDS:
+            related = (BUSINESS_TOPICS.search(title) and not DIGEST_EXCLUSIONS.search(title)
+                       and not EXCLUDED_CATEGORIES.intersection(categories))
+        else:
+            related = TOPICS.search(title) or thematic
+        if key not in PRIMARY and (not related or re.search(
                 r"вооружени|экономик\w* хакинга|футбол|хокке|кинофестивал", title, re.I)):
             ignored["unrelated"] += 1
             continue
-        link = article(key, (item.findtext("link") or "").strip())
+        raw_link = (item.findtext("link") or "").strip()
+        if outside_section(key, raw_link):
+            ignored["outside_section"] += 1
+            continue
+        link = article(key, raw_link)
         if not link:
             ignored["bad_link"] += 1
             continue
@@ -253,7 +296,7 @@ def collect(local=None, now=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--local", type=Path, help="Снимки десяти лент вместо запросов")
+    parser.add_argument("--local", type=Path, help="Снимки лент вместо запросов")
     args = parser.parse_args()
     if not args.local and hasattr(signal, "SIGALRM"):
         # Жёсткий предел на ленту в Linux, включая DNS и очень медленные ответы.

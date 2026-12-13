@@ -26,6 +26,12 @@
     var x = Math.round(n / 1e4) / 100;
     return String(x).replace(".", ",") + " млн ₽";
   }
+  function vyruchka(n, limit) {
+    if (n === limit) return mlnTochno(limit);
+    // Половина шага округления при показе миллионов с одним десятичным знаком.
+    if (Math.abs(n - limit) > 50000) return mln(n);
+    return n.toLocaleString("ru-RU", {maximumFractionDigits: 2}).replace(/[\s\u202f]/g, "\u00a0") + "\u00a0₽";
+  }
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   // Режим из досье: true — названа упрощёнка (без АУСН, ЕСХН, патента, СРП, общей системы).
@@ -65,7 +71,8 @@
           "Данные о режиме могут отставать — уточните у компании." };
     }
     return { kod: "u_limita", title: title, vyruchka: v, god: god, limit: L,
-      detail: "Выручка за " + god + " год — " + mln(v) + ", это близко к лимиту упрощёнки на " + T + " год (" + mlnTochno(L) + "). " +
+      detail: "Выручка за " + god + " год — " + vyruchka(v, L) +
+        (v === L ? ", это ровно лимит" : ", это близко к лимиту") + " упрощёнки на " + T + " год (" + mlnTochno(L) + "). " +
         "Если компания превысит лимит, она перейдёт на общий режим с начала месяца превышения и начнёт платить НДС 22 %. " +
         "Проверьте, что договор говорит о цене «в том числе НДС» или «плюс НДС»." };
   }

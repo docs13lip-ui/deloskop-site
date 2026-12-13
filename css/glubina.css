@@ -104,3 +104,8 @@ html:not(.est-js) .ex-ix .zhi{--p:72}
    фактуры. Остальные разделы сохраняют прежнее оформление и обе темы. */
 body.co::before{background:none;opacity:0;animation:none;transform:none;will-change:auto}
 body.co::after{display:none}
+
+/* Без скриптов подвал остаётся раскрытым. Длинные ссылки помещаются в одну колонку. */
+@media (max-width:359px){
+ .podval:not(.podval--skl) .podval__cols{grid-template-columns:minmax(0,1fr)}
+}

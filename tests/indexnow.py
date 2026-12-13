@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IndexNow: сообщает Яндексу, какие страницы сайта изменились, — чтобы он переобошёл их за часы, а не за недели.
+"""IndexNow уведомляет об изменениях страниц. Приём уведомления не гарантирует индексацию.
 
 Запуск (из корня репозитория, ПОСЛЕ деплоя в Timeweb — иначе Яндекс придёт за старой версией):
     python3 tests/indexnow.py                     # страницы, изменённые последним слиянием в main
@@ -9,7 +9,7 @@
 
 То же одной кнопкой: GitHub → Actions → «IndexNow — сообщить Яндексу» → Run workflow.
 
-Отправляем только страницы из sitemap.xml: закрытые от индекса (кабинет, счета, 404) и служебные файлы — никогда.
+Отправляем только открытые страницы из двух карт сайта, включая добавленные в карты без правок HTML. Закрытые от индекса (кабинет, счета, 404) и служебные файлы — никогда.
 Ключ — публичный по устройству протокола (лежит файлом в корне сайта), это не пароль.
 Только стандартная библиотека Python — ничего ставить не нужно.
 """
@@ -20,6 +20,11 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
+
+import audit_indeksacii as seo
+
+LIMIT = 10_000
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HOST = "deloskop.ru"
@@ -41,10 +46,10 @@ def klyuch(koren=ROOT):
 
 def adresa_sitemap(koren=ROOT):
     """Адреса из sitemap.xml и (karta-v1) sitemap-companies.xml — карточки компаний, если они собраны."""
-    out = re.findall(r"<loc>([^<]+)</loc>", (koren / "sitemap.xml").read_text(encoding="utf-8"))
+    out = seo.read_map(koren / "sitemap.xml")
     sk = koren / "sitemap-companies.xml"
     if sk.exists():
-        out += re.findall(r"<loc>([^<]+)</loc>", sk.read_text(encoding="utf-8"))
+        out += seo.read_map(sk)
     return out
 
 
@@ -86,13 +91,40 @@ def locs_kart(xml):
     return set(re.findall(r"<loc>([^<]+)</loc>", xml or ""))
 
 
+def _baza(ot, koren):
+    """Фиксируем коммит. Битая или обрезанная история не означает пустую карту."""
+    return subprocess.run(["git", "rev-parse", "--verify", "--end-of-options",
+                           (ot or "HEAD^1") + "^{commit}"], cwd=koren, capture_output=True,
+                          text=True, check=True).stdout.strip()
+
+
+def _prezhnie_adresa(baza, koren):
+    """Отличаем первое появление файла в известном дереве от ошибки git show."""
+    names = subprocess.run(["git", "ls-tree", "--name-only", baza, "--", *seo.MAPS],
+                           cwd=koren, capture_output=True, text=True, check=True).stdout.splitlines()
+    old = set()
+    for name in names:
+        text = subprocess.run(["git", "show", baza + ":" + name], cwd=koren, capture_output=True,
+                              text=True, encoding="utf-8-sig", check=True).stdout
+        if re.search(r"<!DOCTYPE|<!ENTITY", text, re.I):
+            raise ValueError("DTD")
+        tree = ET.fromstring(text)
+        if tree.tag != seo.NS + "urlset" or not len(tree):
+            raise ValueError("urlset")
+        for entry in tree:
+            loc = (entry.findtext(seo.NS + "loc") or "").strip()
+            if entry.tag != seo.NS + "url" or len(entry.findall(seo.NS + "loc")) != 1 or not loc:
+                raise ValueError("loc")
+            old.add(loc)
+    return old
+
+
 def novye_kartochki(ot=None, koren=ROOT):
-    """Адреса sitemap-companies.xml, которых не было в нём на коммите `ot` (по умолчанию — первый родитель HEAD)."""
+    """Новые адреса корпоративной карты, кроме переносов из основной карты."""
     sk = koren / "sitemap-companies.xml"
-    seichas = locs_kart(sk.read_text(encoding="utf-8")) if sk.exists() else set()
-    r = subprocess.run(["git", "show", "%s:sitemap-companies.xml" % (ot or "HEAD^1")], cwd=koren, capture_output=True, text=True)
-    bylo = locs_kart(r.stdout) if r.returncode == 0 else set()
-    return seichas - bylo
+    if not sk.exists():
+        return set()
+    return set(seo.read_map(sk)) - _prezhnie_adresa(_baza(ot, koren), koren)
 
 
 # indexnow-osvezhit-v1 ([Ночные-2] 31.10): Выкладка 31.10 (PR #225) — «IndexNow 2 стр., карточки workflow не шлёт»:
@@ -128,14 +160,14 @@ def osvezhennye_kartochki(izmenennye, ot=None, koren=ROOT):
     return out
 
 
-def izmenennye_fajly(ot=None):
+def izmenennye_fajly(ot=None, koren=ROOT):
     if ot:
         diapazon = [ot, "HEAD"]
     else:
         # слияние PR — сравниваем с первым родителем (всё, что пришло с PR); обычный коммит — с предыдущим
         diapazon = ["HEAD^1", "HEAD"]
     r = subprocess.run(["git", "-c", "core.quotepath=false", "diff", "--name-only", "--diff-filter=AM", *diapazon],
-                       cwd=ROOT, capture_output=True, text=True, check=True)
+                       cwd=koren, capture_output=True, text=True, check=True)
     return [s for s in r.stdout.splitlines() if s.strip()]
 
 
@@ -203,28 +235,69 @@ OTVETY = {
 }
 
 
-def main(argv):
-    k = klyuch()
-    v_sitemap = adresa_sitemap()
-    if "--vse" in argv:
-        adresa = list(dict.fromkeys(v_sitemap))
+def _otkryta(url, koren, rules):
+    path = url.removeprefix(SAJT)
+    if (path == url or not seo.PAGE.fullmatch(path) or re.search(r"\d{12}|[a-f0-9]{32}", path)
+            or path.startswith(("/tests/", "/deploy/", "/otchet/", "/schet/"))
+            or path in ("/404.html", "/admin.html", "/cabinet.html", "/report.html")
+            or any(seo.blocked(spec, path) for spec in rules.values())):
+        return False
+    file = koren / path.lstrip("/")
+    if path.endswith("/"):
+        file = file / "index.html"
+    if not file.is_file() or not file.resolve().is_relative_to(koren.resolve()):
+        return False
+    page = seo.Page()
+    page.feed(file.read_text(encoding="utf-8-sig"))
+    page.close()
+    return not page.noindex and not page.refresh and page.canonicals == [url]
+
+
+def plan(ot=None, koren=ROOT, vse=False):
+    """План без сети и ключа. Адрес из разницы карт важен даже без изменения HTML."""
+    current = list(dict.fromkeys(adresa_sitemap(koren)))
+    if vse:
+        candidates = current
     else:
+        baza = _baza(ot, koren)
+        changed = izmenennye_fajly(baza, koren)
+        added = set(current) - _prezhnie_adresa(baza, koren)
+        refreshed = osvezhennye_kartochki(changed, baza, koren)
+        candidates = vybrat(changed, current, added, refreshed)
+        seen = set(candidates)
+        candidates.extend(url for url in current if url in added and url not in seen)
+    _, rules = seo.robots((koren / "robots.txt").read_text(encoding="utf-8-sig"))
+    result = []
+    for url in candidates:
+        if _otkryta(url, koren, rules):
+            result.append(url)
+            if len(result) > LIMIT:
+                raise ValueError("limit")
+    return result
+
+
+def main(argv):
+    try:
         ot = argv[argv.index("--ot") + 1] if "--ot" in argv else None
-        izm = izmenennye_fajly(ot)
-        adresa = vybrat(izm, v_sitemap, novye_kartochki(ot), osvezhennye_kartochki(izm, ot))
+        adresa = plan(ot, vse="--vse" in argv)
+    except (OSError, ValueError, IndexError, ET.ParseError, subprocess.CalledProcessError) as exc:
+        reason = "превышен лимит 10 000 URL" if str(exc) == "limit" else "проверьте историю Git, карты и файлы сайта"
+        print(f"::error::Не удалось составить список IndexNow, {reason}. Ничего не отправлено.")
+        return 1
     print(f"Страниц к переобходу: {len(adresa)}")
     for a in adresa:
         print("  " + a)
     if not adresa:
-        print("Нечего отправлять: изменённых страниц из sitemap.xml нет.")
+        print("Новых и изменённых открытых страниц в картах нет.")
         return 0
     if "--proverka" in argv:
         print("Режим проверки — ничего не отправлено.")
         return 0
+    k = klyuch()
     if not klyuch_na_zhivom(k):
-        print(f"Файл ключа {SAJT}/{k}.txt на живом сайте не найден — сначала деплой в Timeweb, потом IndexNow.")
+        print("Файл подтверждения IndexNow на сайте не найден. Проверьте выкладку.")
         return 1
-    kod, tekst, tochka = otpravit(adresa[:10000], k)
+    kod, tekst, tochka = otpravit(adresa, k)
     kto = "Яндекс" if tochka == KONECHNAYA_TOCHKA else "IndexNow (" + tochka + ")"
     if kod in (200, 202):
         print(f"{kto} ответил {kod}: {OTVETY[kod]}")

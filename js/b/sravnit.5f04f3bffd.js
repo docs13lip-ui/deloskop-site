@@ -1,4 +1,4 @@
-/* Делоскоп · пакет «sravnit» — собран tests/sobrat_js.py из 3 файлов (partials/sborka.json). Правьте исходники, не этот файл. */
+/* Делоскоп · пакет «sravnit» — собран tests/sobrat_js.py из 5 файлов (partials/sborka.json). Правьте исходники, не этот файл. */
 /* --- /js/istochniki.js --- */
 (function (root, factory) {
 var api = factory();
@@ -554,6 +554,309 @@ return r;
 return { kavychki: kavychki, ispravitOtvet: ispravitOtvet, organizaciya: organizaciya };
 });
 ;
+/* --- /js/rekvizity-kartochki.js --- */
+(function (root, factory) {
+var api = factory();
+if (typeof module === 'object' && module.exports) module.exports = api;
+else root.DlkRekvKartochki = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+function chist(s) { return String(s == null ? '' : s).replace(/[\s ]+/g, ' ').trim(); }
+function tekst(stroki, istochnik) {
+var t = (stroki || []).filter(function (x) { return x && !x[2] && chist(x[0]) && chist(x[1]); })
+.map(function (x) { return chist(x[0]) + ': ' + chist(x[1]); });
+if (!t.length) return '';
+var ist = chist(istochnik);
+return t.join('\n') + '\nИсточник: ' + (ist ? ist.replace(' · сведения на ', ', сведения на ') : 'ЕГРЮЛ') + ' (deloskop.ru)';
+}
+var LIST_KEY = 'dlk_postavshchiki_v1', MAX_LIST = 5;
+var FIELDS = { inn: 10, path: 240, name: 240, status: 100, region: 120, checked: 10,
+revenue: 60, year: 4, debt: 60, debtDate: 10 };
+var DATE = /^\d{2}\.\d{2}\.\d{4}$/;
+function itemOf(x) {
+if (!x || typeof x !== 'object') return null;
+var obj = {};
+for (var k in FIELDS) {
+if (typeof x[k] !== 'string' || x[k].length > FIELDS[k] || /[<>]/.test(x[k])) return null;
+obj[k] = chist(x[k]);
+}
+if (!obj.name || !/^\d{10}$/.test(obj.inn) ||
+!/^\/company\/\d{10}-[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(obj.path) ||
+obj.path.slice(9, 19) !== obj.inn) return null;
+if ((obj.checked && !DATE.test(obj.checked)) || (obj.debtDate && !DATE.test(obj.debtDate)) ||
+(obj.year && !/^\d{4}$/.test(obj.year))) return null;
+return obj;
+}
+function checkedList(xs) {
+if (!Array.isArray(xs) || xs.length > MAX_LIST) return null;
+var items = [], seen = {};
+for (var i = 0; i < xs.length; i++) {
+var item = itemOf(xs[i]);
+if (!item || seen[item.inn]) return null;
+seen[item.inn] = true;
+items.push(item);
+}
+return items;
+}
+function readList(w) {
+try {
+var raw = w.sessionStorage.getItem(LIST_KEY);
+if (!raw || raw.length > 16384) return [];
+return checkedList(JSON.parse(raw)) || [];
+} catch (e) { return []; }
+}
+function saveList(w, xs) {
+try {
+var items = checkedList(xs);
+if (!items) return false;
+if (items.length) w.sessionStorage.setItem(LIST_KEY, JSON.stringify(items));
+else w.sessionStorage.removeItem(LIST_KEY);
+return true;
+} catch (e) { return false; }
+}
+function content(el, sel) {
+var child = el.querySelector(sel);
+return child ? chist(child.textContent) : '';
+}
+function cardItem(doc) {
+var org;
+try {
+var graph = JSON.parse(content(doc, 'script[type="application/ld+json"]'))['@graph'];
+org = graph.filter(function (x) { return x['@type'] === 'Organization'; })[0];
+} catch (e) { return null; }
+if (!org || !org.taxID || !org.name) return null;
+var checked = /проверено (\d{2}\.\d{2}\.\d{4})/.exec(content(doc, '.co-itog__d'));
+var data = {
+inn: org.taxID, name: org.name, path: doc.defaultView.location.pathname,
+region: (org.address && org.address.addressRegion) || '',
+status: content(doc, '.co-head .co-sub').split(' · ')[0], checked: checked ? checked[1] : '',
+revenue: '', year: '', debt: '', debtDate: ''
+};
+Array.prototype.forEach.call(doc.querySelectorAll('[aria-labelledby="reestry"] .fact'), function (row) {
+var label = content(row, 'span'), year = /^Выручка за (\d{4})$/.exec(label);
+if (year) {
+data.year = year[1];
+data.revenue = content(row, '.fact__v');
+}
+if (label === 'Задолженность по налогам') {
+var date = /сведения на (\d{2}\.\d{2}\.\d{4})/.exec(content(row, '.fact__src'));
+data.debtDate = date ? date[1] : '';
+data.debt = content(row, '.fact__v');
+}
+});
+return itemOf(data);
+}
+var PARTS = { top: 'Вся карточка', pered: 'Перед оплатой', rekv: 'Реквизиты', fin: 'Финансы' };
+function forColleague(company, canonical, part) {
+var c = itemOf(company);
+if (!c || canonical !== 'https://deloskop.ru' + c.path ||
+!Object.prototype.hasOwnProperty.call(PARTS, part)) return null;
+var url = canonical + (part === 'top' ? '' : '#' + part);
+var title = c.name + ' · ИНН ' + c.inn;
+var line = (part === 'top' ? 'Карточка компании' : PARTS[part]) + ' в Делоскопе';
+return { title: title, text: title + '\n' + line, url: url };
+}
+function shareControl(doc, company, bar, head) {
+var canonical = doc.querySelector('link[rel="canonical"]');
+var robots = doc.querySelector('meta[name="robots"]');
+if (!canonical || (robots && /\bnoindex\b/i.test(robots.content))) return;
+var address = canonical.getAttribute('href');
+if (!forColleague(company, address, 'top')) return;
+var w = doc.defaultView, nav = w.navigator;
+function append(parent, tag, klass, text) {
+var element = doc.createElement(tag);
+if (klass) element.className = klass;
+if (text) element.textContent = text;
+if (tag === 'button') element.type = 'button';
+parent.appendChild(element);
+return element;
+}
+var toggle = append(bar,'button','co-send-btn','Поделиться');
+bar.insertBefore(toggle, bar.querySelector('.co-list-link'));
+var panel = doc.createElement('section');
+panel.className = 'co-send';
+panel.id = 'co-send';
+panel.setAttribute('aria-label','Карточка для коллеги');
+panel.hidden = true;
+toggle.setAttribute('aria-expanded','false');
+toggle.setAttribute('aria-controls',panel.id);
+head.insertBefore(panel,bar.nextSibling);
+var built = false;
+function switchPanel(show) {
+panel.hidden = !show;
+if (show && !built) { build(); built = true; }
+toggle.setAttribute('aria-expanded',String(show));
+if (show) panel.querySelector('select').focus({preventScroll:true});
+else toggle.focus({preventScroll:true});
+}
+toggle.addEventListener('click',function () { switchPanel(panel.hidden); });
+panel.addEventListener('keydown',function (e) {
+if (e.key === 'Escape') { e.preventDefault(); switchPanel(false); }
+});
+function build() {
+var row = append(panel,'div','co-send__row');
+var label = append(row,'label','co-send__label','Открыть у коллеги');
+var select = append(row,'select','co-send__choice');
+select.id = 'co-send-section';
+label.htmlFor = select.id;
+Object.keys(PARTS).forEach(function (key) {
+if (key === 'top' || doc.getElementById(key)) append(select,'option','',PARTS[key]).value = key;
+});
+var close = append(row,'button','co-send__close','Закрыть');
+close.addEventListener('click',function () { switchPanel(false); });
+var preview = append(panel,'textarea','co-send__preview');
+preview.setAttribute('aria-label','Текст для коллеги');
+preview.readOnly = true;
+preview.spellcheck = false;
+var actions = append(panel,'div','co-send__row');
+var status = append(panel,'p','co-send__status');
+status.setAttribute('role','status');
+var message, revision = 0;
+function goal(channel) {
+try {
+if (w.dlkGoal) w.dlkGoal('share_click',{kuda:channel, stranica:'kartochka',mesto:select.value});
+} catch (e) {}
+}
+function manual(text) {
+preview.focus();
+preview.setSelectionRange(preview.value.length - text.length, preview.value.length);
+status.textContent = 'Текст выделен. Выберите «Копировать» в меню устройства.';
+}
+function copy(full) {
+var text = full ? preview.value : message.url, rev = ++revision;
+try {
+if (!nav.clipboard || typeof nav.clipboard.writeText !== 'function') { manual(text); return; }
+nav.clipboard.writeText(text).then(function () {
+if (rev !== revision) return;
+status.textContent = full ? 'Текст со ссылкой скопирован.' : 'Ссылка скопирована.';
+goal(full ? 'copy_text' : 'copy');
+},function () { if (rev === revision && !panel.hidden) manual(text); });
+} catch (e) { manual(text); }
+}
+append(actions,'button','co-send__main','Скопировать текст').addEventListener('click',function () { copy(true); });
+append(actions,'button','','Только ссылку').addEventListener('click',function () { copy(false); });
+if (typeof nav.share === 'function') {
+append(actions,'button','','Ещё способы').addEventListener('click',function () {
+var rev = ++revision;
+function unavailable(error) {
+if (rev === revision && (!error || error.name !== 'AbortError')) status.textContent = 'Используйте копирование ссылки.';
+}
+try {
+nav.share(message).then(function () { if (rev === revision) goal('sys'); }, unavailable);
+} catch (err) { unavailable(err); }
+});
+}
+function channel(name,kuda) {
+var link = append(actions,'a','',name);
+link.rel = 'nofollow noopener noreferrer';
+link.target = '_blank';
+link.referrerPolicy = 'no-referrer';
+link.addEventListener('click',function () { goal(kuda); });
+return link;
+}
+var tg = channel('Telegram','tg'), vk = channel('ВКонтакте','vk');
+function update() {
+revision++;
+message = forColleague(company, address, select.value);
+preview.value = message.text + '\n' + message.url;
+preview.rows = 3;
+preview.style.height = 'auto';
+preview.style.height = Math.max(92,preview.scrollHeight + 4) + 'px';
+var link = encodeURIComponent(message.url);
+tg.href = 'https://t.me/share/url?url=' + link + '&text=' + encodeURIComponent(message.text);
+vk.href = 'https://vk.com/share.php?url=' + link;
+status.textContent = 'В сообщении только название, ИНН и ссылка на выбранный раздел.';
+}
+select.addEventListener('change',update);
+update();
+}
+}
+function listControl(doc) {
+var head = doc.querySelector('.co-head');
+if (!head || head.querySelector('.co-list')) return;
+var w = doc.defaultView, company = cardItem(doc);
+if (!company) return;
+var bar = doc.createElement('div'), button = doc.createElement('button'),
+link = doc.createElement('a'), note = doc.createElement('span');
+bar.className = 'co-list';
+button.className = 'co-list-btn'; button.type = 'button';
+link.className = 'co-list-link'; link.href = '/sravnit/';
+note.className = 'co-list-note'; note.id = 'co-list-note'; note.setAttribute('role', 'status');
+button.setAttribute('aria-describedby', note.id);
+bar.appendChild(button); bar.appendChild(link); bar.appendChild(note);
+head.insertBefore(bar, head.querySelector('.co-itog') || head.querySelector('.co-act'));
+shareControl(doc,company,bar,head);
+function other(x) { return x.inn !== company.inn; }
+function render(message) {
+var items = readList(w), n = items.length, added = !items.every(other);
+button.textContent = added ? 'Убрать из списка' : 'В список поставщиков';
+button.classList.toggle('co-list-btn--added', added);
+link.hidden = !n;
+link.textContent = 'Открыть список (' + n + ' из ' + MAX_LIST + ')';
+note.textContent = message || (n === MAX_LIST && !added ? 'Уже 5 компаний. Уберите одну из списка, чтобы добавить другую.' :
+'Только в этой вкладке. Проверки не расходуются.');
+}
+button.addEventListener('click', function () {
+var items = readList(w), rest = items.filter(other), adding = rest.length === items.length;
+if (adding && rest.length >= MAX_LIST) {
+render('Список заполнен. Откройте его и уберите одну из пяти компаний.');
+return;
+}
+if (adding) rest.push(company);
+if (!saveList(w, rest)) {
+render('Не удалось изменить список. Проверьте разрешение на хранение данных в браузере.');
+return;
+}
+if (adding) { try { if (w.dlkGoal) w.dlkGoal('kartochka_v_spisok'); } catch (e) {} }
+render(adding ? 'Компания добавлена. Список доступен в этой вкладке без расхода проверок.' :
+'Компания убрана из списка. Проверки не потрачены.');
+});
+w.addEventListener('pageshow', function (e) { if (e.persisted) render(); });
+render();
+}
+function zapusk(doc) {
+Array.prototype.forEach.call(doc.querySelectorAll('.co-dejstv [data-cel]'), function (a) {
+a.addEventListener('click', function () { try { if (self.dlkGoal) self.dlkGoal(a.getAttribute('data-cel')); } catch (e) {} });
+});
+listControl(doc);
+if (doc.querySelector('svg.co-chart') && !doc.querySelector('script[src="/js/finansy-kartochki.js"]')) {
+var chart = doc.createElement('script');
+chart.src = '/js/finansy-kartochki.js';
+doc.head.appendChild(chart);
+}
+var sek = doc.querySelector('.co-rekv'), k = sek && sek.querySelector('[data-rk-kop]');
+if (!k) return;
+var ok = sek.querySelector('.co-rekv__ok'), src = sek.querySelector('.co-src');
+var stroki = Array.prototype.map.call(sek.querySelectorAll('.co-rekv__s'), function (s) {
+var dt = s.querySelector('dt'), dd = s.querySelector('dd');
+return [dt ? dt.textContent : '', dd ? dd.textContent : '', s.hasAttribute('data-rk-bez')];
+});
+var txt = tekst(stroki, src ? src.textContent : '');
+if (!txt) return;
+k.hidden = false;
+var skazat = function (s) { if (ok) { ok.textContent = s; setTimeout(function () { ok.textContent = ''; }, 2500); } };
+var ruchnoj = function () {
+try {
+var a = doc.createElement('textarea'); a.value = txt; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
+doc.body.appendChild(a); a.select(); var y = doc.execCommand('copy'); doc.body.removeChild(a);
+skazat(y ? 'Скопировано' : 'Не удалось скопировать — выделите строки вручную');
+} catch (e) { skazat('Не удалось скопировать — выделите строки вручную'); }
+};
+k.addEventListener('click', function () {
+try {
+if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { skazat('Скопировано'); }, ruchnoj);
+else ruchnoj();
+} catch (e) { ruchnoj(); }
+try { if (self.dlkGoal) self.dlkGoal('kartochka_rekv_kopiya'); } catch (e) {}
+});
+}
+if (typeof document !== 'undefined') {
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { zapusk(document); });
+else zapusk(document);
+}
+return { tekst: tekst, forColleague: forColleague, cardItem: cardItem, readList: readList, saveList: saveList };
+});
+;
 /* --- /js/sravnenie.js --- */
 (function (root, factory) {
 var api = factory(root);
@@ -590,18 +893,22 @@ var k = r && r.dossier && Array.isArray(r.dossier.kpi) ? r.dossier.kpi : [];
 for (var i = 0; i < k.length; i++) if (k[i] && re.test(String(k[i].label || ''))) return k[i];
 return null;
 }
-function proverit(a, b) {
+function oshibkaVvoda(a, b) {
 a = cifry(a); b = cifry(b);
-if (!a || !b) return 'Введите ИНН обеих компаний.';
-if (a.length === 12 || b.length === 12) return IP_TEKST;
+if (!a || !b) return { vtoroj: !!a, tekst: 'Введите ИНН обеих компаний.' };
+if (a.length === 12 || b.length === 12) return { vtoroj: a.length !== 12, tekst: IP_TEKST };
 var I = m('DlkInn');
 for (var i = 0, x; i < 2; i++) {
 x = i ? b : a;
-if (x.length !== 10) return 'ИНН компании — 10' + NB + 'цифр.';
-if (I && I.ok && !I.ok(x)) return (I.OPECHATKA || 'В ИНН опечатка: не сходится контрольная цифра.');
+if (x.length !== 10) return { vtoroj: !!i, tekst: 'ИНН компании — 10' + NB + 'цифр.' };
+if (I && I.ok && !I.ok(x)) return { vtoroj: !!i, tekst: I.OPECHATKA || 'В ИНН опечатка: не сходится контрольная цифра.' };
 }
-if (a === b) return 'Это один и тот же ИНН — введите вторую компанию.';
-return '';
+if (a === b) return { vtoroj: true, tekst: 'Это один и тот же ИНН — введите вторую компанию.' };
+return null;
+}
+function proverit(a, b) {
+var o = oshibkaVvoda(a, b);
+return o ? o.tekst : '';
 }
 function imya(r) { var c = (r && r.company) || {}; return c.name_short || c.name_full || ('ИНН ' + (c.inn || '')); }
 function yIndeks(r) {
@@ -771,7 +1078,7 @@ h += '<p class="sv-itog">' + esc(itog(rA, rB)) + '</p>' + (np ? '<p class="sv-ne
 return h;
 }
 var SROK_MS = 40000, DOLGO_MS = 12000, POVTOR_MS = 1500, STALO = { stalo: 1 };
-function sozdatZapros(w) {
+function sozdatZapros(w, tolkoVruchnuyu) {
 var nomer = 0, ac = [];
 function novaya() { ac.forEach(function (c) { try { c.abort(); } catch (e) {} }); ac = []; return ++nomer; }
 function svezhaya(moj) { return moj === nomer; }
@@ -782,20 +1089,23 @@ popytka++;
 return new Promise(function (r) { w.setTimeout(r, POVTOR_MS); }).then(function () { if (moj !== nomer) throw STALO; return raz(); });
 }
 function raz() {
-var c = w.AbortController ? new w.AbortController() : null, istek = false, opt = { credentials: 'include' };
+var c = w.AbortController ? new w.AbortController() : null, opt = { credentials: 'include' }, t;
 if (c) { ac.push(c); opt.signal = c.signal; }
-var t = c ? w.setTimeout(function () { istek = true; try { c.abort(); } catch (e) {} }, SROK_MS) : 0;
-return w.fetch(u, opt).then(function (res) {
-w.clearTimeout(t); if (moj !== nomer) throw STALO;
-if (/^50[234]$/.test(String(res.status)) && popytka < 1) return snova();
+var srok = new Promise(function (resolve) {
+t = w.setTimeout(function () {
+resolve({ s: 0, ok: false, j: {}, n: popytka, tajmaut: true });
+if (c) c.abort();
+}, SROK_MS);
+});
+var otvet = new Promise(function (resolve) { resolve(w.fetch(u, opt)); }).then(function (res) {
 return res.json().then(function (j) { return { s: res.status, ok: res.ok, j: j || {}, n: popytka }; },
-function () { return { s: res.status, ok: false, j: {}, n: popytka }; });
-}, function (e) {
+function () { return { s: res.status, ok: false, j: {}, n: popytka, set: res.ok }; });
+}).catch(function () { return { s: 0, ok: false, j: {}, n: popytka, set: true }; });
+return Promise.race([otvet, srok]).then(function (y) {
 w.clearTimeout(t);
-if (e === STALO || moj !== nomer) throw STALO;
-if (istek) return { s: 0, ok: false, j: {}, n: popytka, tajmaut: true };
-if (popytka < 1) return snova();
-return { s: 0, ok: false, j: {}, n: popytka, set: true };
+if (moj !== nomer) throw STALO;
+if (!tolkoVruchnuyu && popytka < 1 && (y.set || /^50[234]$/.test(String(y.s)))) return snova();
+return y;
 });
 }
 return raz();
@@ -823,87 +1133,305 @@ var w = doc.defaultView, form = doc.getElementById('sv-forma');
 if (!form) return;
 var iA = doc.getElementById('sv-a'), iB = doc.getElementById('sv-b'), note = doc.getElementById('sv-note'), out = doc.getElementById('sv-out');
 var CAPI = /(^|\.)deloskop\.ru$/.test(w.location.hostname) ? 'https://api.deloskop.ru' : '';
-var def = note.textContent;
+var def = note.textContent, knopka = doc.getElementById('sv-submit');
 function cel(c, p) { if (w.dlkGoal) try { w.dlkGoal(c, p); } catch (e) {} }
 function vid(v) {
 var t = out.querySelector('.sv-t'); if (!t) return;
 t.setAttribute('data-vid', v);
 [].forEach.call(out.querySelectorAll('[data-sv-vid]'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-sv-vid') === v)); });
 }
-var Z = sozdatZapros(w), dolgoT = 0;
-function povtor(a, b) {
-var bt = doc.createElement('button'); bt.type = 'button'; bt.className = 'sv-povtor'; bt.textContent = 'Сравнить ещё раз';
-bt.addEventListener('click', function () { sravnit(a, b, true); });
+var Z = sozdatZapros(w, true), dolgoT = 0, zanyato = false;
+function ozhidanie(da) {
+zanyato = da;
+if (knopka) knopka.disabled = da;
+if (da) {
+out.setAttribute('aria-busy', 'true'); out.classList.add('sv-zhdu');
+} else {
+w.clearTimeout(dolgoT);
+out.removeAttribute('aria-busy'); out.classList.remove('sv-zhdu');
+}
+}
+function oshibkaPolya(pole, tekst) {
+note.className = 'sv-note err'; note.textContent = tekst;
+pole.setAttribute('aria-invalid', 'true');
+pole.focus();
+}
+function povtor() {
+var bt = doc.createElement('button'); bt.type = 'button'; bt.className = 'sv-povtor'; bt.textContent = 'Сравнить ещё раз · 2' + NB + 'проверки';
+bt.addEventListener('click', sravnit);
 note.appendChild(doc.createTextNode(' ')); note.appendChild(bt);
 }
 function ubratChuzhuyu(a, b) {
 var sh = [].map.call(out.querySelectorAll('.sv-t thead a'), function (x) { return (x.getAttribute('href') || '').replace(/\D/g, ''); });
 if (sh.length && (sh[0] !== a || sh[1] !== b)) out.innerHTML = '';
 }
-function sravnit(a, b, izAdresa) {
-var o = proverit(a, b);
-if (o) { note.className = 'sv-note err'; note.textContent = o; return; }
-a = cifry(a); b = cifry(b);
+function sravnit() {
+if (zanyato) return;
+var a = cifry(iA.value), b = cifry(iB.value), o = oshibkaVvoda(a, b);
+if (o) { oshibkaPolya(o.vtoroj ? iB : iA, o.tekst); return; }
 if (!CAPI) { note.className = 'sv-note'; note.textContent = 'Сравнение работает на deloskop.ru.'; return; }
 if (w.dlkLimit && w.dlkLimit.ubrat) try { w.dlkLimit.ubrat(note); } catch (e) {}
 note.className = 'sv-note'; note.textContent = 'Проверяем обе компании по реестрам…';
-out.setAttribute('aria-busy', 'true'); out.classList.add('sv-zhdu');
+ozhidanie(true);
 cel('sravnit_start');
-var moj = Z.novaya(); w.clearTimeout(dolgoT);
+var moj = Z.novaya();
 dolgoT = w.setTimeout(function () { if (Z.svezhaya(moj) && out.classList.contains('sv-zhdu')) { note.className = 'sv-note'; note.textContent = 'Реестры отвечают дольше обычного…'; } }, DOLGO_MS);
 Promise.all([Z.zapros(CAPI + '/api/check?q=' + encodeURIComponent(a), moj), Z.zapros(CAPI + '/api/check?q=' + encodeURIComponent(b), moj)]).then(function (x) {
 if (!Z.svezhaya(moj)) return;
 w.clearTimeout(dolgoT);
-out.removeAttribute('aria-busy'); out.classList.remove('sv-zhdu');
-x.forEach(function (y) { if (y.ok && y.n) cel('check_oshibka', { stranica: 'sravnit', vid: 'set', sost: 'povtor_pomog' }); });
 if (x[0].s === 429 || x[1].s === 429) {
+ozhidanie(false);
 note.className = 'sv-note'; note.textContent = '';
 if (w.dlkLimit) w.dlkLimit.pokazat(note, { stranica: 'sravnit', inn: x[0].s === 429 ? a : b });
 else note.textContent = 'На сегодня бесплатные проверки закончились. Завтра — снова 10.';
 return;
 }
 if (!x[0].ok || !x[1].ok) {
+ozhidanie(false);
 x.forEach(function (y) { var v = vidOshibki(y); if (v) cel('check_oshibka', { stranica: 'sravnit', vid: v, kod: String(y.s || 0), n: String(y.n || 0) }); });
 ubratChuzhuyu(a, b);
 var t = tekstOshibki(x[0], x[1]);
 note.className = 'sv-note err'; note.textContent = t.tekst;
-if (t.povtor) povtor(a, b);
+if (t.povtor) povtor();
 return;
 }
 var rA = x[0].j, rB = x[1].j, I = w.DlkImya;
 if (I && I.ispravitOtvet) { I.ispravitOtvet(rA); I.ispravitOtvet(rB); }
 if (w.dlkLimit && w.dlkLimit.proveren) { w.dlkLimit.proveren(a); w.dlkLimit.proveren(b); }
 var IO = w.IndeksOtvet, gotovo = IO && IO.gotovo ? IO.gotovo : function (f) { f(); };
-gotovo(function () {
+return new Promise(function (resolve) { gotovo(resolve); }).then(function () {
+if (!Z.svezhaya(moj)) return;
 out.innerHTML = html(rA, rB, {});
 vid(out.querySelector('.sv-r--raz') ? 'r' : 'a');
 [].forEach.call(out.querySelectorAll('[data-sv-vid]'), function (bt) { bt.addEventListener('click', function () { vid(bt.getAttribute('data-sv-vid')); }); });
 note.className = 'sv-note ok'; note.textContent = 'Готово. Сравнение — ниже.';
-if (!izAdresa && w.history && w.history.replaceState) try { w.history.replaceState(null, '', '/sravnit/?a=' + a + '&b=' + b); } catch (e) {}
+ozhidanie(false);
+if (w.history && w.history.replaceState) try { w.history.replaceState(null, '', '/sravnit/?a=' + a + '&b=' + b); } catch (e) {}
 cel('sravnit_gotovo');
 if (w.innerWidth < 980 && out.scrollIntoView) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 }).catch(function (e) {
 if (e === STALO || !Z.svezhaya(moj)) return;
-w.clearTimeout(dolgoT);
-out.removeAttribute('aria-busy'); out.classList.remove('sv-zhdu');
+ozhidanie(false);
 ubratChuzhuyu(a, b);
 note.className = 'sv-note err'; note.textContent = 'Сервис не ответил. Проверьте интернет.';
-povtor(a, b);
+povtor();
 });
 }
-[iA, iB].forEach(function (i) { i.addEventListener('input', function () { note.className = 'sv-note'; note.textContent = def; }); });
-form.addEventListener('submit', function (e) { e.preventDefault(); sravnit(iA.value, iB.value, false); });
+[iA, iB].forEach(function (i) {
+i.addEventListener('input', function () {
+if (zanyato) { Z.novaya(); ozhidanie(false); }
+var params = new w.URLSearchParams(w.location.search);
+if ((params.has('a') || params.has('b')) && w.history && w.history.replaceState) {
+params.delete('a'); params.delete('b');
+var left = params.toString();
+try { w.history.replaceState(null, '', '/sravnit/' + (left ? '?' + left : '') + (w.location.hash || '')); } catch (e) {}
+}
+out.innerHTML = '';
+iA.removeAttribute('aria-invalid'); iB.removeAttribute('aria-invalid');
+if (w.dlkLimit && w.dlkLimit.ubrat) w.dlkLimit.ubrat(note);
+note.className = 'sv-note'; note.textContent = def;
+});
+i.addEventListener('paste', function (e) {
+var tekst = e.clipboardData && e.clipboardData.getData('text'), I = w.DlkInn;
+if (!tekst || !I) return;
+var inn = cifry(tekst).length <= 19 && (I.izTeksta(tekst) || I.vNazvanii(tekst));
+e.preventDefault();
+i.value = inn || '';
+i.dispatchEvent(new w.Event('input', { bubbles: true }));
+if (!inn) oshibkaPolya(i, 'Вставьте один ИНН компании в каждое поле.');
+});
+});
+form.addEventListener('submit', function (e) { e.preventDefault(); sravnit(); });
 var q = new w.URLSearchParams(w.location.search), a = cifry(q.get('a')), b = cifry(q.get('b'));
 if (a) iA.value = a;
 if (b) iB.value = b;
-if (a && b) sravnit(a, b, true);
+if (a && b) note.textContent = 'ИНН из ссылки уже в полях. Сверьте их перед запуском. ' + def;
 else if (a) iB.focus();
+else if (b) iA.focus();
 }
 if (root && root.document && root.addEventListener) {
 if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', function () { mount(root.document); });
 else mount(root.document);
 }
 return { sozdatZapros: sozdatZapros, tekstOshibki: tekstOshibki, vidOshibki: vidOshibki, SROK_MS: SROK_MS, proverit: proverit, stroki: stroki, itog: itog, otmetki: otmetki, neproveno: neproveno, html: html, mount: mount, IP_TEKST: IP_TEKST, DVE: DVE };
+});
+;
+/* --- /js/vybor-postavshchikov.js --- */
+(function (root, factory) {
+var api = factory();
+if (typeof module === 'object' && module.exports) module.exports = api;
+else if (root.document) {
+var start = function () { api.mount(root.document, root.DlkRekvKartochki); };
+if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', start);
+else start();
+}
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+var NONE = 'Нет сведений';
+var YEARS = 'Выручка указана за разные годы. Для прямого сравнения запросите отчётность за один и тот же год.';
+function differentYears(items) {
+var year;
+return items.some(function (item) {
+if (!item.year || !item.revenue) return false;
+if (!year) year = item.year;
+return year !== item.year;
+});
+}
+function period(value, date, prefix) {
+if (!date) return value ? 'Дата не указана' : '';
+return prefix + date;
+}
+function summary(items) {
+var parts = ['Список поставщиков · Делоскоп'];
+if (differentYears(items)) parts.push(YEARS);
+items.forEach(function (item) {
+parts.push([
+item.name + ' · ИНН ' + item.inn,
+[item.status || NONE, item.region].filter(Boolean).join(' · '),
+'Выручка (ГИР БО) — ' + (item.revenue || NONE) + ' ' + period(item.revenue, item.year, 'за '),
+'Налоговая задолженность (ФНС) — ' + (item.debt || NONE) + ' ' + period(item.debt, item.debtDate, 'на '),
+'Дата проверки карточки — ' + (item.checked || 'не указана'),
+'https://deloskop.ru' + item.path
+].join('\n'));
+});
+parts.push('Сведения приведены на даты источников. Перед оплатой сверьте изменения.');
+return parts.join('\n\n');
+}
+function target(values, inn) {
+var current = values.indexOf(inn);
+return current === -1 ? values.indexOf('') : current;
+}
+function mount(doc, store) {
+var section = doc.getElementById('sv-list');
+if (!section || !store || !store.readList) return;
+var w = doc.defaultView, items = [], buttons = [];
+var fields = ['sv-a', 'sv-b'].map(function (id) { return doc.getElementById(id); });
+var labels = ['sv-company-a', 'sv-company-b'].map(function (id) { return doc.getElementById(id); });
+var rowBox = doc.getElementById('sv-items'), message = doc.getElementById('sv-list-msg');
+var directory = doc.getElementById('sv-directory'), copy = doc.getElementById('sv-copy');
+var years = doc.getElementById('sv-years');
+function node(tag, cls, text) {
+var element = doc.createElement(tag);
+if (cls) element.className = cls;
+if (text) element.textContent = text;
+return element;
+}
+function values() {
+return fields.map(function (f) { return f.value.replace(/\D/g, ''); });
+}
+function setField(index, value) {
+fields[index].value = value;
+fields[index].dispatchEvent(new w.Event('input', { bubbles: true }));
+}
+function sync() {
+var pair = values();
+message.textContent = '';
+labels.forEach(function (label, i) {
+var item = items.find(function (x) { return x.inn === pair[i]; });
+label.textContent = item ? item.name : '';
+});
+buttons.forEach(function (button, i) {
+var slot = pair.indexOf(items[i].inn), on = slot !== -1;
+button.textContent = on ? 'В паре · ' + (slot + 1) : 'В пару';
+button.setAttribute('aria-pressed', String(on));
+button.setAttribute('aria-label', (on ? 'Убрать из пары ' : 'В пару ') + items[i].name);
+button.closest('tr').classList.toggle('sv-picked', on);
+});
+}
+function pick(item) {
+var pair = values(), slot = target(pair, item.inn);
+if (slot < 0) {
+message.textContent = 'Оба поля заполнены. Уберите компанию из пары или очистите один ИНН.';
+return;
+}
+var remove = pair[slot] === item.inn;
+setField(slot, remove ? '' : item.inn);
+message.textContent = remove ? 'Компания убрана из пары.' :
+(values().every(Boolean) ? 'Пара выбрана. Проверьте ИНН и нажмите «Сравнить».' : 'Выберите вторую компанию или введите её ИНН.');
+}
+function removeItem(item, index) {
+var rest = items.filter(function (x) { return x.inn !== item.inn; });
+if (!store.saveList(w, rest)) {
+message.textContent = 'Не удалось сохранить изменение в этой вкладке.';
+return;
+}
+values().forEach(function (v, i) { if (v === item.inn) setField(i, ''); });
+draw();
+if (items.length) {
+rowBox.querySelectorAll('.sv-delete')[Math.min(index, items.length - 1)].focus();
+message.textContent = 'Из списка удалено «' + item.name + '».';
+} else {
+directory.querySelector('a').focus();
+}
+}
+function cell(row, label, value, sub) {
+var td = node('td');
+td.setAttribute('data-label', label);
+td.appendChild(node('span', value ? '' : 'sv-none', value || NONE));
+if (sub) td.appendChild(node('small', '', sub));
+row.appendChild(td);
+}
+function draw() {
+items = store.readList(w);
+buttons = [];
+section.hidden = !items.length;
+directory.hidden = !!items.length;
+rowBox.textContent = '';
+if (!items.length) { sync(); return; }
+doc.getElementById('sv-count').textContent = items.length + ' из 5';
+years.hidden = !differentYears(items);
+years.textContent = years.hidden ? '' : YEARS;
+var table = node('table', 'sv-matrix');
+table.setAttribute('aria-labelledby', 'sv-list-title');
+var head = table.createTHead().insertRow();
+['Организация', 'Статус', 'Выручка', 'Долг по налогам', 'Выбор пары'].forEach(function (title) {
+var th = node('th', '', title); th.scope = 'col'; head.appendChild(th);
+});
+var body = table.createTBody();
+items.forEach(function (x, i) {
+var row = body.insertRow(), name = node('th'), link = node('a', '', x.name);
+name.scope = 'row';
+link.setAttribute('href', x.path);
+name.appendChild(link);
+name.appendChild(node('small', '', ['ИНН ' + x.inn, x.region].filter(Boolean).join(' · ')));
+row.appendChild(name);
+cell(row, 'Статус', x.status, x.checked ? 'Проверено ' + x.checked : 'Дата проверки не указана');
+cell(row, 'Выручка', x.revenue, period(x.revenue, x.year, 'ГИР БО · '));
+cell(row, 'Долг по налогам', x.debt, period(x.debt, x.debtDate, 'ФНС · '));
+var actions = node('td'), tray = node('div', 'sv-row-tools');
+var button = node('button', 'sv-pick'), remove = node('button', 'sv-delete', '×');
+button.type = remove.type = 'button';
+remove.title = 'Убрать из списка';
+remove.setAttribute('aria-label', 'Убрать из списка ' + x.name);
+button.addEventListener('click', function () { pick(x); });
+remove.addEventListener('click', function () { removeItem(x, i); });
+buttons.push(button);
+tray.appendChild(button); tray.appendChild(remove);
+actions.appendChild(tray); row.appendChild(actions);
+});
+rowBox.appendChild(table);
+sync();
+}
+fields.forEach(function (f) { f.addEventListener('input', sync); });
+copy.addEventListener('click', function () {
+var text = summary(items);
+function manual() {
+var area = node('textarea', 'sv-manual');
+area.setAttribute('aria-label', 'Список для копирования');
+area.readOnly = true; area.value = text;
+message.textContent = 'Выделенный текст можно скопировать вручную.';
+message.appendChild(area); area.focus(); area.select();
+}
+try {
+w.navigator.clipboard.writeText(text).then(function () {
+message.textContent = 'Список со ссылками на карточки скопирован.';
+}, manual);
+} catch (e) { manual(); }
+});
+w.addEventListener('pageshow', function (e) { if (e.persisted) draw(); });
+draw();
+}
+return { mount: mount, summary: summary, differentYears: differentYears, target: target };
 });
 ;

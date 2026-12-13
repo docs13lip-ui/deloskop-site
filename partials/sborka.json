@@ -98,7 +98,9 @@
     "sravnit": [
       "js/istochniki.js",
       "js/imya.js",
-      "js/sravnenie.js"
+      "js/rekvizity-kartochki.js",
+      "js/sravnenie.js",
+      "js/vybor-postavshchikov.js"
     ]
   },
   "stranicy": {

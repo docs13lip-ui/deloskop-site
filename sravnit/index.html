@@ -23,10 +23,11 @@
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "Сравнить двух поставщиков — Делоскоп", "url": "https://deloskop.ru/sravnit/", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "RUB"}, "description": "Два ИНН — одна таблица: Индекс Делоскопа, статус, возраст, выручка, долги по налогам, суды и что делать с каждой компанией.", "author": {"@id": "https://deloskop.ru/o-proekte/#komanda"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Делоскоп", "item": "https://deloskop.ru/"}, {"@type": "ListItem", "position": 2, "name": "Сравнить двух поставщиков", "item": "https://deloskop.ru/sravnit/"}]}]</script>
 <link rel="stylesheet" href="/css/ds.css">
 <link rel="stylesheet" href="/css/sravnit.css">
+<script src="/js/obratnaya-svyaz.js" defer></script>
 <script src="/js/b/glavnaya-sinhr.4d88c5ede7.js" defer></script>
 <script src="/js/b/primer.0853a42333.js" defer></script>
 <script src="/js/b/otchet.a26a703e78.js" defer></script>
-<script src="/js/b/sravnit.2684347bf9.js" defer></script>
+<script src="/js/b/sravnit.5f04f3bffd.js" defer></script>
 <link rel="preload" href="/fonts/onest-cyrillic-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/onest-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/onest-cyrillic-600.woff2" as="font" type="font/woff2" crossorigin>
@@ -159,13 +160,27 @@
 <main id="main" class="sv">
 <nav class="sv-crumbs" aria-label="Навигация"><a href="/">Делоскоп</a><span aria-hidden="true">›</span><span>Сравнить двух поставщиков</span></nav>
 <h1>Сравнить двух поставщиков</h1>
-<p class="sv-lid">Два ИНН&nbsp;— одна таблица: Индекс, статус, возраст, выручка, долги по&nbsp;налогам, суды и&nbsp;что делать с&nbsp;каждой компанией. Строки, где компании расходятся, подсвечены.</p>
+<p class="sv-lid">Сверьте статус, выручку и&nbsp;налоговые долги. Подробное сравнение покажет также суды, Индекс Делоскопа и&nbsp;различия между компаниями.</p>
+<section class="sv-list" id="sv-list" aria-labelledby="sv-list-title" hidden>
+ <div class="sv-list-top">
+  <h2 id="sv-list-title">Список поставщиков <span id="sv-count"></span></h2>
+  <div class="sv-tools">
+   <a href="/company/">Добавить из&nbsp;справочника</a>
+   <button type="button" id="sv-copy">Скопировать список</button>
+  </div>
+ </div>
+ <p class="sv-list-help">Выберите две компании для&nbsp;сравнения. Просмотр списка не&nbsp;расходует проверки. Список хранится только в&nbsp;этой вкладке.</p>
+ <div id="sv-items"></div>
+ <p id="sv-years" class="sv-years" hidden></p>
+ <p id="sv-list-msg" role="status" aria-live="polite"></p>
+</section>
 <form class="sv-forma" id="sv-forma" action="/sravnit/" method="get" novalidate>
- <div class="sv-pole"><label for="sv-a">ИНН первой компании</label><input id="sv-a" name="a" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="10 цифр"></div>
- <div class="sv-pole"><label for="sv-b">ИНН второй компании</label><input id="sv-b" name="b" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="10 цифр"></div>
- <button type="submit">Сравнить</button>
+ <div class="sv-pole"><label for="sv-a">ИНН первой компании</label><input id="sv-a" name="a" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="10 цифр" aria-describedby="sv-company-a sv-note"><span id="sv-company-a" class="sv-company"></span></div>
+ <div class="sv-pole"><label for="sv-b">ИНН второй компании</label><input id="sv-b" name="b" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="10 цифр" aria-describedby="sv-company-b sv-note"><span id="sv-company-b" class="sv-company"></span></div>
+ <button type="submit" id="sv-submit">Сравнить · 2&nbsp;проверки</button>
  <p class="sv-note" id="sv-note" role="status" aria-live="polite">Сравнение&nbsp;— это две проверки: из&nbsp;10&nbsp;бесплатных в&nbsp;день уйдут 2.</p>
 </form>
+<p class="sv-directory" id="sv-directory">Не&nbsp;знаете ИНН? <a href="/company/">Найдите поставщика по&nbsp;названию</a> и&nbsp;добавьте его из&nbsp;карточки в&nbsp;список.</p>
 <section class="sv-out" id="sv-out" aria-live="polite" aria-label="Сравнение"></section>
 <article class="sv-txt">
 <h2>Что сравниваем и&nbsp;откуда</h2>

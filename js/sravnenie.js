@@ -1,6 +1,7 @@
 /*
  * Делоскоп — «Сравнить двух поставщиков» (sravnit-v1; ТЗ команды 23.10, Ф2).
  * Страница /sravnit/?a=ИНН&b=ИНН (и /?inn=A&vs=B — главная переадресует сюда).
+ * Ссылка только заполняет форму. Лимит нужен при явной отправке, в том числе при повторе.
  *
  * Две проверки /api/check — те же, что на главной (из 10 бесплатных в день уходят 2; говорим это до запроса).
  * Строки: Индекс, статус, возраст, выручка и её ход, недоимка, суды, прогноз ЗСК, предел предоплаты, вывод «Что делать».
@@ -52,19 +53,22 @@
   }
 
   // ---------- проверка ввода (до запроса: проверки не тратим) ----------
-  // proverit(a, b) → '' или текст ошибки
-  function proverit(a, b) {
+  function oshibkaVvoda(a, b) {
     a = cifry(a); b = cifry(b);
-    if (!a || !b) return 'Введите ИНН обеих компаний.';
-    if (a.length === 12 || b.length === 12) return IP_TEKST;
+    if (!a || !b) return { vtoroj: !!a, tekst: 'Введите ИНН обеих компаний.' };
+    if (a.length === 12 || b.length === 12) return { vtoroj: a.length !== 12, tekst: IP_TEKST };
     var I = m('DlkInn');
     for (var i = 0, x; i < 2; i++) {
       x = i ? b : a;
-      if (x.length !== 10) return 'ИНН компании — 10' + NB + 'цифр.';
-      if (I && I.ok && !I.ok(x)) return (I.OPECHATKA || 'В ИНН опечатка: не сходится контрольная цифра.');
+      if (x.length !== 10) return { vtoroj: !!i, tekst: 'ИНН компании — 10' + NB + 'цифр.' };
+      if (I && I.ok && !I.ok(x)) return { vtoroj: !!i, tekst: I.OPECHATKA || 'В ИНН опечатка: не сходится контрольная цифра.' };
     }
-    if (a === b) return 'Это один и тот же ИНН — введите вторую компанию.';
-    return '';
+    if (a === b) return { vtoroj: true, tekst: 'Это один и тот же ИНН — введите вторую компанию.' };
+    return null;
+  }
+  function proverit(a, b) {
+    var o = oshibkaVvoda(a, b);
+    return o ? o.tekst : '';
   }
 
   // ---------- ячейки ----------
@@ -256,11 +260,11 @@
   }
 
   // ---------- запрос: срок, повтор, «свежесть» (sravnenie-srok-v1, 16.11.2026) ----------
-  // Как главная (skorost-otveta-v1): срок 40 с; обрыв сети или 502/503/504 (перезапуск сервера при выкладке) — один тихий
-  // повтор через 1,5 с; после срока — без повтора. Новое сравнение отменяет оба прежних запроса, их ответ таблицу не перерисует.
+  // Срок 40 с на получение и чтение ответа. Ручной режим исключает тихие повторы
+  // при обрыве связи или 502/503/504, когда неизвестно, учёл ли сервер первую попытку.
   // Ошибка не роняет пару: каждый запрос отвечает {ok, s, j, n, tajmaut|set} — человеку говорим, какая компания и почему.
   var SROK_MS = 40000, DOLGO_MS = 12000, POVTOR_MS = 1500, STALO = { stalo: 1 };
-  function sozdatZapros(w) {
+  function sozdatZapros(w, tolkoVruchnuyu) {
     var nomer = 0, ac = [];
     function novaya() { ac.forEach(function (c) { try { c.abort(); } catch (e) {} }); ac = []; return ++nomer; }
     function svezhaya(moj) { return moj === nomer; }
@@ -271,20 +275,23 @@
         return new Promise(function (r) { w.setTimeout(r, POVTOR_MS); }).then(function () { if (moj !== nomer) throw STALO; return raz(); });
       }
       function raz() {
-        var c = w.AbortController ? new w.AbortController() : null, istek = false, opt = { credentials: 'include' };
+        var c = w.AbortController ? new w.AbortController() : null, opt = { credentials: 'include' }, t;
         if (c) { ac.push(c); opt.signal = c.signal; }
-        var t = c ? w.setTimeout(function () { istek = true; try { c.abort(); } catch (e) {} }, SROK_MS) : 0;
-        return w.fetch(u, opt).then(function (res) {
-          w.clearTimeout(t); if (moj !== nomer) throw STALO;
-          if (/^50[234]$/.test(String(res.status)) && popytka < 1) return snova();
+        var srok = new Promise(function (resolve) {
+          t = w.setTimeout(function () {
+            resolve({ s: 0, ok: false, j: {}, n: popytka, tajmaut: true });
+            if (c) c.abort();
+          }, SROK_MS);
+        });
+        var otvet = new Promise(function (resolve) { resolve(w.fetch(u, opt)); }).then(function (res) {
           return res.json().then(function (j) { return { s: res.status, ok: res.ok, j: j || {}, n: popytka }; },
-            function () { return { s: res.status, ok: false, j: {}, n: popytka }; });
-        }, function (e) {
+            function () { return { s: res.status, ok: false, j: {}, n: popytka, set: res.ok }; });
+        }).catch(function () { return { s: 0, ok: false, j: {}, n: popytka, set: true }; });
+        return Promise.race([otvet, srok]).then(function (y) {
           w.clearTimeout(t);
-          if (e === STALO || moj !== nomer) throw STALO;
-          if (istek) return { s: 0, ok: false, j: {}, n: popytka, tajmaut: true };
-          if (popytka < 1) return snova();
-          return { s: 0, ok: false, j: {}, n: popytka, set: true };
+          if (moj !== nomer) throw STALO;
+          if (!tolkoVruchnuyu && popytka < 1 && (y.set || /^50[234]$/.test(String(y.s)))) return snova();
+          return y;
         });
       }
       return raz();
@@ -316,18 +323,32 @@
     if (!form) return;
     var iA = doc.getElementById('sv-a'), iB = doc.getElementById('sv-b'), note = doc.getElementById('sv-note'), out = doc.getElementById('sv-out');
     var CAPI = /(^|\.)deloskop\.ru$/.test(w.location.hostname) ? 'https://api.deloskop.ru' : '';
-    var def = note.textContent;
+    var def = note.textContent, knopka = doc.getElementById('sv-submit');
     function cel(c, p) { if (w.dlkGoal) try { w.dlkGoal(c, p); } catch (e) {} }
     function vid(v) {
       var t = out.querySelector('.sv-t'); if (!t) return;
       t.setAttribute('data-vid', v);
       [].forEach.call(out.querySelectorAll('[data-sv-vid]'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-sv-vid') === v)); });
     }
-    // sravnenie-srok-v1: обе проверки — со сроком, повтором и без «чужого» ответа (как главная, skorost-otveta-v1)
-    var Z = sozdatZapros(w), dolgoT = 0;
-    function povtor(a, b) {
-      var bt = doc.createElement('button'); bt.type = 'button'; bt.className = 'sv-povtor'; bt.textContent = 'Сравнить ещё раз';
-      bt.addEventListener('click', function () { sravnit(a, b, true); });
+    var Z = sozdatZapros(w, true), dolgoT = 0, zanyato = false;
+    function ozhidanie(da) {
+      zanyato = da;
+      if (knopka) knopka.disabled = da;
+      if (da) {
+        out.setAttribute('aria-busy', 'true'); out.classList.add('sv-zhdu');
+      } else {
+        w.clearTimeout(dolgoT);
+        out.removeAttribute('aria-busy'); out.classList.remove('sv-zhdu');
+      }
+    }
+    function oshibkaPolya(pole, tekst) {
+      note.className = 'sv-note err'; note.textContent = tekst;
+      pole.setAttribute('aria-invalid', 'true');
+      pole.focus();
+    }
+    function povtor() {
+      var bt = doc.createElement('button'); bt.type = 'button'; bt.className = 'sv-povtor'; bt.textContent = 'Сравнить ещё раз · 2' + NB + 'проверки';
+      bt.addEventListener('click', sravnit);
       note.appendChild(doc.createTextNode(' ')); note.appendChild(bt);
     }
     // таблица другой пары под ошибкой новой — читалась бы как ответ на новую: убираем; та же пара — оставляем
@@ -335,66 +356,94 @@
       var sh = [].map.call(out.querySelectorAll('.sv-t thead a'), function (x) { return (x.getAttribute('href') || '').replace(/\D/g, ''); });
       if (sh.length && (sh[0] !== a || sh[1] !== b)) out.innerHTML = '';
     }
-    function sravnit(a, b, izAdresa) {
-      var o = proverit(a, b);
-      if (o) { note.className = 'sv-note err'; note.textContent = o; return; }
-      a = cifry(a); b = cifry(b);
+    function sravnit() {
+      if (zanyato) return;
+      var a = cifry(iA.value), b = cifry(iB.value), o = oshibkaVvoda(a, b);
+      if (o) { oshibkaPolya(o.vtoroj ? iB : iA, o.tekst); return; }
       if (!CAPI) { note.className = 'sv-note'; note.textContent = 'Сравнение работает на deloskop.ru.'; return; }
       if (w.dlkLimit && w.dlkLimit.ubrat) try { w.dlkLimit.ubrat(note); } catch (e) {}
       note.className = 'sv-note'; note.textContent = 'Проверяем обе компании по реестрам…';
-      out.setAttribute('aria-busy', 'true'); out.classList.add('sv-zhdu');
+      ozhidanie(true);
       cel('sravnit_start');
-      var moj = Z.novaya(); w.clearTimeout(dolgoT);
+      var moj = Z.novaya();
       dolgoT = w.setTimeout(function () { if (Z.svezhaya(moj) && out.classList.contains('sv-zhdu')) { note.className = 'sv-note'; note.textContent = 'Реестры отвечают дольше обычного…'; } }, DOLGO_MS);
       Promise.all([Z.zapros(CAPI + '/api/check?q=' + encodeURIComponent(a), moj), Z.zapros(CAPI + '/api/check?q=' + encodeURIComponent(b), moj)]).then(function (x) {
         if (!Z.svezhaya(moj)) return;
         w.clearTimeout(dolgoT);
-        out.removeAttribute('aria-busy'); out.classList.remove('sv-zhdu');
-        x.forEach(function (y) { if (y.ok && y.n) cel('check_oshibka', { stranica: 'sravnit', vid: 'set', sost: 'povtor_pomog' }); });
         if (x[0].s === 429 || x[1].s === 429) {
+          ozhidanie(false);
           note.className = 'sv-note'; note.textContent = '';
           if (w.dlkLimit) w.dlkLimit.pokazat(note, { stranica: 'sravnit', inn: x[0].s === 429 ? a : b });
           else note.textContent = 'На сегодня бесплатные проверки закончились. Завтра — снова 10.';
           return;
         }
         if (!x[0].ok || !x[1].ok) {
+          ozhidanie(false);
           x.forEach(function (y) { var v = vidOshibki(y); if (v) cel('check_oshibka', { stranica: 'sravnit', vid: v, kod: String(y.s || 0), n: String(y.n || 0) }); });
           ubratChuzhuyu(a, b);
           var t = tekstOshibki(x[0], x[1]);
           note.className = 'sv-note err'; note.textContent = t.tekst;
-          if (t.povtor) povtor(a, b);
+          if (t.povtor) povtor();
           return;
         }
         var rA = x[0].j, rB = x[1].j, I = w.DlkImya;
         if (I && I.ispravitOtvet) { I.ispravitOtvet(rA); I.ispravitOtvet(rB); }
         if (w.dlkLimit && w.dlkLimit.proveren) { w.dlkLimit.proveren(a); w.dlkLimit.proveren(b); }
         var IO = w.IndeksOtvet, gotovo = IO && IO.gotovo ? IO.gotovo : function (f) { f(); };
-        gotovo(function () {
+        return new Promise(function (resolve) { gotovo(resolve); }).then(function () {
+          // За время загрузки методики пользователь мог выбрать другую пару.
+          if (!Z.svezhaya(moj)) return;
           out.innerHTML = html(rA, rB, {});
           // на телефоне — вкладки «A | B | Разница»: открываем «Разницу», если компании где-то расходятся, иначе первую
           vid(out.querySelector('.sv-r--raz') ? 'r' : 'a');
           [].forEach.call(out.querySelectorAll('[data-sv-vid]'), function (bt) { bt.addEventListener('click', function () { vid(bt.getAttribute('data-sv-vid')); }); });
           note.className = 'sv-note ok'; note.textContent = 'Готово. Сравнение — ниже.';
-          if (!izAdresa && w.history && w.history.replaceState) try { w.history.replaceState(null, '', '/sravnit/?a=' + a + '&b=' + b); } catch (e) {}
+          ozhidanie(false);
+          if (w.history && w.history.replaceState) try { w.history.replaceState(null, '', '/sravnit/?a=' + a + '&b=' + b); } catch (e) {}
           cel('sravnit_gotovo');
           if (w.innerWidth < 980 && out.scrollIntoView) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
       }).catch(function (e) {
         if (e === STALO || !Z.svezhaya(moj)) return;
-        w.clearTimeout(dolgoT);
-        out.removeAttribute('aria-busy'); out.classList.remove('sv-zhdu');
+        ozhidanie(false);
         ubratChuzhuyu(a, b);
         note.className = 'sv-note err'; note.textContent = 'Сервис не ответил. Проверьте интернет.';
-        povtor(a, b);
+        povtor();
       });
     }
-    [iA, iB].forEach(function (i) { i.addEventListener('input', function () { note.className = 'sv-note'; note.textContent = def; }); });
-    form.addEventListener('submit', function (e) { e.preventDefault(); sravnit(iA.value, iB.value, false); });
+    [iA, iB].forEach(function (i) {
+      i.addEventListener('input', function () {
+        if (zanyato) { Z.novaya(); ozhidanie(false); }
+        // После правки ссылка не должна возвращать предыдущую пару.
+        var params = new w.URLSearchParams(w.location.search);
+        if ((params.has('a') || params.has('b')) && w.history && w.history.replaceState) {
+          params.delete('a'); params.delete('b');
+          var left = params.toString();
+          try { w.history.replaceState(null, '', '/sravnit/' + (left ? '?' + left : '') + (w.location.hash || '')); } catch (e) {}
+        }
+        out.innerHTML = '';
+        iA.removeAttribute('aria-invalid'); iB.removeAttribute('aria-invalid');
+        if (w.dlkLimit && w.dlkLimit.ubrat) w.dlkLimit.ubrat(note);
+        note.className = 'sv-note'; note.textContent = def;
+      });
+      // Допускаем ИНН с КПП. Несколько номеров не склеиваем и не обрезаем по maxlength.
+      i.addEventListener('paste', function (e) {
+        var tekst = e.clipboardData && e.clipboardData.getData('text'), I = w.DlkInn;
+        if (!tekst || !I) return;
+        var inn = cifry(tekst).length <= 19 && (I.izTeksta(tekst) || I.vNazvanii(tekst));
+        e.preventDefault();
+        i.value = inn || '';
+        i.dispatchEvent(new w.Event('input', { bubbles: true }));
+        if (!inn) oshibkaPolya(i, 'Вставьте один ИНН компании в каждое поле.');
+      });
+    });
+    form.addEventListener('submit', function (e) { e.preventDefault(); sravnit(); });
     var q = new w.URLSearchParams(w.location.search), a = cifry(q.get('a')), b = cifry(q.get('b'));
     if (a) iA.value = a;
     if (b) iB.value = b;
-    if (a && b) sravnit(a, b, true);
+    if (a && b) note.textContent = 'ИНН из ссылки уже в полях. Сверьте их перед запуском. ' + def;
     else if (a) iB.focus();
+    else if (b) iA.focus();
   }
   if (root && root.document && root.addEventListener) {
     if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', function () { mount(root.document); });

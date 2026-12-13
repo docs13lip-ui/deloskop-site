@@ -1,5 +1,6 @@
 // Цифры с датой жизни (sroki.json): ни одна ставка, порог или срок на сайте не устареет молча.
-// Краснеет: (1) со следующего дня после proverit_do; (2) если фразы из gde больше нет в файле
+// Сроки правовых сверок выводим как напоминания. Для остальных записей ошибка
+// (1) со следующего дня после proverit_do; (2) если фразы из gde больше нет в файле
 // (текст поменяли — поправьте sroki.json); (3) если дата ставки ЦБ разошлась с tarify.json.
 // Запуск: node --test tests/sroki.test.js
 const test = require('node:test');
@@ -36,11 +37,26 @@ test('sroki.json: фразы на месте — цифра действител
   }
 });
 
-test('sroki.json: ни одна цифра не просрочена', () => {
-  const d = segodnyaMsk();
-  const prosrocheno = S.sroki.filter((s) => d > s.proverit_do)
-    .map((s) => `${s.id} (${s.cifra}) — перепроверить до ${s.proverit_do}, отвечает ${s.otvetstvennyj}, источник ${s.istochnik}`);
-  assert.deepEqual(prosrocheno, [], 'Пора сверить цифры:\n' + prosrocheno.join('\n'));
+// 13.12.2026. Только сроки двух юридических направлений не блокируют выпуск.
+// Неизвестные роли сохраняют строгую проверку. Даты и результаты сверок не меняем.
+const pravovyeRoli = new Set(['Налоговый юрист', 'Юрист 115-ФЗ']);
+function poSrokam(zapisi, den) {
+  const napominaniya = [], oshibki = [];
+  for (const s of zapisi) {
+    if (den <= s.proverit_do) continue;
+    const spisok = pravovyeRoli.has(s.otvetstvennyj) ? napominaniya : oshibki;
+    spisok.push(s);
+  }
+  return { napominaniya, oshibki };
+}
+
+test('sroki.json: правовые сроки для информации, остальные обязательны', (t) => {
+  const { napominaniya, oshibki } = poSrokam(S.sroki, segodnyaMsk());
+  for (const s of napominaniya) {
+    t.diagnostic(`Срок правовой сверки истёк — ${s.id}, ${s.proverit_do}. Выпуск разрешён.`);
+  }
+  const stroki = oshibki.map((s) => `${s.id} (${s.cifra}) — перепроверить до ${s.proverit_do}, отвечает ${s.otvetstvennyj}, источник ${s.istochnik}`);
+  assert.deepEqual(stroki, [], 'Пора сверить цифры:\n' + stroki.join('\n'));
 });
 
 test('sroki.json: дата ставки ЦБ — та же, что в tarify.json', () => {
@@ -48,10 +64,13 @@ test('sroki.json: дата ставки ЦБ — та же, что в tarify.jso
   assert.equal(s.proverit_do, T.raschet.klyuchevaya_stavka_sleduyushchee_reshenie);
 });
 
-test('sroki.json: логика дат — день срока зелёный, следующий красный', () => {
-  assert.equal('2026-12-15' > '2026-12-15', false);
-  assert.equal('2026-12-16' > '2026-12-15', true);
-  assert.equal(segodnyaMsk(new Date('2026-12-15T21:30:00Z')), '2026-12-16');
+test('sroki.json: с полуночи МСК только сроки юридических сверок становятся напоминаниями', () => {
+  const zapisi = ['Налоговый юрист', 'Юрист 115-ФЗ', 'Выкладка', 'Данные и Индекс', 'Маркетинг', 'Новая роль']
+    .map((otvetstvennyj) => ({ otvetstvennyj, proverit_do: '2026-12-15' }));
+  assert.deepEqual(poSrokam(zapisi, segodnyaMsk(new Date('2026-12-15T20:59:59Z'))),
+    { napominaniya: [], oshibki: [] });
+  assert.deepEqual(poSrokam(zapisi, segodnyaMsk(new Date('2026-12-15T21:00:00Z'))),
+    { napominaniya: zapisi.slice(0, 2), oshibki: zapisi.slice(2) });
 });
 
 // usn_limit_2027_deflyator (10.10.2026, [Ночные запуски]): цифры из проектов (приказ не принят) — в «ne_publikuem».

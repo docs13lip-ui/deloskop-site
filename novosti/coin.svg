@@ -1,0 +1,22 @@
+<svg viewBox="0 0 360 310" xmlns="http://www.w3.org/2000/svg" fill="none">
+ <defs>
+  <linearGradient id="gold" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff5c3"/><stop offset=".46" stop-color="#e2bb67"/><stop offset=".78" stop-color="#f6da89"/><stop offset="1" stop-color="#bb8435"/></linearGradient>
+  <linearGradient id="edge"><stop stop-color="#855328"/><stop offset=".34" stop-color="#f3d87c"/><stop offset=".65" stop-color="#a46422"/><stop offset=".9" stop-color="#ffe592"/></linearGradient>
+  <linearGradient id="ink" x1=".2" y1="0" x2="1" y2=".9"><stop stop-color="#396098"/><stop offset="1" stop-color="#0c2450"/></linearGradient>
+  <pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" stroke="#9bb9e7" stroke-opacity=".26"/></pattern>
+ </defs>
+ <g transform="translate(193 155) rotate(-17)">
+   <circle r="141" fill="url(#grid)" stroke="#aacaff" stroke-opacity=".22"/>
+   <circle r="107" stroke="#7ea2da" stroke-dasharray="1 9" stroke-width="6"/>
+   <path d="M-125 -20A127 127 0 0 1 98 -81l12 15m-1 -28 2 30-28-3M125 20A127 127 0 0 1 -98 81l-12-15m1 28-2-30 28 3" stroke="#dcbe78" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+   <g transform="rotate(42) scale(.86 1)">
+    <circle cx="12" cy="8" r="85" fill="url(#edge)"/>
+    <circle r="85" fill="url(#ink)" stroke="url(#gold)" stroke-width="5"/>
+    <circle r="76" stroke="#f8d683" stroke-width="1.5"/>
+    <g transform="rotate(-39)" fill="url(#gold)" fill-rule="evenodd">
+     <path d="M-26 -45H8C52 -45 52 16 8 16H-10V25H25V35H-10V47H-26V35H-39V25H-26V16H-39V4H-26ZM-10 -31V4H6C30 4 30 -31 6 -31Z"/>
+    </g>
+   </g>
+   <g fill="#e1bb69" stroke="#1b3c70" stroke-width="6"><circle cx="-137" cy="33" r="10"/><circle cx="135" cy="-37" r="8"/><circle cx="63" cy="126" r="7"/></g>
+ </g>
+</svg>

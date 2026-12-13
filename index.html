@@ -260,6 +260,22 @@ footer a{color:var(--ink2)}
 .vhod__dop a{color:var(--ink2);text-decoration:underline;text-decoration-color:#CFCFC9;text-underline-offset:3px}
 .vhod__dop a:hover{color:var(--accent);text-decoration-color:currentColor}
 @media (prefers-reduced-motion:reduce){.vhod,.vhod__go span{transition:none}.vhod:hover{transform:none}}
+/* Деловая лента */
+.rezhim-otcheta .digest{display:none}
+.digest{background:var(--bg);color:var(--ink);padding:36px 0}
+.digest-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.digest-head h2{margin:0;font-size:32px;line-height:1.15;letter-spacing:-.03em}
+.digest-head a,.digest-cards a{font-weight:600;color:var(--accent)}
+.digest-cards{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.digest-cards a{display:flex;flex-direction:column;gap:12px;border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--card);text-decoration:none}
+.digest-cards a:hover{border-color:var(--accent)}
+.digest-cards b{font-size:20px;line-height:1.3;letter-spacing:-.02em;color:var(--ink);font-weight:600}
+.digest-cards span{font-size:13px;color:var(--muted)}
+.digest-cards a:first-child{background:#12305f;border-color:#12305f}
+.digest-cards a:first-child span{color:#f4d791}
+.digest-cards a:first-child b{color:#fff}
+.digest-cards a:hover b{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:800px){.digest-cards{grid-template-columns:1fr;gap:10px}.digest-head h2{font-size:24px}.digest-cards a{padding:16px}.digest-cards b{font-size:17px}}
 /* glavnaya-v2: новая главная (ТЗ [команда] 01.10) */
 .doverie-str{font-size:15px;color:var(--ink2);margin-top:-14px}
 .doverie-str a{white-space:nowrap}
@@ -582,7 +598,7 @@ html:not(.rezhim-otcheta) .hero .uv{width:100%;margin-top:0}
 <meta name="apple-mobile-web-app-title" content="Делоскоп">
 <script>!function(d,t){try{t=localStorage.tema}catch(e){}t=t=="auto"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):t=="light"?t:"dark";d.dataset.theme=t;if(t=="dark"&&(t=document.querySelector("meta[name=theme-color]")))t.content="#0A1733"}(document.documentElement)</script>
 <meta name="deloskop-rezhim" content="beta">
-<style data-tema>[data-theme=dark] .top{background:rgba(10,23,51,0.86)}[data-theme=dark] .btn{color:#081229}[data-theme=dark] .btn:hover{color:#081229}[data-theme=dark] .check button{color:#081229}[data-theme=dark] .note.err{color:#FF7B72}[data-theme=dark] .row{border-top:1px solid #223A6B}[data-theme=dark] .row .bad{color:#FF7B72}[data-theme=dark] .pill.medium{background:#2E220C}[data-theme=dark] .pill.high{background:#3A1513;color:#FF7B72}[data-theme=dark] .report-actions button{border:1px solid #223A6B}[data-theme=dark] .report-actions .btn-doc{color:#081229}[data-theme=dark] .report-actions .btn-doc:hover{color:#081229}[data-theme=dark] .tagnew{background:#16357A}[data-theme=dark] .plan.pro{background:#102248}[data-theme=dark] .badge{color:#081229}[data-theme=dark] .period button.on{background:#102248}[data-theme=dark] .cta2:hover{background:rgba(217,180,90,0.06)}[data-theme=dark] .cta.primary{color:#081229}[data-theme=dark] .cta.primary:hover{color:#081229}[data-theme=dark] .cta.ghost{border:1px solid #223A6B}[data-theme=dark] .faq details{border-top:1px solid #223A6B}[data-theme=dark] .faq details:last-child{border-bottom:1px solid #223A6B}[data-theme=dark] .fb-btn{background:#102248}[data-theme=dark] .fb-panel{background:#102248}[data-theme=dark] .fb-kinds button,[data-theme=dark] .fb-stars button{background:#102248}[data-theme=dark] .fb-kinds button[aria-pressed="true"]{background:#16357A}[data-theme=dark] .fb-stars button[aria-pressed="true"]{color:#081229}[data-theme=dark] .fb-send{color:#081229}[data-theme=dark] .fb-toast{color:#081229}[data-theme=dark] .fb-toast button{background:#102248}[data-theme=dark] :focus-visible{outline:3px solid rgba(217,180,90,0.45)}[data-theme=dark] .vhod:hover{border-color:#223A6B}[data-theme=dark] .z3::after{background:radial-gradient(closest-side,rgba(3,8,22,.42),rgba(255,255,255,0.02))}</style>
+<style data-tema>[data-theme=dark] .top{background:rgba(10,23,51,0.86)}[data-theme=dark] .btn{color:#081229}[data-theme=dark] .btn:hover{color:#081229}[data-theme=dark] .check button{color:#081229}[data-theme=dark] .note.err{color:#FF7B72}[data-theme=dark] .row{border-top:1px solid #223A6B}[data-theme=dark] .row .bad{color:#FF7B72}[data-theme=dark] .pill.medium{background:#2E220C}[data-theme=dark] .pill.high{background:#3A1513;color:#FF7B72}[data-theme=dark] .report-actions button{border:1px solid #223A6B}[data-theme=dark] .report-actions .btn-doc{color:#081229}[data-theme=dark] .report-actions .btn-doc:hover{color:#081229}[data-theme=dark] .tagnew{background:#16357A}[data-theme=dark] .plan.pro{background:#102248}[data-theme=dark] .badge{color:#081229}[data-theme=dark] .period button.on{background:#102248}[data-theme=dark] .cta2:hover{background:rgba(217,180,90,0.06)}[data-theme=dark] .cta.primary{color:#081229}[data-theme=dark] .cta.primary:hover{color:#081229}[data-theme=dark] .cta.ghost{border:1px solid #223A6B}[data-theme=dark] .faq details{border-top:1px solid #223A6B}[data-theme=dark] .faq details:last-child{border-bottom:1px solid #223A6B}[data-theme=dark] .fb-btn{background:#102248}[data-theme=dark] .fb-panel{background:#102248}[data-theme=dark] .fb-kinds button,[data-theme=dark] .fb-stars button{background:#102248}[data-theme=dark] .fb-kinds button[aria-pressed="true"]{background:#16357A}[data-theme=dark] .fb-stars button[aria-pressed="true"]{color:#081229}[data-theme=dark] .fb-send{color:#081229}[data-theme=dark] .fb-toast{color:#081229}[data-theme=dark] .fb-toast button{background:#102248}[data-theme=dark] :focus-visible{outline:3px solid rgba(217,180,90,0.45)}[data-theme=dark] .vhod:hover{border-color:#223A6B}[data-theme=dark] .digest-cards a:first-child{background:#D9B45A;border-color:#D9B45A}[data-theme=dark] .z3::after{background:radial-gradient(closest-side,rgba(3,8,22,.42),rgba(255,255,255,0.02))}</style>
 </head>
 <body>
 
@@ -718,7 +734,7 @@ html:not(.rezhim-otcheta) .hero .uv{width:100%;margin-top:0}
           <button type="submit">Проверить</button>
         </form>
         <p class="note" id="note" role="status" aria-live="polite">10&nbsp;проверок в&nbsp;день&nbsp;— бесплатно, без&nbsp;регистрации.</p><script>/* zagruzka-v1: открыто адресом отчёта (/?inn=…) — проверка начнётся сразу, поэтому строка под полем с первого кадра «Проверяем по реестрам…». Иначе на телефоне в первый кадр попадала двухстрочная «10 проверок в день…», а через 100–200 мс — однострочная, и всё ниже прыгало на 22 px (CLS). Прежний текст — в data-def: его возвращает «Назад». */(function(n){if(n&&document.documentElement.classList.contains('rezhim-otcheta')){n.setAttribute('data-def',n.textContent);n.textContent='Проверяем по реестрам…'}})(document.getElementById('note'))</script>
-        <p class="doverie-str">У&nbsp;каждого факта&nbsp;— источник и&nbsp;дата. <a class="primer-ssylka" href="/kak-rabotaet/#proverka">Посмотреть пример&nbsp;→</a></p>
+        <p class="doverie-str">У&nbsp;каждого факта&nbsp;— источник и&nbsp;дата. <a class="primer-ssylka" href="/kak-rabotaet/#proverka">Посмотреть пример&nbsp;→</a> <a class="primer-ssylka" href="/novosti/">Деловая&nbsp;лента&nbsp;→</a></p>
         <nav class="directory-entry" aria-labelledby="directory-entry-title">
           <h2 class="directory-entry__title" id="directory-entry-title"><a href="/company/">Справочник организаций <span aria-hidden="true">→</span></a></h2>
           <p class="directory-entry__text">Реквизиты, финансы, источники и&nbsp;даты сведений.</p>
@@ -839,6 +855,7 @@ html:not(.rezhim-otcheta) .hero .uv{width:100%;margin-top:0}
     </div>
   </section>
 
+  <!--novosti--><aside class="digest" aria-labelledby="digest-title"><div class="wrap"><div class="digest-head"><h2 id="digest-title">Деловая лента</h2><a href="/novosti/">Все материалы →</a></div><div class="digest-cards"><a href="/novosti/#patent-2027"><span>Налоги · 11 декабря 2026</span><b>Патент на 2027 год. Какие доходы сложить до подачи заявления</b></a><a href="/novosti/#grafik-bankov"><span>Платежи · 7 декабря 2026</span><b>Как запланировать расчёты с поставщиками на новогодние праздники</b></a><a href="/novosti/#audit-kontrol"><span>Банки и 115-ФЗ · 11 декабря 2026</span><b>Что проверять в документах, если аудитор запросил сведения о сделке</b></a></div></div></aside><!--/novosti-->
   <!--rynok-glavnaya--><script>(function(){try{var s=document.getElementById('rynok'),R={"tekst": "Для сравнения, по рынку в целом: около четверти счетов в\u00a02026 году оплачивают с\u00a0опозданием (СПАРК-Интерфакс). О платёжной дисциплине этой компании эта цифра ничего не говорит.", "do": "2027-02-09"};if(Date.now()>=Date.parse(R['do']+'T00:00:00+03:00')){if(s)s.hidden=true;window.DLK_RYNOK=null}else window.DLK_RYNOK=R}catch(e){}})()</script><!--/rynok-glavnaya-->
 
 

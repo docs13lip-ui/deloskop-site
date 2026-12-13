@@ -78,11 +78,10 @@
     var box = doc.createElement("div");
     box.className = "cherez";
     box.setAttribute("role", "group");
-    box.setAttribute("aria-label", "Другие способы входа");
+    box.setAttribute("aria-label", "Вход через сервис");
     var ili = doc.createElement("p");
     ili.className = "cherez__ili";
     ili.textContent = "или";
-    box.appendChild(ili);
     var ryad = doc.createElement("div");
     ryad.className = "cherez__ryad";
     spisok.forEach(function (p) {
@@ -101,6 +100,7 @@
       " мы не видим. " + (spisok.length > 1 ? "Площадка" : spisok[0].imya) +
       " передаст нам идентификатор профиля и почту с вашего разрешения. Подключение профиля к существующему кабинету подтверждается кодом на почту.");
     box.appendChild(pr);
+    box.appendChild(ili);
     box.addEventListener("click", function (e) {
       var a = e.target.closest ? e.target.closest("[data-cherez]") : null;
       if (a && typeof w.dlkGoal === "function") w.dlkGoal("vhod_cherez", { vid: a.getAttribute("data-cherez") });

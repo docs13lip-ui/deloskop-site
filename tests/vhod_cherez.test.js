@@ -101,8 +101,11 @@ test('тексты — по-человечески: без слов API/OAuth/т
 test('кабинет: место под кнопки скрыто, модуль подключён, никаких скриптов и адресов площадок', () => {
   const kab = chitat('cabinet.html');
   const vhod = (kab.match(/<section class="card" id="login"[\s\S]*?<\/section>/) || [''])[0];
-  assert.match(vhod, /<div id="cherez" hidden><\/div>\s*<p class="oferta-vhod">/, 'кнопки — под почтой, над строкой об оферте');
-  assert.ok(vhod.indexOf('id="fEmail"') < vhod.indexOf('id="cherez"'), 'главное действие — почта, кнопки площадок ниже');
+  assert.ok(vhod.includes('<div id="cherez" hidden></div>'));
+  assert.ok(vhod.indexOf('id="cherez"') < vhod.indexOf('id="fEmail"'), 'быстрый вход до формы почты');
+  assert.ok(vhod.includes('id="fEmail"') && vhod.indexOf('id="fEmail"') < vhod.indexOf('class="oferta-vhod"'));
+  assert.ok(vhod.includes('id="quickChoice" hidden') && vhod.includes('id="quickStart"') && vhod.includes('id="useEmail"'));
+  assert.ok(kab.includes("j.can_create===true") && kab.includes("consent_revision:profile.consent_revision"));
   assert.match(kab, /<script src="\/js\/vhod-cherez\.js"><\/script>/);
   assert.match(kab, /DlkVhodCherez\.mount\(\$\('cherez'\),\{api:API,next:A\?A\.providerNext\(location\)/);
   const js = chitat('js/vhod-cherez.js');

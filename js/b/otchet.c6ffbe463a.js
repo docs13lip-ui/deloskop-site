@@ -2729,6 +2729,10 @@ function mln(n) {
 var x = Math.round(n / 1e5) / 10;
 return String(x).replace(".", ",") + " млн ₽";
 }
+function vyvodUGranicy(n, p) {
+if (n === p || mln(n) !== mln(p)) return mln(n);
+return n.toLocaleString("ru-RU", {maximumFractionDigits: 2}).replace(/[\s\u202f]/g, "\u00a0") + "\u00a0₽";
+}
 function rezhim(dossier) {
 var secs = (dossier && dossier.sections) || [];
 for (var i = 0; i < secs.length; i++) {
@@ -2758,8 +2762,8 @@ var t = null;
 for (var i = 0; i < ryad.length; i++) if (ryad[i] && ryad[i].year === god) t = ryad[i];
 if (!t || typeof t.value !== "number" || t.value <= p) return null;
 var nachalo = rz === "usn"
-? "Поставщик на упрощёнке, выручка за " + god + " год по бухотчётности — " + mln(t.value) + ". Освобождение"
-: "Выручка поставщика за " + god + " год по бухотчётности — " + mln(t.value) + ". Если он на упрощёнке, освобождение";
+? "Поставщик на упрощёнке, выручка за " + god + " год по бухотчётности — " + vyvodUGranicy(t.value, p) + ". Освобождение"
+: "Выручка поставщика за " + god + " год по бухотчётности — " + vyvodUGranicy(t.value, p) + ". Если он на упрощёнке, освобождение";
 return {
 st: "info",
 title: "Без НДС",
@@ -2791,7 +2795,7 @@ var p = porog(god);
 if (!p || rm.dohod <= p) return null;
 var summa = (s.noVatGod || {})[god + 1];
 if (!(summa > 0)) return null;
-var dohod = "доход за " + god + " год по бухотчётности — " + mln(rm.dohod) + " (открытые данные ФНС).";
+var dohod = "доход за " + god + " год по бухотчётности — " + vyvodUGranicy(rm.dohod, p) + " (открытые данные ФНС).";
 var nachalo = "Платежи «без НДС» в " + (god + 1) + " году — " + rub(summa) + ". " + (rz === "usn"
 ? "Поставщик на упрощёнке, " + dohod + " Освобождение"
 : "Поставщик: " + dohod + " Если он на упрощёнке, освобождение");
@@ -2823,7 +2827,7 @@ if (x.year === R) v = x.value;
 if (x.year === R - 1) v0 = x.value;
 }
 if (v == null || v <= 0) return null;
-var vyr = "Поставщик на упрощёнке, выручка за " + R + " год по бухотчётности — " + (mln(v) === mln(p) && v !== p ? rub(v) : mln(v));
+var vyr = "Поставщик на упрощёнке, выручка за " + R + " год по бухотчётности — " + vyvodUGranicy(v, p);
 var hvost = " " + HVOST;
 if (v > p) {
 return { kod: "uzhe_platit", st: "info", title: "НДС в " + (T - 1) + " году", vyruchka: v, god: R, rost: null,
@@ -2831,14 +2835,14 @@ detail: vyr + ", выше порога " + mln(p) + ". Поэтому в " + (T 
 "ставке или по ставке 5 или 7\u00a0% (п. 8 ст. 164 НК РФ). Если в счёте «Без НДС» — спросите основание." + hvost };
 }
 if (v <= BLIZKO) return { kod: "osvobozhdena", st: "info", title: "НДС в " + T + " году", vyruchka: v, god: R, rost: null, detail: "" };
-var rost = v0 > 0 ? v / v0 - 1 : null;
-var sRostom = rost != null && rost > 0 && v * (1 + rost) > pTek;
+var rost = v0 > 0 ? (v - v0) / v0 : null;
+var sRostom = rost != null && rost > 0 && v * v > pTek * v0;
 var detail = vyr + ", у порога " + mln(p) + ". Если доход за " + (T - 1) + " год превысит " + mln(pTek) +
 ", в " + T + " году освобождения от НДС не будет (п. 1 ст. 145 НК РФ). Если превысит уже в " + (T - 1) +
 " году — НДС появится с 1-го числа следующего месяца (п. 5 ст. 145 НК РФ). Спросите поставщика, будет ли НДС " +
 "в счетах " + T + " года, и закрепите в договоре, что будет с ценой: пункт 2.2 Делописи.";
 if (sRostom) {
-detail += " За " + R + " год выручка выросла на " + procent(rost) + " %. Если рост сохранится, доход за " +
+detail += " За " + R + " год выручка выросла " + (rost < 0.0005 ? "менее чем на 0,1" : "на " + procent(rost)) + " %. Если рост сохранится, доход за " +
 (T - 1) + " год превысит " + mln(pTek) + ". Это наша оценка по двум годам отчётности, а не данные ФНС.";
 }
 return { kod: sRostom ? "u_poroga_rost" : "u_poroga", st: "info", title: "НДС в " + T + " году", vyruchka: v, god: R,
@@ -2935,6 +2939,11 @@ function mlnTochno(n) {
 var x = Math.round(n / 1e4) / 100;
 return String(x).replace(".", ",") + " млн ₽";
 }
+function vyruchka(n, limit) {
+if (n === limit) return mlnTochno(limit);
+if (Math.abs(n - limit) > 50000) return mln(n);
+return n.toLocaleString("ru-RU", {maximumFractionDigits: 2}).replace(/[\s\u202f]/g, "\u00a0") + "\u00a0₽";
+}
 function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 function naUsn(dossier) {
 var secs = (dossier && dossier.sections) || [];
@@ -2970,7 +2979,8 @@ detail: "Выручка за " + god + " год выше лимита упрощ
 "Данные о режиме могут отставать — уточните у компании." };
 }
 return { kod: "u_limita", title: title, vyruchka: v, god: god, limit: L,
-detail: "Выручка за " + god + " год — " + mln(v) + ", это близко к лимиту упрощёнки на " + T + " год (" + mlnTochno(L) + "). " +
+detail: "Выручка за " + god + " год — " + vyruchka(v, L) +
+(v === L ? ", это ровно лимит" : ", это близко к лимиту") + " упрощёнки на " + T + " год (" + mlnTochno(L) + "). " +
 "Если компания превысит лимит, она перейдёт на общий режим с начала месяца превышения и начнёт платить НДС 22 %. " +
 "Проверьте, что договор говорит о цене «в том числе НДС» или «плюс НДС»." };
 }

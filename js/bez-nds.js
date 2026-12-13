@@ -28,6 +28,12 @@
     return String(x).replace(".", ",") + " млн ₽";
   }
 
+  // Когда округление скроет разницу с порогом, показываем рубли и копейки.
+  function vyvodUGranicy(n, p) {
+    if (n === p || mln(n) !== mln(p)) return mln(n);
+    return n.toLocaleString("ru-RU", {maximumFractionDigits: 2}).replace(/[\s\u202f]/g, "\u00a0") + "\u00a0₽";
+  }
+
   // Режим из досье: "usn" | "drugoj" (АУСН, ЕСХН, патент, СРП, ОСН — правило не то) | null (не знаем)
   function rezhim(dossier) {
     var secs = (dossier && dossier.sections) || [];
@@ -61,8 +67,8 @@
     for (var i = 0; i < ryad.length; i++) if (ryad[i] && ryad[i].year === god) t = ryad[i];
     if (!t || typeof t.value !== "number" || t.value <= p) return null;   // нет отчётности за год — молчим
     var nachalo = rz === "usn"
-      ? "Поставщик на упрощёнке, выручка за " + god + " год по бухотчётности — " + mln(t.value) + ". Освобождение"
-      : "Выручка поставщика за " + god + " год по бухотчётности — " + mln(t.value) + ". Если он на упрощёнке, освобождение";
+      ? "Поставщик на упрощёнке, выручка за " + god + " год по бухотчётности — " + vyvodUGranicy(t.value, p) + ". Освобождение"
+      : "Выручка поставщика за " + god + " год по бухотчётности — " + vyvodUGranicy(t.value, p) + ". Если он на упрощёнке, освобождение";
     return {
       st: "info",
       title: "Без НДС",
@@ -106,7 +112,7 @@
     if (!p || rm.dohod <= p) return null;
     var summa = (s.noVatGod || {})[god + 1];
     if (!(summa > 0)) return null;
-    var dohod = "доход за " + god + " год по бухотчётности — " + mln(rm.dohod) + " (открытые данные ФНС).";
+    var dohod = "доход за " + god + " год по бухотчётности — " + vyvodUGranicy(rm.dohod, p) + " (открытые данные ФНС).";
     var nachalo = "Платежи «без НДС» в " + (god + 1) + " году — " + rub(summa) + ". " + (rz === "usn"
       ? "Поставщик на упрощёнке, " + dohod + " Освобождение"
       : "Поставщик: " + dohod + " Если он на упрощёнке, освобождение");
@@ -152,8 +158,7 @@
       if (x.year === R - 1) v0 = x.value;
     }
     if (v == null || v <= 0) return null;
-    // 20 000 001 ₽ в «млн» округлится до порога — тогда пишем рубли, иначе «20 млн ₽, выше порога 20 млн ₽»
-    var vyr = "Поставщик на упрощёнке, выручка за " + R + " год по бухотчётности — " + (mln(v) === mln(p) && v !== p ? rub(v) : mln(v));
+    var vyr = "Поставщик на упрощёнке, выручка за " + R + " год по бухотчётности — " + vyvodUGranicy(v, p);
     var hvost = " " + HVOST;
     if (v > p) {
       return { kod: "uzhe_platit", st: "info", title: "НДС в " + (T - 1) + " году", vyruchka: v, god: R, rost: null,
@@ -161,14 +166,16 @@
           "ставке или по ставке 5 или 7\u00a0% (п. 8 ст. 164 НК РФ). Если в счёте «Без НДС» — спросите основание." + hvost };
     }
     if (v <= BLIZKO) return { kod: "osvobozhdena", st: "info", title: "НДС в " + T + " году", vyruchka: v, god: R, rost: null, detail: "" };
-    var rost = v0 > 0 ? v / v0 - 1 : null;
-    var sRostom = rost != null && rost > 0 && v * (1 + rost) > pTek;
+    var rost = v0 > 0 ? (v - v0) / v0 : null;
+    // Проверяем v² / v0 > pTek без деления. При росте v0 < v ≤ 20 млн,
+    // оба произведения в целых рублях точно представимы в Number.
+    var sRostom = rost != null && rost > 0 && v * v > pTek * v0;
     var detail = vyr + ", у порога " + mln(p) + ". Если доход за " + (T - 1) + " год превысит " + mln(pTek) +
       ", в " + T + " году освобождения от НДС не будет (п. 1 ст. 145 НК РФ). Если превысит уже в " + (T - 1) +
       " году — НДС появится с 1-го числа следующего месяца (п. 5 ст. 145 НК РФ). Спросите поставщика, будет ли НДС " +
       "в счетах " + T + " года, и закрепите в договоре, что будет с ценой: пункт 2.2 Делописи.";
     if (sRostom) {
-      detail += " За " + R + " год выручка выросла на " + procent(rost) + " %. Если рост сохранится, доход за " +
+      detail += " За " + R + " год выручка выросла " + (rost < 0.0005 ? "менее чем на 0,1" : "на " + procent(rost)) + " %. Если рост сохранится, доход за " +
         (T - 1) + " год превысит " + mln(pTek) + ". Это наша оценка по двум годам отчётности, а не данные ФНС.";
     }
     return { kod: sRostom ? "u_poroga_rost" : "u_poroga", st: "info", title: "НДС в " + T + " году", vyruchka: v, god: R,

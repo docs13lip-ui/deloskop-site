@@ -72,7 +72,7 @@ test('(5) Откуда: заходы извне (внутренние перех
   assert.ok(!p.stroki.some(s => /vnutri/.test(s.tekst)));
   assert.match(p.primechanie, /грубая оценка/);
   p = G.plOtkuda({ poisk_yandex: 30, pryamoj: 10, vk: 0 }, S);
-  assert.strictEqual(p.cvet, 'warn'); assert.match(p.smysl, /ВКонтакте не дал ни одного перехода/);
+  assert.strictEqual(p.cvet, 'warn'); assert.match(p.smysl, /не определил переходов из ВКонтакте/);
   assert.strictEqual(G.plOtkuda({ poisk_yandex: 5 }, S).cvet, 'ok', 'мало заходов — про ВК не судим');
 });
 
@@ -98,11 +98,11 @@ test('(7) Что читают: топ по убыванию, тип страни
   assert.strictEqual(dlinnyj.stroki.length, 10);
 });
 
-test('(8) Посты, Поиск, Голос: без токена Яндекса — серая с подсказкой; исключённые — жёлтая; тишина — «нет N дней»', () => {
+test('(8) Посты, Поиск, Голос. Без отчёта Яндекса — серая с подсказкой, исключённые — жёлтая, тишина — «нет N дней»', () => {
   const po = G.plPosty(POLNAYA.posty, S);
   assert.strictEqual(po.cifra, '52'); assert.match(po.smysl, /«rubrika-115» — 40 переходов/);
   const net = G.plPoisk(null, S);
-  assert.strictEqual(net.cvet, 'seryj'); assert.match(net.smysl, /Подключите токен Яндекса — шаг в Главном/);
+  assert.strictEqual(net.cvet, 'seryj'); assert.match(net.smysl, /Нет отчёта Яндекс Вебмастера/);
   const pk = G.plPoisk(POLNAYA.poisk, S);
   assert.strictEqual(pk.cvet, 'warn'); assert.match(pk.smysl, /средняя позиция — 14,3/); assert.match(pk.smysl, /12 страниц/);
   assert.strictEqual(pk.metka, 'по Вебмастеру');
@@ -110,6 +110,42 @@ test('(8) Посты, Поиск, Голос: без токена Яндекса
   assert.match(g.smysl, /суды и банкротства — 4, выгрузку данных — 3, отчёт для банка — 2/);
   const tish = G.plGolos({ sutki: 0, nedelya: 0, poslednij: '2026-10-15T10:00:00Z' }, S, T);
   assert.match(tish.smysl, /^Новых отзывов нет 9 дней\. За неделю — 0\.$/); assert.strictEqual(tish.cvet, 'seryj');
+});
+
+test('поиск по сайту за сегодня и независимая статистика поисковой системы', () => {
+  const poisk = { vsego: 12, po_tipam: { inn: { vsego: 12, pusto: 3 } }, pusto: 3,
+    ispravleno_raskladka: 0, vyborov: 8, dolya_vybora_4_7: 0.125 };
+  const cards = G.plitki({est:true, poisk}, S, T);
+  const internal = cards.find(c => c.id === 'poisk_sajta');
+  const external = cards.find(c => c.id === 'poisk');
+  assert.strictEqual(internal.cifra, '12');
+  assert.strictEqual(internal.podpis, 'запросов сегодня');
+  assert.deepStrictEqual(internal.stroki.map(r => r.n), [3, 8, 0]);
+  assert.strictEqual(internal.stroki[0].proc, 25);
+  assert.strictEqual(external.cifra, '—');
+  assert.strictEqual(external.smysl, S.poisk.net);
+  assert.doesNotMatch(JSON.stringify(external), /токен|12 запросов|3 клика/);
+  assert.ok(G.bezZhargona(internal));
+  const both = G.plitki({est:true, poisk, webmaster: POLNAYA.poisk}, S, T);
+  assert.deepStrictEqual(both.find(c => c.id === 'poisk_sajta'), internal);
+  const report = both.find(c => c.id === 'poisk');
+  assert.strictEqual(report.cifra, '214');
+  assert.deepStrictEqual(report.stroki.map(r => r.n), [5400, 160]);
+  assert.doesNotMatch(report.smysl, /малоценные|дубли/);
+});
+
+test('неполные данные не превращаются в нулевые показы и клики', () => {
+  const report = G.plPoisk({ v_poiske: 10, pokazy: null, kliki: 0 }, S);
+  assert.deepStrictEqual(report.stroki.map(r => r.n), [null, 0]);
+  assert.match(report.smysl, /нет данных/);
+  assert.strictEqual(G.plPoisk({v_poiske:false}, S).cifra, '—');
+  const find = poisk => G.plitki({est:true, poisk}, S, T).find(c => c.id === 'poisk_sajta');
+  assert.strictEqual(find({vsego: null}).cifra, '—');
+  const zero = find({vsego: 0, pusto: 0});
+  assert.strictEqual(zero.cifra, '0');
+  assert.strictEqual(zero.stroki[0].proc, null);
+  assert.deepStrictEqual(zero.stroki.map(r => r.n), [0, null, null]);
+  assert.strictEqual(find({vsego: 3, pusto: 4}).stroki[0].n, null);
 });
 
 test('(9) сервер без сводки (старый) — 9 серых с одной причиной; пустая сводка {est:true} — все серые «не подключено», не нули', () => {

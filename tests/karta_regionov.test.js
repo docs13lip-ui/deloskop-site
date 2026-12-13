@@ -3,9 +3,66 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
-const {group, compare, verified, cards} = require('../js/karta-regionov.js');
+const {group, compare, verified, cards, companyPicker} = require('../js/karta-regionov.js');
 const contours = require('../js/kontury-regionov.js');
 const root = path.resolve(__dirname, '..');
+
+test('Карта. Выбранные компании остаются при смене списка, ссылка только на форму для пары', () => {
+  let focus, panel, intro;
+  function make(tag, textContent) {
+    return {
+      tag, textContent, children: [],
+      append(...nodes) { this.children.push(...nodes); },
+      replaceChildren() { this.children = []; },
+      setAttribute(k,v) { this[k] = v; },
+      removeAttribute(k) { delete this[k]; },
+      addEventListener(event,fn) { this[event] = fn; },
+      focus() { focus = this; },
+      scrollIntoView() {},
+      querySelector() { return this.children[0].children[1]; }
+    };
+  }
+  const results = {before(node) { panel = node; }};
+  const title = {...make('h3'), after(node) { intro = node; }};
+  const region = make('select');
+  let inputs;
+  const list = {querySelectorAll: () => inputs};
+  const picker = companyPicker(make, results, list, title, region);
+  const [names, hint, link] = panel.children;
+  const row = inn => picker.checkbox({inn, name:'ООО «Дело»'}).children[0];
+  const toggle = input => { input.checked = !input.checked; input.change(); };
+  assert.ok(panel.hidden && !link.href);
+  inputs = [row('0214005782')];
+  toggle(inputs[0]);
+  assert.ok(!panel.hidden && link.hidden && !link.href);
+  inputs = [row('7800000001'), row('7700000002')];
+  toggle(inputs[0]);
+  assert.ok(!link.hidden && inputs[1].disabled && intro.hidden);
+  assert.equal(focus, link);
+  assert.equal(link.href, '/sravnit/?a=0214005782&b=7800000001');
+  assert.equal(link.rel, 'nofollow');
+  assert.match(hint.textContent, /2\sпроверки.*«Сравнить»/);
+  assert.equal(names.children.length,2);
+  assert.match(names.children[0].children[1]['aria-label'], /0214005782/);
+  inputs = [row('0214005782'), row('7700000002')];
+  assert.ok(inputs[0].checked && !inputs[0].disabled && inputs[1].disabled);
+  toggle(inputs[0]);
+  assert.ok(!inputs[1].disabled && !link.href);
+  toggle(inputs[1]);
+  assert.equal(link.href,'/sravnit/?a=7800000001&b=7700000002');
+  names.children[0].children[1].click();
+  assert.equal(focus,names.children[0].children[1]);
+  assert.ok(!link.href && inputs[1].checked);
+  results.hidden = true;
+  names.children[0].children[1].click();
+  assert.ok(panel.hidden && !intro.hidden && !inputs[1].checked);
+  assert.equal(focus,region);
+  results.hidden = false;
+  toggle(inputs[0]);
+  names.children[0].children[1].click();
+  assert.equal(focus,title);
+  assert.doesNotMatch(companyPicker.toString(), /fetch\(|localStorage|sessionStorage|innerHTML|\/api\/check/);
+});
 
 test('Карта. Склонение зависит от двух последних цифр', () => {
   for (const n of [0, 5, 11, 12, 14, 111]) assert.equal(cards(n), n + ' карточек');

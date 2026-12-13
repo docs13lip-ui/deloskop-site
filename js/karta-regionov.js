@@ -44,6 +44,89 @@
     }));
   }
 
+  // Выбор живёт только на открытой карте, отдельно от списка текущего региона.
+  // Открытие формы заполняет ИНН. Само сравнение запускают на следующей странице.
+  function companyPicker(make, results, list, title, region) {
+    const chosen = new Map();
+    const panel = make('div'), names = make('div'), hint = make('p'), action = make('a');
+    panel.id = 'kr-chosen';
+    panel.hidden = true;
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-label', 'Компании для сравнения');
+    names.className = 'kr-names';
+    hint.className = 'caption';
+    hint.id = 'kr-cost';
+    hint.setAttribute('role', 'status');
+    action.className = 'btn btn--primary';
+    action.textContent = 'К сравнению →';
+    action.rel = 'nofollow';
+    action.setAttribute('aria-describedby', hint.id);
+    panel.append(names, hint, action);
+    results.before(panel);
+    const intro = make('p', 'Для сравнения отметьте две компании. Их можно выбрать из разных регионов.');
+    intro.className = 'caption';
+    title.after(intro);
+
+    function sync(input) {
+      input.checked = chosen.has(input.value);
+      input.disabled = chosen.size === 2 && !input.checked;
+    }
+
+    function render() {
+      list.querySelectorAll('.kr-pick input').forEach(sync);
+      const full = chosen.size === 2;
+      panel.hidden = !chosen.size;
+      intro.hidden = chosen.size > 0;
+      action.hidden = !full;
+      action.removeAttribute('href');
+      if (full) {
+        const [first, second] = chosen.keys();
+        action.href = '/sravnit/?a=' + first + '&b=' + second;
+      }
+      hint.textContent = full
+        ? 'Откроется форма с двумя ИНН. Вы потратите 2 проверки, только если нажмёте «Сравнить» на следующей странице.'
+        : 'Выберите вторую компанию в этом или другом регионе.';
+      names.replaceChildren();
+      for (const [inn, name] of chosen) {
+        const chip = make('div'), info = make('span', name), remove = make('button', '×');
+        const caption = make('span', 'ИНН ' + inn);
+        caption.className = 'caption';
+        info.append(caption);
+        remove.type = 'button';
+        remove.setAttribute('aria-label', 'Убрать из сравнения ' + name + ', ИНН ' + inn);
+        remove.addEventListener('click', () => {
+          chosen.delete(inn);
+          render();
+          (chosen.size ? names.querySelector('button') : results.hidden ? region : title).focus();
+        });
+        chip.append(info, remove);
+        names.append(chip);
+      }
+    }
+
+    function checkbox(item) {
+      const label = make('label'), input = make('input');
+      label.className = 'kr-pick';
+      input.type = 'checkbox';
+      input.autocomplete = 'off';
+      input.value = item.inn;
+      input.setAttribute('aria-label', 'К сравнению · ' + item.name + ', ИНН ' + item.inn);
+      sync(input);
+      input.addEventListener('change', () => {
+        if (!input.checked) chosen.delete(item.inn);
+        else if (chosen.size < 2) chosen.set(item.inn, item.name);
+        render();
+        if (chosen.size === 2) {
+          action.focus({preventScroll: true});
+          panel.scrollIntoView({block: 'center'});
+        }
+      });
+      label.append(input);
+      return label;
+    }
+    return {panel, checkbox};
+  }
+
   function verified(data, contours) {
     if (!data || data.version !== 1 || !data.regions ||
         typeof data.source !== 'string' || typeof data.asOf !== 'string' ||
@@ -138,6 +221,7 @@
     const pin = doc.createElementNS(svg.namespaceURI, 'circle');
     pin.setAttribute('class', 'kr-pin');
     svg.appendChild(pin);
+    const picker = companyPicker(make, el('results'), el('links'), el('list-title'), choices);
 
     function showBatch() {
       const list = el('links'), start = cursor;
@@ -145,7 +229,8 @@
         const li = make('li'), a = make('a', item.name);
         a.href = item.href;
         const sub = make('span', 'ИНН ' + item.inn + ' · ' + item.caption);
-        sub.className = 'caption'; a.appendChild(sub); li.appendChild(a); list.appendChild(li);
+        sub.className = 'caption'; a.appendChild(sub);
+        li.append(a, picker.checkbox(item)); list.appendChild(li);
         cursor++;
       }
       el('more').hidden = cursor >= filtered.length;
@@ -161,7 +246,7 @@
       cursor = 0; showBatch();
       el('results').hidden = false;
       el('list-title').focus({preventScroll: true});
-      el('results').scrollIntoView({block: 'nearest'});
+      (picker.panel.hidden ? el('results') : picker.panel).scrollIntoView({block: 'start'});
     }
 
     function display(code) {
@@ -370,6 +455,6 @@
     }
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = {group, compare, verified, cards};
+  if (typeof module !== 'undefined' && module.exports) module.exports = {group, compare, verified, cards, companyPicker};
   if (typeof document !== 'undefined') init(document, window.DlkKontury);
 })();

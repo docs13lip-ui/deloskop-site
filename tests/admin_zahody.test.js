@@ -54,3 +54,65 @@ test('(6) zahodyIz: прямые под любым из трёх имён, му�
   assert.deepStrictEqual(G.zahodyIz('x').ned, { izvne: null, pryamye: null });
   assert.deepStrictEqual(G.zahodyIz(null).seg, { izvne: null, pryamye: null });
 });
+
+// Списки из schetchik.razlozhit_zahody. Устаревший топ-30 включает внутренние переходы в pryamoj.
+const actual = {
+  otkuda: [{istochnik: 'pryamoj', n: 716}, {istochnik: 'poisk_yandex', n: 8}],
+  zahody: {
+    za_7_dnej: {
+      izvne: 20, vnutri: 700, pryamye: 16,
+      poisk: [{istochnik: 'poisk_yandex', n: 8}, {istochnik: 'poisk_google', n: 4}],
+      ploshchadki: [{istochnik: 'tg', n: 3}, {istochnik: 'yandex', n: 2}],
+      prochie: [{istochnik: 'example.com', n: 1}, {istochnik: 'example.org', n: 2}]
+    },
+    segodnya: {
+      izvne: 3, vnutri: 77, pryamye: 1,
+      poisk: [{istochnik: 'poisk_google', n: 1}, {istochnik: 'poisk_yandex', n: 2}],
+      ploshchadki: [], prochie: []
+    }
+  }
+};
+
+test('записи за 7 дней, доли только от внешних переходов, отдельные показатели за сегодня', () => {
+  const p = plitka(actual, 'otkuda');
+  assert.strictEqual(p.cifra, '20');
+  assert.match(p.smysl, /Сегодня — 3 извне, прямых — 1/);
+  assert.deepStrictEqual(p.stroki.map(r => [r.tekst, r.n, r.proc]), [
+    ['Поиск Яндекса', 8, 40], ['Поиск Google', 4, 20], ['Telegram', 3, 15],
+    ['Другие сайты и метки', 3, 15], ['Ссылки с меткой Яндекса', 2, 10], ['Прямые заходы', 16, null]
+  ]);
+  assert.match(p.stroki[0].tip, /сегодня 2/);
+  assert.match(p.stroki[1].tip, /сегодня 1/);
+  assert.strictEqual(p.stroki[2].tip, undefined);
+  assert.doesNotMatch(JSON.stringify(p), /example|716|700|Вебмастер|кликов/);
+  assert.strictEqual(plitka({...actual, otkuda:{pryamoj:500}}, 'otkuda').cifra, '20');
+  assert.strictEqual(plitka({otkuda:actual.otkuda}, 'otkuda').cifra, '—');
+});
+
+test('сбой счётчика скрывает нулевые заглушки просмотров и переходов, внутренний поиск независим', () => {
+  const empty = {izvne:0, vnutri:0, pryamye:0, poisk:[], ploshchadki:[], prochie:[]};
+  const sv = {lyudi:{segodnya:0, nedelya:0}, chitayut:[], otkuda:[], poisk:{vsego:3},
+    zahody:{segodnya:empty, za_7_dnej:empty, available:false}};
+  for (const id of ['lyudi', 'otkuda', 'chitayut']) {
+    const tile = plitka(sv, id);
+    assert.strictEqual(tile.cifra, '—');
+    assert.strictEqual(tile.smysl, S[id].net);
+    assert.strictEqual(plitka({...sv,zahody:{...sv.zahody,available:true}}, id).cifra,'0');
+  }
+  assert.strictEqual(plitka(sv, 'poisk_sajta').cifra,'3');
+  assert.strictEqual(G.zahodyIz(sv.zahody).ned.izvne, null);
+});
+
+test('нет полного распределения — показываем только известные числа', () => {
+  for (const n of [undefined, null, false, [], -3, 1.2, '  ']) {
+    const p = plitka({zahody:{za_7_dnej:{izvne:n, pryamye:7}}}, 'otkuda');
+    assert.strictEqual(p.cifra,'—');
+    assert.strictEqual(p.stroki[0].n,7);
+    assert.strictEqual(p.stroki[0].proc,null);
+  }
+  const partial = {zahody: {za_7_dnej: {...actual.zahody.za_7_dnej, izvne: 25}}};
+  const week = plitka(partial, 'otkuda');
+  assert.strictEqual(week.cifra, '25');
+  assert.ok(week.stroki.every(r=>r.proc === null));
+  assert.doesNotMatch(plitka({lyudi:{segodnya:1}}, 'lyudi').smysl, /около 0|0 просмотров/);
+});

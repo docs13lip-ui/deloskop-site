@@ -745,3 +745,6 @@ body::before{animation:none;transform:none}
 .meta a.avtor:hover{text-decoration-color:currentColor}
 body.co::before{background:none;opacity:0;animation:none;transform:none;will-change:auto}
 body.co::after{display:none}
+@media (max-width:359px){
+.podval:not(.podval--skl) .podval__cols{grid-template-columns:minmax(0,1fr)}
+}

@@ -109,6 +109,135 @@
     return itemOf(data);
   }
 
+  // Только опубликованный адрес и известный раздел. Никогда не копируем запрос,
+  // входящий якорь, содержимое списка поставщиков и параметры перехода.
+  var PARTS = { top: 'Вся карточка', pered: 'Перед оплатой', rekv: 'Реквизиты', fin: 'Финансы' };
+  function forColleague(company, canonical, part) {
+    var c = itemOf(company);
+    if (!c || canonical !== 'https://deloskop.ru' + c.path ||
+        !Object.prototype.hasOwnProperty.call(PARTS, part)) return null;
+    var url = canonical + (part === 'top' ? '' : '#' + part);
+    var title = c.name + ' · ИНН ' + c.inn;
+    var line = (part === 'top' ? 'Карточка компании' : PARTS[part]) + ' в Делоскопе';
+    return { title: title, text: title + '\n' + line, url: url };
+  }
+
+  function shareControl(doc, company, bar, head) {
+    var canonical = doc.querySelector('link[rel="canonical"]');
+    var robots = doc.querySelector('meta[name="robots"]');
+    if (!canonical || (robots && /\bnoindex\b/i.test(robots.content))) return;
+    var address = canonical.getAttribute('href');
+    if (!forColleague(company, address, 'top')) return;
+    var w = doc.defaultView, nav = w.navigator;
+    function append(parent, tag, klass, text) {
+      var element = doc.createElement(tag);
+      if (klass) element.className = klass;
+      if (text) element.textContent = text;
+      if (tag === 'button') element.type = 'button';
+      parent.appendChild(element);
+      return element;
+    }
+    var toggle = append(bar,'button','co-send-btn','Поделиться');
+    bar.insertBefore(toggle, bar.querySelector('.co-list-link'));
+    var panel = doc.createElement('section');
+    panel.className = 'co-send';
+    panel.id = 'co-send';
+    panel.setAttribute('aria-label','Карточка для коллеги');
+    panel.hidden = true;
+    toggle.setAttribute('aria-expanded','false');
+    toggle.setAttribute('aria-controls',panel.id);
+    head.insertBefore(panel,bar.nextSibling);
+    var built = false;
+    function switchPanel(show) {
+      panel.hidden = !show;
+      if (show && !built) { build(); built = true; }
+      toggle.setAttribute('aria-expanded',String(show));
+      if (show) panel.querySelector('select').focus({preventScroll:true});
+      else toggle.focus({preventScroll:true});
+    }
+    toggle.addEventListener('click',function () { switchPanel(panel.hidden); });
+    panel.addEventListener('keydown',function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); switchPanel(false); }
+    });
+    function build() {
+      var row = append(panel,'div','co-send__row');
+      var label = append(row,'label','co-send__label','Открыть у коллеги');
+      var select = append(row,'select','co-send__choice');
+      select.id = 'co-send-section';
+      label.htmlFor = select.id;
+      Object.keys(PARTS).forEach(function (key) {
+        if (key === 'top' || doc.getElementById(key)) append(select,'option','',PARTS[key]).value = key;
+      });
+      var close = append(row,'button','co-send__close','Закрыть');
+      close.addEventListener('click',function () { switchPanel(false); });
+      var preview = append(panel,'textarea','co-send__preview');
+      preview.setAttribute('aria-label','Текст для коллеги');
+      preview.readOnly = true;
+      preview.spellcheck = false;
+      var actions = append(panel,'div','co-send__row');
+      var status = append(panel,'p','co-send__status');
+      status.setAttribute('role','status');
+      var message, revision = 0;
+      function goal(channel) {
+        try {
+          if (w.dlkGoal) w.dlkGoal('share_click',{kuda:channel, stranica:'kartochka',mesto:select.value});
+        } catch (e) {}
+      }
+      function manual(text) {
+        preview.focus();
+        preview.setSelectionRange(preview.value.length - text.length, preview.value.length);
+        status.textContent = 'Текст выделен. Выберите «Копировать» в меню устройства.';
+      }
+      function copy(full) {
+        var text = full ? preview.value : message.url, rev = ++revision;
+        try {
+          if (!nav.clipboard || typeof nav.clipboard.writeText !== 'function') { manual(text); return; }
+          nav.clipboard.writeText(text).then(function () {
+            if (rev !== revision) return;
+            status.textContent = full ? 'Текст со ссылкой скопирован.' : 'Ссылка скопирована.';
+            goal(full ? 'copy_text' : 'copy');
+          },function () { if (rev === revision && !panel.hidden) manual(text); });
+        } catch (e) { manual(text); }
+      }
+      append(actions,'button','co-send__main','Скопировать текст').addEventListener('click',function () { copy(true); });
+      append(actions,'button','','Только ссылку').addEventListener('click',function () { copy(false); });
+      if (typeof nav.share === 'function') {
+        append(actions,'button','','Ещё способы').addEventListener('click',function () {
+          var rev = ++revision;
+          function unavailable(error) {
+            if (rev === revision && (!error || error.name !== 'AbortError')) status.textContent = 'Используйте копирование ссылки.';
+          }
+          try {
+            nav.share(message).then(function () { if (rev === revision) goal('sys'); }, unavailable);
+          } catch (err) { unavailable(err); }
+        });
+      }
+      function channel(name,kuda) {
+        var link = append(actions,'a','',name);
+        link.rel = 'nofollow noopener noreferrer';
+        link.target = '_blank';
+        link.referrerPolicy = 'no-referrer';
+        link.addEventListener('click',function () { goal(kuda); });
+        return link;
+      }
+      var tg = channel('Telegram','tg'), vk = channel('ВКонтакте','vk');
+      function update() {
+        revision++;
+        message = forColleague(company, address, select.value);
+        preview.value = message.text + '\n' + message.url;
+        preview.rows = 3;
+        preview.style.height = 'auto';
+        preview.style.height = Math.max(92,preview.scrollHeight + 4) + 'px';
+        var link = encodeURIComponent(message.url);
+        tg.href = 'https://t.me/share/url?url=' + link + '&text=' + encodeURIComponent(message.text);
+        vk.href = 'https://vk.com/share.php?url=' + link;
+        status.textContent = 'В сообщении только название, ИНН и ссылка на выбранный раздел.';
+      }
+      select.addEventListener('change',update);
+      update();
+    }
+  }
+
   function listControl(doc) {
     var head = doc.querySelector('.co-head');
     if (!head || head.querySelector('.co-list')) return;
@@ -123,6 +252,7 @@
     button.setAttribute('aria-describedby', note.id);
     bar.appendChild(button); bar.appendChild(link); bar.appendChild(note);
     head.insertBefore(bar, head.querySelector('.co-itog') || head.querySelector('.co-act'));
+    shareControl(doc,company,bar,head);
     function other(x) { return x.inn !== company.inn; }
     function render(message) {
       var items = readList(w), n = items.length, added = !items.every(other);
@@ -196,5 +326,5 @@
     else zapusk(document);
   }
 
-  return { tekst: tekst, cardItem: cardItem, readList: readList, saveList: saveList };
+  return { tekst: tekst, forColleague: forColleague, cardItem: cardItem, readList: readList, saveList: saveList };
 });

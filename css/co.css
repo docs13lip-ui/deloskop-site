@@ -405,3 +405,26 @@
 @media(max-width:360px){.co-years__label{font-size:12px}.co-years__name{font-size:12px}}
 @media screen{.co-chart.co-chart--static{display:none}}
 @media print{.co-years{display:none}}
+
+/* Ссылка на выбранный раздел открытой карточки. */
+.co-send-btn,.co-send button,.co-send a,.co-send select{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:var(--surface);color:var(--accent);border:1px solid var(--line);border-radius:var(--r-small);font:inherit;font-weight:600;cursor:pointer;padding:8px 14px;text-decoration:none}
+.co-send-btn:hover,.co-send button:hover,.co-send a:hover,.co-send-btn[aria-expanded=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.co-send{border:1px solid var(--line);background:var(--surface);border-radius:var(--r-inner);padding:var(--s-4);margin-top:var(--s-3);font-size:var(--t-15)}
+.co-send[hidden]{display:none}
+.co-send__row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.co-send__label{font-weight:600;margin-right:6px}
+.co-send .co-send__close{margin-left:auto;background:transparent;border-color:transparent;font-size:var(--t-13)}
+.co-send .co-send__main{background:var(--accent);color:var(--on-accent)}
+.co-send .co-send__preview{display:block;width:100%;margin:12px 0;resize:vertical;min-height:92px;padding:12px;border:1px solid var(--line);border-radius:var(--r-small);color:var(--ink);background:var(--bg);font:inherit;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+.co-send .co-send__status{margin:12px 0 0;color:var(--muted);font-size:var(--t-13);line-height:1.5}
+.co-send-btn:focus-visible,.co-send :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:540px){
+ .co-send{padding:12px}
+ .co-send .co-send__choice{order:3;flex-basis:100%}
+ .co-send .co-send__row button:not(.co-send__close),.co-send a{flex:auto}
+ .co-send button,.co-send select,.co-send a,.co-send-btn{padding:8px 10px}
+ .co-send .co-send__close{padding:4px}
+ .co-send__row{gap:6px}
+ .co-send__label{margin-right:0}
+}
+@media print{.co-send{display:none}}

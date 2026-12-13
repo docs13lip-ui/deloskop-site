@@ -7,6 +7,7 @@
 
     python3 tests/kartochki.py sobrat  --vhod kartochki.jsonl [--stupen 0] [--spros 800 --kontrol 200] [--dobavit]
         # --dobavit (v3.5): опубликованные карточки не трогать, новые — добавить; хаб и sitemap — по всем
+    python3 tests/kartochki.py svyazi  # только рекомендации в карточках по опубликованным данным
     python3 tests/kartochki.py perepechatat  # опубликованные карточки — по текущему шаблону, без сведений (kartochki-shablon-v1)
     python3 tests/kartochki.py proverka --vhod kartochki.jsonl [--podrobno]  # только отчёт «сколько проходит ворота», файлы не трогает
     python3 tests/kartochki.py iz-api  --inn spisok.txt --vyhod kartochki.jsonl [--pauza 6] [--maks 300] [--zanovo]  # живой /api/check; 429 — стоп;
@@ -686,6 +687,62 @@ def s_poiskom_haba(t, kart):
     return re.sub(r'<header class="co-head">.*?</header>\n', lambda m: m.group(0) + POISK_HABA, t, count=1, flags=re.S)
 
 
+def svyazi_otkrytyh(vse, zakryty):
+    """Только открытые страницы могут быть целями рекомендаций и источниками обязательных входящих."""
+    otkryty = [k for k in vse if k["inn"] not in zakryty]
+    # Для маленьких каталогов сохраняем прежний подбор, пока не набирается минимум соседей.
+    # Сам запрет индексации при этом не меняется.
+    if len(otkryty) <= SOSEDEJ_MIN:
+        return svyazi_vse(vse, zakryty)
+    out = svyazi_vse(otkryty)
+    # Страницы с noindex остаются в справочнике. С них также можно перейти к открытым соседям.
+    for k in vse:
+        if k["inn"] in zakryty:
+            s = pohozhie(k, otkryty)
+            out[k["inn"]] = (s, eshche_kompanii(k, otkryty, s))
+    return out
+
+
+def obnovit_svyazi(koren, kg=None, zapisat_k=None):
+    """Общий проход для полной сборки и отдельного обновления рекомендаций по готовым страницам."""
+    papka = os.path.join(koren, PAPKA)
+    tolko_ssylki = zapisat_k is None
+    if tolko_ssylki:
+        zapisat_k = zapisat
+    izm = 0
+    # kartochki-unik-v3: «Похожие» (подпись — сравнение по обороту) — по напечатанному на всех карточках, как у добора:
+    # первая сборка из сведений и следующий добор дают одни и те же байты
+    na_d = kartochki_na_diske(koren)
+    vse_d = [na_d[i] for i in sorted(na_d)]
+    if kg is None:
+        kg = karta_grupp(gruppy_haba(vse_d, min(HAB_STRANICA_OT, HAB_GRUPPY_OT)))
+    teksty = {}
+    for x in vse_d:
+        with open(os.path.join(papka, x["_papka"], "index.html"), encoding="utf-8") as fh:
+            t = fh.read()
+            teksty[x["inn"]] = t if tolko_ssylki else bez_tipografa(t)
+    # kartochki-vhod-v1: у каждой открытой карточки — не меньше VHOD_MIN входящих ссылок с других карточек
+    zakryty_ = {i for i, t in teksty.items() if noindex_html(t)}
+    svyazi = svyazi_otkrytyh(vse_d, zakryty_)
+    for x in vse_d:
+        put = os.path.join(papka, x["_papka"], "index.html")
+        sos_, esh_ = svyazi[x["inn"]]
+        bok = sosedi_html(x, sos_, esh_)
+        # perelinkovka-v1 (Н4): внизу — «В отрасли», «В регионе», «Близкие по выручке», без повторов с правой колонкой
+        uzhe_ = {y["inn"] for y in sos_} | {y["inn"] for y in esh_}
+        mesta_ = {} if MESTO_NE_PRIMENIMO in teksty[x["inn"]] else {
+            v_: mesto_v_gruppe(x, vse_d, v_) for v_ in ("otrasl", "region")}  # mesto-na-rynke-v1
+        niz = ryadom_html(x, ryadom_spiski(x, vse_d, uzhe_, zakryty_), kg, mesta_)
+        if tolko_ssylki:
+            # Типографика только новых блоков. Даты и остальной HTML оставляем как есть.
+            bok = tipograf_kartochki(bez_nevidimyh(bok), chisla=True)
+            niz = tipograf_kartochki(bez_nevidimyh(niz), chisla=True)
+        t_ = _SOS.sub(lambda m: m.group(1) + bok + m.group(3), teksty[x["inn"]], count=1)
+        t_ = vstavit_ryadom(t_, niz)
+        izm += zapisat_k(put, t_)
+    return izm
+
+
 def sobrat(zapisi, koren=KOREN, limit=STUPENI[0], spros=None, kontrol=None, dobavit=False,
            partiya=PARTIYA_V_SUTKI, segodnya=None):
     kart, otchet = otobrat(zapisi, limit, spros, kontrol)
@@ -778,8 +835,7 @@ def sobrat(zapisi, koren=KOREN, limit=STUPENI[0], spros=None, kontrol=None, doba
         put = os.path.join(papka, x["_papka"], "index.html")
         with open(put, encoding="utf-8") as fh:
             t = ubrat_nabor(ubrat_statyu(bez_tipografa(fh.read())))  # kartochki-chisla-v1: без NB_T · kartochki-stati-v1 + nedoimka-mesyac-v1: обе строки ставим заново
-        sos_ = pohozhie(x, vse)
-        t2 = _SOS.sub(lambda m: m.group(1) + sosedi_html(x, sos_, eshche_kompanii(x, vse, sos_)) + m.group(3), t, count=1)
+        t2 = t  # Рекомендации вычисляем один раз после проверки всех страниц в obnovit_svyazi.
         t2 = pochinit_god_dvazhdy(t2)  # v3.10: «Выручка за 2021 — … за 2021» → год один раз, как у новых карточек
         t2 = pochinit_indeks_blok(t2)  # kartochki-okved-v1: «Индекс — считаем» → «Индекс — в полном отчёте», как у новых
         t2 = pochinit_ubytok(t2)  # kartochki-v4.2: «убыток» в таблице — подписью над числом, как у новых
@@ -831,27 +887,7 @@ def sobrat(zapisi, koren=KOREN, limit=STUPENI[0], spros=None, kontrol=None, doba
         with open(put, encoding="utf-8") as fh:
             t = bez_tipografa(fh.read())  # kartochki-chisla-v1
         izm += zapisat_k(put, oglavlenie_kartochki(vstavit_znachit(t)))  # oglavlenie-kartochki-v1: оглавление — по готовому составу разделов, последним
-    # kartochki-unik-v3: «Похожие» (подпись — сравнение по обороту) — по напечатанному на всех карточках, как у добора:
-    # первая сборка из сведений и следующий добор дают одни и те же байты
-    na_d = kartochki_na_diske(koren)
-    vse_d = [na_d[i] for i in sorted(na_d)]
-    teksty = {}
-    for x in vse_d:
-        with open(os.path.join(papka, x["_papka"], "index.html"), encoding="utf-8") as fh:
-            teksty[x["inn"]] = bez_tipografa(fh.read())  # kartochki-chisla-v1
-    # kartochki-vhod-v1: у каждой открытой карточки — не меньше VHOD_MIN входящих ссылок с других карточек
-    zakryty_ = {i for i, t in teksty.items() if noindex_html(t)}
-    svyazi = svyazi_vse(vse_d, zakryty_)
-    for x in vse_d:
-        put = os.path.join(papka, x["_papka"], "index.html")
-        sos_, esh_ = svyazi[x["inn"]]
-        t_ = _SOS.sub(lambda m: m.group(1) + sosedi_html(x, sos_, esh_) + m.group(3), teksty[x["inn"]], count=1)
-        # perelinkovka-v1 (Н4): внизу — «В отрасли», «В регионе», «Близкие по выручке», без повторов с правой колонкой
-        uzhe_ = {y["inn"] for y in sos_} | {y["inn"] for y in esh_}
-        mesta_ = {} if MESTO_NE_PRIMENIMO in teksty[x["inn"]] else {
-            v_: mesto_v_gruppe(x, vse_d, v_) for v_ in ("otrasl", "region")}  # mesto-na-rynke-v1
-        t_ = vstavit_ryadom(t_, ryadom_html(x, ryadom_spiski(x, vse_d, uzhe_, zakryty_), kg, mesta_))
-        izm += zapisat_k(put, t_)
+    izm += obnovit_svyazi(koren, kg, zapisat_k)
     # kartochki-stati-v1: обратная перелинковка — в одном разделе карточки строка «По теме раздела: «статья»» (подбор —
     # tests/sobrat_stati_kartochki.py, по тем же карточкам, что статьи → карточки); последним шагом, до sitemap: дата
     # изменения текста WebPage и lastmod учитывают строку
@@ -1208,6 +1244,9 @@ def otsev(vhod, segodnya=None, put=None):
 
 
 def main(argv):
+    if argv == ["svyazi"]:
+        print("Обновлены рекомендации на карточках:", obnovit_svyazi(KOREN))
+        return 0
     if not argv or argv[0] not in ("sobrat", "proverka", "iz-api", "vybor", "otsev", "perepechatat", "svezhest"):
         print(__doc__)
         return 2

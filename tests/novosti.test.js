@@ -66,6 +66,32 @@ test('разборы по ролям с пояснениями, поиском �
   assert.ok(read('index.html').includes('href="/novosti/#bez-karty"'));
 });
 
+test('деятельность выбирает сам читатель, по умолчанию доступны все разборы', () => {
+  const selector = page.match(/<select id="role-filter"[\s\S]*?<\/select>/)[0].replaceAll("&nbsp;", " ");
+  assert.match(selector, /autocomplete="off">\s*<option value="">Для всех<\/option>/);
+  assert.doesNotMatch(selector, / selected/);
+  const activities = new Set(['retail', 'services', 'supply', 'procurement']);
+  const group = selector.match(/<optgroup label="Вид деятельности">(.+?)<\/optgroup>/)[1];
+  assert.deepEqual(new Set([...group.matchAll(/<option value="([^"]+)"/g)].map(m => m[1])), activities);
+  assert.match(selector, /<optgroup label="Роль">/);
+  const found = new Set();
+  for (const story of stories) {
+    const tags = story.activities || [];
+    assert.equal(new Set(tags).size, tags.length);
+    for (const tag of tags) {
+      assert.ok(activities.has(tag));
+      found.add(tag);
+    }
+    const card = page.match(new RegExp('<article class="story" id="' + story.id + '"[^>]*>'))[0];
+    assert.ok(card.includes('data-activities="' + tags.join(' ') + '"'));
+    assert.doesNotMatch(card, / hidden/);
+  }
+  assert.deepEqual(found, activities);
+  const script = read('novosti/feed.js');
+  assert.equal((script.match(/localStorage\.setItem\(/g) || []).length, 1);
+  assert.ok(script.includes('localStorage.setItem(storeKey, JSON.stringify([...saved]))'));
+});
+
 const compare = require('../novosti/fees.js');
 test('комиссии за одинаковый месячный оборот в копейках, с постоянными расходами и без', () => {
   assert.deepEqual(compare('100 000','1,50','0.7'), {card:150000,qr:70000});

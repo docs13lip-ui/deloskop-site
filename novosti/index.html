@@ -30,7 +30,7 @@
 <script src="/js/metrika.js" defer></script>
 <link rel="alternate" type="application/rss+xml" title="Деловая лента — Делоскоп" href="/novosti/rss.xml">
 <script src="/novosti/fees.js" defer></script>
-<script src="/novosti/feed.js?v=2" defer></script>
+<script src="/novosti/feed.js?v=3" defer></script>
 <script src="/obnovleniya.js" defer></script>
 <script src="/js/kopiya.js" defer></script>
 <link rel="icon" type="image/png" sizes="120x120" href="/favicon-120.png">
@@ -184,7 +184,11 @@
 <div id="news-filters" hidden>
 <div class="finder">
 <label class="desk-search"><span>Поиск в&nbsp;разборах</span><input id="news-search" type="search" maxlength="80" placeholder="Патент или 115-ФЗ" autocomplete="off"></label>
-<select id="role-filter" aria-label="Для кого" autocomplete="off"><option value="">Для&nbsp;всех</option><option value="ip">Для&nbsp;ИП</option><option value="accountant">Бухгалтеру</option><option value="director">Руководителю</option><option value="lawyer">Юристу</option></select>
+<select id="role-filter" aria-label="Вид деятельности или роль" title="Выберите вид деятельности или роль" autocomplete="off">
+<option value="">Для&nbsp;всех</option>
+<optgroup label="Вид деятельности"><option value="retail">Розница</option><option value="services">Услуги</option><option value="supply">Поставки</option><option value="procurement">Закупки</option></optgroup>
+<optgroup label="Роль"><option value="ip">Для&nbsp;ИП</option><option value="accountant">Бухгалтеру</option><option value="director">Руководителю</option><option value="lawyer">Юристу</option></optgroup>
+</select>
 <select id="topic-filter" aria-label="Тема разбора" autocomplete="off"><option value="">Все темы</option><option value="Платежи">Платежи</option><option value="Банки и 115-ФЗ">Банки и&nbsp;115&#8209;ФЗ</option><option value="Налоги">Налоги</option><option value="Контрагенты">Контрагенты</option><option value="Экономика">Экономика</option></select>
 </div>
 <div class="topics" role="group" aria-label="Тема разбора"><button type="button" data-filter="" aria-pressed="true">Все темы</button><button type="button" data-filter="Платежи" aria-pressed="false">Платежи</button><button type="button" data-filter="Банки и 115-ФЗ" aria-pressed="false">Банки и&nbsp;115&#8209;ФЗ</button><button type="button" data-filter="Налоги" aria-pressed="false">Налоги</button><button type="button" data-filter="Контрагенты" aria-pressed="false">Контрагенты</button><button type="button" data-filter="Экономика" aria-pressed="false">Экономика</button></div>
@@ -193,7 +197,7 @@
 <span id="save-hint" hidden>Закладки хранятся только в&nbsp;этом браузере.</span>
 <p id="save-note" role="status" hidden></p>
 </div>
-<div id="stories"><article class="story" id="patent-2027" data-topic="Налоги" data-roles="ip accountant" tabindex="-1" aria-labelledby="patent-2027-title">
+<div id="stories"><article class="story" id="patent-2027" data-topic="Налоги" data-roles="ip accountant" data-activities="retail services" tabindex="-1" aria-labelledby="patent-2027-title">
 <div class="story-meta"><strong>Налоги</strong><time datetime="2026-12-11">11 декабря 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Патент на 2027 год. Какие доходы сложить до подачи заявления»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="patent-2027-title"><a href="#patent-2027">Патент на&nbsp;2027 год. Какие доходы сложить до&nbsp;подачи заявления</a></h3>
@@ -207,7 +211,7 @@
 <p><b>Что делать</b> Сложите доходы за&nbsp;2026 год. Например, 12 млн рублей по&nbsp;патенту и&nbsp;4 млн по&nbsp;УСН дают 16 млн рублей. Сравните итог с&nbsp;лимитом на&nbsp;2027 год в&nbsp;разъяснении ФНС по&nbsp;ссылке ниже.</p><a class="tool" href="/nalogi/">Разобраться в&nbsp;налоговых рисках →</a>
 </div></details>
 <div class="story-bottom"><span>Разъяснение ФНС</span><a class="source" href="https://www.consultant.ru/law/hotdocs/96662.html">КонсультантПлюс →</a></div>
-</article><article class="story" id="audit-kontrol" data-topic="Банки и 115-ФЗ" data-roles="accountant director" tabindex="-1" aria-labelledby="audit-kontrol-title">
+</article><article class="story" id="audit-kontrol" data-topic="Банки и 115-ФЗ" data-roles="accountant director" data-activities="services" tabindex="-1" aria-labelledby="audit-kontrol-title">
 <div class="story-meta"><strong>Банки и&nbsp;115&#8209;ФЗ</strong><time datetime="2026-12-11">11 декабря 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Аудитор просит пояснить сделку. Какие документы сверить»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="audit-kontrol-title"><a href="#audit-kontrol">Аудитор просит пояснить сделку. Какие документы сверить</a></h3>
@@ -221,7 +225,7 @@
 <p><b>Что делать</b> Уточните, о&nbsp;какой операции идёт речь. Положите рядом договор, счёт, акт и&nbsp;платёжное поручение. Сверьте номер договора, название услуги и&nbsp;сумму.</p><a class="tool" href="/pasport/">Собрать паспорт компании →</a>
 </div></details>
 <div class="story-bottom"><span>СМИ</span><a class="source" href="https://www.finmarket.ru/main/article/6768924">Финмаркет →</a></div>
-</article><article class="story" id="vklady-dekabr" data-topic="Банки и 115-ФЗ" data-roles="director accountant" tabindex="-1" aria-labelledby="vklady-dekabr-title">
+</article><article class="story" id="vklady-dekabr" data-topic="Банки и 115-ФЗ" data-roles="director accountant" data-activities="" tabindex="-1" aria-labelledby="vklady-dekabr-title">
 <div class="story-meta"><strong>Банки и&nbsp;115&#8209;ФЗ</strong><time datetime="2026-12-11">11 декабря 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Ставка 13,18% по вкладам. Можно ли на неё рассчитывать бизнесу?»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="vklady-dekabr-title"><a href="#vklady-dekabr">Ставка 13,18% по&nbsp;вкладам. Можно ли&nbsp;на&nbsp;неё рассчитывать бизнесу?</a></h3>
@@ -235,7 +239,7 @@
 <p><b>Что делать</b> Запросите у&nbsp;банков расчёт дохода на&nbsp;одну и&nbsp;ту же&nbsp;сумму и&nbsp;срок. Сравните, сколько получите, если заберёте деньги раньше для&nbsp;оплаты поставщику.</p>
 </div></details>
 <div class="story-bottom"><span>Мониторинг</span><a class="source" href="https://www.cbr.ru/press/PR/?file=639325972506198565BANK_SECTOR.htm">Банк России →</a></div>
-</article><article class="story" id="dohody-za-perevody" data-topic="Налоги" data-roles="ip accountant" tabindex="-1" aria-labelledby="dohody-za-perevody-title">
+</article><article class="story" id="dohody-za-perevody" data-topic="Налоги" data-roles="ip accountant" data-activities="retail services" tabindex="-1" aria-labelledby="dohody-za-perevody-title">
 <div class="story-meta"><strong>Налоги</strong><time datetime="2026-12-11">11 декабря 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Как отличить оплату заказа от личного перевода»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="dohody-za-perevody-title"><a href="#dohody-za-perevody">Как отличить оплату заказа от&nbsp;личного перевода</a></h3>
@@ -249,7 +253,7 @@
 <p><b>Что делать</b> Отметьте в&nbsp;выписке платежи клиентов. Для&nbsp;каждого найдите заказ и&nbsp;чек или другой документ об&nbsp;оплате. Личные переводы запишите отдельно.</p>
 </div></details>
 <div class="story-bottom"><span>Заявление</span><a class="source" href="https://www.vedomosti.ru/economics/news/2026/12/11/1420094-kontrol-za-perevodami">Ведомости →</a></div>
-</article><article class="story" id="postavki-msp" data-topic="Контрагенты" data-roles="ip director" tabindex="-1" aria-labelledby="postavki-msp-title">
+</article><article class="story" id="postavki-msp" data-topic="Контрагенты" data-roles="ip director" data-activities="supply" tabindex="-1" aria-labelledby="postavki-msp-title">
 <div class="story-meta"><strong>Контрагенты</strong><time datetime="2026-12-11">11 декабря 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Что спросить у крупного заказчика на первой встрече»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="postavki-msp-title"><a href="#postavki-msp">Что спросить у&nbsp;крупного заказчика на&nbsp;первой встрече</a></h3>
@@ -263,7 +267,7 @@
 <p><b>Что делать</b> Спросите, кто подпишет договор и&nbsp;кто заплатит за&nbsp;товар. Уточните ИНН каждой компании и&nbsp;дату расчёта. Проверьте, хватит ли&nbsp;вам денег до&nbsp;поступления оплаты.</p><a class="tool" href="/sravnit/">Сравнить компании →</a>
 </div></details>
 <div class="story-bottom"><span>Закупки</span><a class="source" href="https://corpmsp.ru/about/press/news/novosti-korporatsii/dialog-s-krupneyshimi-zakazchikami-korporatsiya-msp-i-oez-tekhnopolis-moskva-rasskazali-rezidentam-o/">Корпорация МСП →</a></div>
-</article><article class="story" id="garantii-msp" data-topic="Экономика" data-roles="ip director" tabindex="-1" aria-labelledby="garantii-msp-title">
+</article><article class="story" id="garantii-msp" data-topic="Экономика" data-roles="ip director" data-activities="" tabindex="-1" aria-labelledby="garantii-msp-title">
 <div class="story-meta"><strong>Экономика</strong><time datetime="2026-12-11">11 декабря 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Поручительство по кредиту. Что уточнить у регионального фонда»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="garantii-msp-title"><a href="#garantii-msp">Поручительство по&nbsp;кредиту. Что уточнить у&nbsp;регионального фонда</a></h3>
@@ -277,7 +281,7 @@
 <p><b>Что делать</b> Узнайте у&nbsp;фонда, на&nbsp;какую сумму поручительства можно подать заявку и&nbsp;когда он&nbsp;даст ответ. Сопоставьте эту дату с&nbsp;первым платежом по&nbsp;контракту.</p>
 </div></details>
 <div class="story-bottom"><span>Предложение</span><a class="source" href="https://www.finmarket.ru/main/article/6768888">Финмаркет →</a></div>
-</article><article class="story" id="strahovshik" data-topic="Контрагенты" data-roles="lawyer director" tabindex="-1" aria-labelledby="strahovshik-title">
+</article><article class="story" id="strahovshik" data-topic="Контрагенты" data-roles="lawyer director" data-activities="" tabindex="-1" aria-labelledby="strahovshik-title">
 <div class="story-meta"><strong>Контрагенты</strong><time datetime="2026-12-11">11 декабря 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Что можно будет узнать о владельцах страховой компании»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="strahovshik-title"><a href="#strahovshik">Что можно будет узнать о&nbsp;владельцах страховой компании</a></h3>
@@ -291,7 +295,7 @@
 <p><b>Что делать</b> Перед оплатой полиса сверьте название и&nbsp;ИНН страховщика в&nbsp;договоре с&nbsp;реестром Банка России. Если для&nbsp;сделки важен состав собственников, запросите подтверждение у&nbsp;самой компании.</p>
 </div></details>
 <div class="story-bottom"><span>Объявление ЦБ</span><a class="source" href="https://www.cbr.ru/press/PR/?file=639326037601670899SUP_MEAS.htm">Банк России →</a></div>
-</article><article class="story" id="podpiski" data-topic="Платежи" data-roles="ip director" tabindex="-1" aria-labelledby="podpiski-title">
+</article><article class="story" id="podpiski" data-topic="Платежи" data-roles="ip director" data-activities="services" tabindex="-1" aria-labelledby="podpiski-title">
 <div class="story-meta"><strong>Платежи</strong><time datetime="2026-12-10">10 декабря 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Подписки в цифровых рублях. Что проверить продавцу»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="podpiski-title"><a href="#podpiski">Подписки в&nbsp;цифровых рублях. Что проверить продавцу</a></h3>
@@ -305,7 +309,7 @@
 <p><b>Что делать</b> До&nbsp;запуска оформите пробную подписку, отмените её&nbsp;и&nbsp;проверьте, что следующее списание не&nbsp;запланировано. Попробуйте найти первый платёж по&nbsp;номеру заказа.</p>
 </div></details>
 <div class="story-bottom"><span>Платёжные сервисы</span><a class="source" href="https://www.cbr.ru/press/event/?id=33066">Банк России →</a></div>
-</article><article class="story" id="ndfl-dekabr" data-topic="Налоги" data-roles="accountant director" tabindex="-1" aria-labelledby="ndfl-dekabr-title">
+</article><article class="story" id="ndfl-dekabr" data-topic="Налоги" data-roles="accountant director" data-activities="" tabindex="-1" aria-labelledby="ndfl-dekabr-title">
 <div class="story-meta"><strong>Налоги</strong><time datetime="2026-12-10">10 декабря 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Взносы и НДФЛ за работников. Что заплатить 28 и 30 декабря»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="ndfl-dekabr-title"><a href="#ndfl-dekabr">Взносы и&nbsp;НДФЛ за&nbsp;работников. Что заплатить 28 и&nbsp;30 декабря</a></h3>
@@ -319,7 +323,7 @@
 <p><b>Что делать</b> Внесите обе даты в&nbsp;календарь. До&nbsp;выплаты премий уточните сумму налога и&nbsp;проверьте, кто сможет подписать платёж в&nbsp;банке, если директор уйдёт в&nbsp;отпуск.</p>
 </div></details>
 <div class="story-bottom"><span>Разъяснение ФНС</span><a class="source" href="https://www.consultant.ru/law/hotdocs/96649.html">КонсультантПлюс →</a></div>
-</article><article class="story" id="platezhi-otrasli" data-topic="Экономика" data-roles="director accountant" tabindex="-1" aria-labelledby="platezhi-otrasli-title">
+</article><article class="story" id="platezhi-otrasli" data-topic="Экономика" data-roles="director accountant" data-activities="supply" tabindex="-1" aria-labelledby="platezhi-otrasli-title">
 <div class="story-meta"><strong>Экономика</strong><time datetime="2026-12-10">10 декабря 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Платежи выросли на 8,3%. Стоит ли дать покупателю больше времени на оплату?»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="platezhi-otrasli-title"><a href="#platezhi-otrasli">Платежи выросли на&nbsp;8,3%. Стоит ли&nbsp;дать покупателю больше времени на&nbsp;оплату?</a></h3>
@@ -333,7 +337,7 @@
 <p><b>Что делать</b> За&nbsp;последние три месяца сравните сроки оплаты по&nbsp;договору с&nbsp;датами поступлений в&nbsp;выписке. Если просрочки растут, предложите покупателю платить по&nbsp;этапам.</p><a class="tool" href="/kontragenty-iz-vypiski/">Посмотреть контрагентов из&nbsp;выписки →</a>
 </div></details>
 <div class="story-bottom"><span>Статистика</span><a class="source" href="https://www.cbr.ru/press/event/?id=33069">Банк России →</a></div>
-</article><article class="story" id="zapasy-regiony" data-topic="Экономика" data-roles="ip director" tabindex="-1" aria-labelledby="zapasy-regiony-title">
+</article><article class="story" id="zapasy-regiony" data-topic="Экономика" data-roles="ip director" data-activities="retail procurement" tabindex="-1" aria-labelledby="zapasy-regiony-title">
 <div class="story-meta"><strong>Экономика</strong><time datetime="2026-12-09">9 декабря 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Продажи выросли на распродаже. Увеличивать ли запас?»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="zapasy-regiony-title"><a href="#zapasy-regiony">Продажи выросли на&nbsp;распродаже. Увеличивать ли&nbsp;запас?</a></h3>
@@ -347,7 +351,7 @@
 <p><b>Что делать</b> Для&nbsp;каждого магазина сравните продажи товара за&nbsp;неделю акции и&nbsp;за&nbsp;две обычные недели. Посчитайте средние продажи за&nbsp;день без&nbsp;скидки и&nbsp;проверьте, на&nbsp;сколько дней хватит остатка.</p>
 </div></details>
 <div class="story-bottom"><span>Обзор регионов</span><a class="source" href="https://www.cbr.ru/press/event/?id=33064">Банк России →</a></div>
-</article><article class="story" id="grafik-bankov" data-topic="Платежи" data-roles="ip accountant" tabindex="-1" aria-labelledby="grafik-bankov-title">
+</article><article class="story" id="grafik-bankov" data-topic="Платежи" data-roles="ip accountant" data-activities="procurement" tabindex="-1" aria-labelledby="grafik-bankov-title">
 <div class="story-meta"><strong>Платежи</strong><time datetime="2026-12-07">7 декабря 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Как запланировать оплату поставщику на новогодние праздники»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="grafik-bankov-title"><a href="#grafik-bankov">Как запланировать оплату поставщику на&nbsp;новогодние праздники</a></h3>
@@ -361,7 +365,7 @@
 <p><b>Что делать</b> Уточните у&nbsp;банка крайнее время отправки платежа. Проверьте в&nbsp;договоре, когда поставщик отгрузит товар — после списания денег с&nbsp;вашего счёта или после зачисления на&nbsp;его счёт.</p><a class="tool" href="/proverit-schet/">Проверить счёт перед оплатой →</a>
 </div></details>
 <div class="story-bottom"><span>Календарь</span><a class="source" href="https://www.cbr.ru/press/PR/?file=639322500141139759NPS.htm">Банк России →</a></div>
-</article><article class="story" id="bez-karty" data-topic="Платежи" data-roles="ip director" tabindex="-1" aria-labelledby="bez-karty-title">
+</article><article class="story" id="bez-karty" data-topic="Платежи" data-roles="ip director" data-activities="retail services" tabindex="-1" aria-labelledby="bez-karty-title">
 <div class="story-meta"><strong>Платежи</strong><time datetime="2026-12-03">3 декабря 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Как понять, выгодно ли принимать оплату по QR-коду»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="bez-karty-title"><a href="#bez-karty">Как понять, выгодно ли&nbsp;принимать оплату по&nbsp;QR-коду</a></h3>
@@ -392,7 +396,7 @@
 <p><b>Что делать</b> Возьмите выручку своей точки за&nbsp;месяц. Для&nbsp;одной и&nbsp;той же&nbsp;суммы сравните комиссии банка при&nbsp;оплате картой и&nbsp;через СБП. Учтите плату за&nbsp;оборудование и&nbsp;обслуживание.</p>
 </div></details>
 <div class="story-bottom"><span>Статистика</span><a class="source" href="https://www.cbr.ru/press/event/?id=33047">Банк России →</a></div>
-</article><article class="story" id="obespechenie-ens" data-topic="Налоги" data-roles="accountant lawyer" tabindex="-1" aria-labelledby="obespechenie-ens-title">
+</article><article class="story" id="obespechenie-ens" data-topic="Налоги" data-roles="accountant lawyer" data-activities="" tabindex="-1" aria-labelledby="obespechenie-ens-title">
 <div class="story-meta"><strong>Налоги</strong><time datetime="2026-11-13">13 ноября 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Долг на едином налоговом счёте вырос. Ждать ли нового требования?»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="obespechenie-ens-title"><a href="#obespechenie-ens">Долг на&nbsp;едином налоговом счёте вырос. Ждать ли&nbsp;нового требования?</a></h3>
@@ -406,7 +410,7 @@
 <p><b>Что делать</b> Найдите первое требование и&nbsp;указанную в&nbsp;нём дату оплаты. По&nbsp;выписке ЕНС проверьте, был ли&nbsp;с&nbsp;тех пор хотя бы один день с&nbsp;нулевым или положительным остатком.</p>
 </div></details>
 <div class="story-bottom"><span>Разбор дела</span><a class="source" href="/praktika/nalogi/trebovanie-ens-odin-raz-vs-2026/">Дело в&nbsp;Делоскопе →</a></div>
-</article><article class="story" id="cena-nds" data-topic="Контрагенты" data-roles="ip lawyer" tabindex="-1" aria-labelledby="cena-nds-title">
+</article><article class="story" id="cena-nds" data-topic="Контрагенты" data-roles="ip lawyer" data-activities="supply procurement" tabindex="-1" aria-labelledby="cena-nds-title">
 <div class="story-meta"><strong>Контрагенты</strong><time datetime="2026-11-11">11 ноября 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Как вычет НДС меняет результат закупки»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="cena-nds-title"><a href="#cena-nds">Как вычет НДС меняет результат закупки</a></h3>
@@ -420,7 +424,7 @@
 <p><b>Что делать</b> Найдите формулу оценки в&nbsp;документации. Сравните две заявки, одну с&nbsp;НДС и&nbsp;одну без&nbsp;него, сначала по&nbsp;полной цене, затем по&nbsp;формуле заказчика. Если победитель меняется, запросите разъяснение.</p>
 </div></details>
 <div class="story-bottom"><span>Разбор дела</span><a class="source" href="/praktika/nalogi/sravnenie-cen-bez-nds-usn-zakupka/">Дело в&nbsp;Делоскопе →</a></div>
-</article><article class="story" id="otvet-banku" data-topic="Банки и 115-ФЗ" data-roles="ip lawyer" tabindex="-1" aria-labelledby="otvet-banku-title">
+</article><article class="story" id="otvet-banku" data-topic="Банки и 115-ФЗ" data-roles="ip lawyer" data-activities="" tabindex="-1" aria-labelledby="otvet-banku-title">
 <div class="story-meta"><strong>Банки и&nbsp;115&#8209;ФЗ</strong><time datetime="2026-10-04">4 октября 2026</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «Банк списал штраф за непредставленные документы. Что решил суд»" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg><span>Сохранить</span></button></div>
 <h3 id="otvet-banku-title"><a href="#otvet-banku">Банк списал штраф за&nbsp;непредставленные документы. Что решил суд</a></h3>

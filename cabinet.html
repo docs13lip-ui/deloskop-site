@@ -77,6 +77,40 @@ ul.list .nm span{color:var(--muted);font-size:13px}
 .note.warn{color:var(--warn,#9a6700)}
 .cherez__pro{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--muted)}
 .retry{margin-left:8px}
+#login{max-width:680px;margin-inline:auto}
+#login .field input{width:100%}
+#login .btn{min-height:48px}
+#login .btn:focus-visible,#login a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#login .cherez__btn{font-size:17px;gap:10px;padding-inline:12px}
+#login [data-cherez]::before{display:inline-grid;place-items:center;width:26px;height:26px;font-size:15px;line-height:1;font-weight:600;color:white;border-radius:8px}
+#login [data-cherez=yandex]::before{content:'Я';background:#e32413;border-radius:50%}
+#login [data-cherez=vk]::before{content:'VK';font-size:12px;background:#0669df}
+#login [data-cherez=sber]::before{content:'С';background:#087e4d;border-radius:50%}
+#login .cherez__ili{margin:18px 0}
+#login .cherez__pro{margin:12px 0 0}
+#quickChoice{margin-bottom:18px}
+#quickChoice p{margin:0 0 16px;color:var(--ink2)}
+#quickChoice .btn{width:100%;margin-bottom:10px}
+#quickChoice h2{margin-bottom:8px}
+#lnote{overflow-wrap:anywhere}
+#lnote:empty{margin:0;min-height:0;padding:0}
+#useOther{display:block;margin:auto;background:none;border:0;color:var(--ink2);text-decoration:underline;text-underline-offset:4px;cursor:pointer;font:inherit;min-height:44px}
+#useOther:focus-visible{outline:3px solid var(--accent)}
+#resumeLogin{width:100%;margin-bottom:14px}
+#lnote.err{padding:10px 12px;border-left:3px solid currentColor}
+#emailLabel{display:block;font-weight:600;margin-bottom:8px}
+#login .sogl{align-items:flex-start}
+#mailOptions summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:15px;color:var(--ink2)}
+#mailOptions summary:focus-visible{outline:3px solid var(--accent)}
+#mailOptions[open]{margin-bottom:12px}
+#mailOptions:has(input:checked) summary::after{content:' ✓'}
+#login .sogl input{width:20px;height:20px;flex-basis:20px}
+#login .sogl:has(#providerLink){font-size:15px;color:var(--ink)}
+#login #code{letter-spacing:.18em;font-variant-numeric:tabular-nums}
+#login #code::placeholder{letter-spacing:normal}
+#login #fEmail button:disabled{opacity:.82}
+@media(max-width:640px){#login .field button{width:100%}#login .field input{flex-basis:100%}}
+
 #nedWrap .ned{margin-top:8px;max-width:none}
 /* kabinet-papki-v1: шаг 3 решения 15.11 «кожа, красное дерево, латунь» — «Слежение» и «Папка проверок» как папки с латунными уголками (линия 1 px, 18 px; на телефоне 12 px — не задевают заголовок); пустые состояния — со знаком, тиснённым латунью. Цвета — только var(--mat-*,#…): правило тёмной темы их не перекрашивает. */
 .papka-k{position:relative;--ugol:18px}
@@ -102,6 +136,7 @@ ul.list .nm span{color:var(--muted);font-size:13px}
 <link rel="stylesheet" href="/css/tema.css">
 <link rel="stylesheet" href="/css/detali.css">
 <script>!function(d,t){try{t=localStorage.tema}catch(e){}t=t=="auto"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):t=="light"?t:"dark";d.dataset.theme=t;if(t=="dark"&&(t=document.querySelector("meta[name=theme-color]")))t.content="#0A1733"}(document.documentElement)</script>
+<style>/* Не переносим снимок формы и личных данных на следующую страницу. */@view-transition{navigation:none}</style>
 <meta name="deloskop-rezhim" content="beta">
 <style data-tema>[data-theme=dark] .btn{border:1px solid #223A6B}[data-theme=dark] .btn.primary{color:#081229}[data-theme=dark] .field input{border:1px solid #223A6B;background:#102248}[data-theme=dark] .plan{background:#16357A}</style>
 <link rel="preload" href="/fonts/onest-cyrillic-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -236,21 +271,37 @@ ul.list .nm span{color:var(--muted);font-size:13px}
   <!-- вход -->
   <section class="card" id="login" hidden>
     <h1>Вход в кабинет</h1>
-    <p class="sub">Без пароля: пришлём на почту код из 6 цифр. История проверок и слежение за контрагентами сохранятся в кабинете.</p>
+    <p class="sub" id="loginIntro">Сохраняйте историю проверок и следите за компаниями.</p>
+    <button class="btn primary" type="button" id="resumeLogin" hidden>Продолжить в текущем кабинете</button>
+    <div id="quickChoice" hidden>
+      <h2 id="quickName"></h2>
+      <p id="quickHelp">Новый кабинет будет пустым. История и подписка останутся в прежнем кабинете. Чтобы открыть его, войдите по почте.</p>
+      <button class="btn primary" type="button" id="quickStart" aria-describedby="quickHelp">Создать кабинет без кода</button>
+      <button class="btn" type="button" id="useEmail" aria-expanded="false" aria-controls="emailLogin">Войти в прежний кабинет по почте</button>
+      <button type="button" id="useOther">Другой способ входа</button>
+    </div>
+    <div id="otherWays">
+      <div id="cherez" hidden></div>
+    </div>
+    <div id="emailLogin">
+    <label for="email" id="emailLabel">Для входа пришлём на почту код из 6 цифр</label>
     <form id="fEmail" class="field" novalidate>
       <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="Ваша почта" required maxlength="254">
       <button class="btn primary" type="submit">Получить код</button>
     </form>
-    <label class="sogl" id="soglVhod" hidden><input type="checkbox" id="rassylki"><span>Хочу получать письма Делоскопа о&nbsp;новых функциях, статьях и&nbsp;специальных предложениях. Согласие можно отозвать в&nbsp;любой момент ссылкой «Отписаться» в&nbsp;каждом письме. <a href="/rassylki/">Подробнее</a></span></label>
     <label class="sogl" id="providerLinkWrap" hidden><input type="checkbox" id="providerLink"><span id="providerLinkText"></span></label>
-    <p class="note" id="providerLinkHelp" hidden>Можно указать другую почту, например рабочую. Код подтвердит доступ к&nbsp;ней. Без выбранного согласия вы&nbsp;войдёте в&nbsp;кабинет, а&nbsp;профиль сервиса останется неподключённым.</p>
+    <p class="note" id="providerLinkHelp" hidden>Чтобы в следующий раз войти без письма, отметьте подключение профиля. Без галочки вы просто войдёте по почте.</p>
+    <details id="mailOptions" hidden>
+      <summary>Новости Делоскопа (по желанию)</summary>
+      <label class="sogl" id="soglVhod" hidden><input type="checkbox" id="rassylki"><span>Хочу получать письма Делоскопа о&nbsp;новых функциях, статьях и&nbsp;специальных предложениях. Согласие можно отозвать в&nbsp;любой момент ссылкой «Отписаться» в&nbsp;каждом письме. <a href="/rassylki/">Подробнее</a></span></label>
+    </details>
     <form id="fCode" class="field" novalidate hidden style="margin-top:10px">
-      <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" placeholder="Код из письма">
+      <input id="code" aria-label="Шесть цифр из письма" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" placeholder="Код из письма">
       <button class="btn primary" type="submit">Войти</button>
     </form>
-    <div id="cherez" hidden></div>
+    </div>
     <p class="oferta-vhod">Входя, вы принимаете <a href="/oferta/">оферту</a>. Как мы обрабатываем данные&nbsp;— в&nbsp;<a href="/politika/">Политике</a>.</p>
-    <p class="note" id="lnote" role="status" aria-live="polite"></p>
+    <p class="note" id="lnote" role="status" aria-live="polite" tabindex="-1"></p>
     <p class="free">Без входа работают 10 проверок в день, <a href="/skoraya-115-fz/">Скорая 115-ФЗ</a>, <a href="/#shield">Щит</a>, <a href="/nalichnye/">Наличные глазами банка</a> и <a href="/proverit-schet/">Проверь счёт</a>. Вход нужен, чтобы сохранить историю и следить за компаниями.</p>
   </section>
   <section class="card" id="nedWrap" hidden><div class="ned" id="ned"></div></section>
@@ -336,7 +387,7 @@ ul.list .nm span{color:var(--muted);font-size:13px}
         :'Нет связи с сервером Делоскопа: запрос не дошёл или ответ оборвался. Обычно это на минуту — повторите чуть позже.')
     }).then(function(r){return r.json().catch(function(){return {}}).then(function(j){
       if(!r.ok){
-        if(j&&typeof j.detail==='string')throw new Error(j.detail);
+        if(j&&typeof j.detail==='string'){var failure=new Error(j.detail);failure.status=r.status;throw failure;}
         if(r.status===429)throw new Error('Слишком много попыток подряд. Подождите минуту и повторите.');
         if(r.status>=500)throw new Error('Сервер Делоскопа не справился с запросом (ошибка '+r.status+'). Мы видим такие сбои в журнале; повторите через минуту.');
         throw new Error('Проверьте введённые данные (ошибка '+r.status+').');}
@@ -352,12 +403,14 @@ ul.list .nm span{color:var(--muted);font-size:13px}
   function galochka(){var g=$('rassylki');return !!(g&&!$('soglVhod').hidden&&g.checked)}
   function sGalochkoj(b){if(galochka())b.rassylki=true;return b}
   function proverSoglasie(){
-    call('/api/rassylki').then(function(j){if(j&&j.versiya===SOGL_VERSIYA)$('soglVhod').hidden=false}).catch(function(){});
+    call('/api/rassylki').then(function(j){if(j&&j.versiya===SOGL_VERSIYA)$('soglVhod').hidden=false}).catch(function(){}).then(function(){$('mailOptions').hidden=$('soglVhod').hidden});
   }
   var SOGL_ITOG={ok:['Подписка подтверждена.','ok'],otpiska:['Вы отписались от писем Делоскопа.','ok'],
     staraya:['Ссылка устарела или уже не действует. Включите подписку заново — пришлём новое письмо.','err']};
   var soglItog=(function(){var m=/[?&]rassylki=(ok|otpiska|staraya)\b/.exec(location.search);
-    if(m){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}return m?SOGL_ITOG[m[1]]:null})();
+    if(m){try{var q=new URLSearchParams(location.search);q.delete('rassylki');
+      if(q.toString())history.replaceState(null,'',location.pathname+'?'+q.toString()+location.hash);
+      else history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}return m?SOGL_ITOG[m[1]]:null})();
   function renderPisma(u){
     var st=u.rassylki;
     if(st!=='net'&&st!=='zhdet'&&st!=='da'){$('pisma').hidden=true;return}
@@ -386,10 +439,72 @@ ul.list .nm span{color:var(--muted);font-size:13px}
   // ---- вход по коду ----
   var email='',verifying=false,pendingProfile=null,pendingRequest=null,linkOutcome=null,linkFlowFinished=false;
   var V=window.DlkVhodCherez,A=window.DlkAuthLinks;
+  var quickAllowed=false,creating=false,sending=false;
+  function chooseLogin(){
+    var ok=quickAllowed&&pendingProfile&&pendingProfile.consent_revision&&!linkFlowFinished;
+    $('quickChoice').hidden=!ok;
+    $('otherWays').hidden=!!ok;
+    $('emailLogin').hidden=!!ok;
+    $('loginIntro').hidden=!!ok;
+    if(ok){
+      var provider=V.PROVAJDERY.find(function(x){return x.id===pendingProfile.provider});
+      $('quickName').textContent=provider.imya+' подтвердил вход';
+      $('useEmail').setAttribute('aria-expanded','false');
+      $('useEmail').hidden=false;
+    }
+  }
+  $('useEmail').onclick=function(){
+    $('emailLogin').hidden=false;
+    this.setAttribute('aria-expanded','true');
+    this.hidden=true;
+    $('email').focus();
+  };
+  function forgetChoice(){
+    quickAllowed=false;pendingProfile=null;pendingRequest=null;wantsLink=false;vhodItog=null;
+    $('providerLinkWrap').hidden=$('providerLinkHelp').hidden=true;
+    $('providerLink').checked=false;chooseLogin();
+  }
+  $('useOther').onclick=function(){
+    if(creating||sending||verifying)return;
+    forgetChoice();
+    email='';$('email').value='';$('code').value='';$('fCode').hidden=true;
+    $('rassylki').checked=false;$('fEmail').querySelector('button').textContent='Получить код';
+    note($('lnote'),'');
+    ($('cherez').querySelector('[data-cherez]')||$('email')).focus();
+  };
+  $('resumeLogin').onclick=function(){
+    if(creating||sending||verifying)return;
+    linkFlowFinished=true;forgetChoice();this.hidden=true;load();
+  };
+  $('quickStart').onclick=function(){
+    if(!quickAllowed||!pendingProfile||!pendingProfile.consent_revision||creating||verifying||sending||linkFlowFinished)return;
+    creating=true;this.disabled=true;
+    var profile=pendingProfile;
+    note($('lnote'),'Открываем кабинет…');
+    call('/api/auth/pending-link/new',{method:'POST',body:{provider:profile.provider,consent_revision:profile.consent_revision}})
+      .then(function(j){
+        if(!j||j.ok!==true||j.created!==true)throw new Error('Вход не подтверждён. Обновите страницу.');
+        linkFlowFinished=true;quickAllowed=false;pendingProfile=null;pendingRequest=null;wantsLink=false;
+        vhodItog={ok:true,novyj:true,cherez:profile.provider};
+        $('login').hidden=true;
+        return load();
+      }).catch(function(err){
+        if(err.status===409||err.status===400||err.status===403||err.status===404){
+          forgetChoice();
+          $('email').value='';email='';$('fCode').hidden=true;$('code').value='';
+        }
+        note($('lnote'),err.message,'err');
+        $('lnote').focus();
+      }).finally(function(){creating=false;$('quickStart').disabled=false});
+  };
   function loadPending(){
+    if(linkFlowFinished)return Promise.resolve();
     if(pendingRequest)return pendingRequest;
     pendingRequest=call('/api/auth/pending-link').then(function(j){
       pendingProfile=V?V.pending(j):null;
+      if(callbackProvider&&(!wantsLink||!pendingProfile||pendingProfile.provider!==callbackProvider))pendingProfile=null;
+      quickAllowed=!!(pendingProfile&&j.can_create===true&&pendingProfile.consent_revision&&
+        (pendingProfile.provider==='yandex'||pendingProfile.provider==='vk')&&(!callbackProvider||callbackProvider===pendingProfile.provider));
       $('providerLinkWrap').hidden=$('providerLinkHelp').hidden=!(pendingProfile&&pendingProfile.consent_revision);
       $('providerLink').checked=false;
       if(pendingProfile){
@@ -401,17 +516,33 @@ ul.list .nm span{color:var(--muted);font-size:13px}
     return pendingRequest;
   }
   $('fEmail').onsubmit=function(e){e.preventDefault();
+    if(creating||sending||verifying)return;
     email=$('email').value.trim().toLowerCase();
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){note($('lnote'),'Проверьте адрес почты','err');return}
-    var b=this.querySelector('button');b.disabled=true;note($('lnote'),'Отправляем код…');
+    var b=this.querySelector('button');b.disabled=true;sending=true;
+    $('email').readOnly=true;$('quickStart').disabled=true;
+    $('code').readOnly=true;
+    note($('lnote'),'Отправляем код…');
     call('/api/auth/email/start',{method:'POST',body:sGalochkoj({email:email})}).then(function(){
-      $('fCode').hidden=false;$('code').focus();note($('lnote'),'Код отправлен на '+email+'. Письмо может идти до минуты — проверьте и «Спам».','ok');
-    }).catch(function(err){note($('lnote'),err.message,'err')}).then(function(){b.disabled=false})};
+      $('code').value='';$('code').readOnly=false;$('fCode').hidden=false;$('code').focus();note($('lnote'),'Код отправлен на '+email+'. Письмо может идти до минуты — проверьте и «Спам».','ok');
+      b.textContent='Отправить ещё раз';
+    }).catch(function(err){
+      var msg=err.message;
+      if(err.status===503){$('fCode').hidden=true;$('code').value='';b.textContent='Получить код'}
+      if(err.status===429&&!$('fCode').hidden){$('code').readOnly=false;$('code').focus()}
+      if(err.status===503&&quickAllowed)msg='Письмо не отправлено. Для прежнего кабинета повторите через минуту. Новый кабинет без истории можно создать без кода.';
+      note($('lnote'),msg,'err');
+    }).finally(function(){b.disabled=false;sending=false;$('code').readOnly=false;$('email').readOnly=false;$('quickStart').disabled=false})};
+  $('email').addEventListener('input',function(){
+    if(this.value.trim().toLowerCase()!==email){
+      $('fCode').hidden=true;$('code').value='';$('fEmail').querySelector('button').textContent='Получить код';note($('lnote'),'');
+    }
+  });
   $('fCode').onsubmit=function(e){e.preventDefault();
-    if(verifying)return;
+    if(verifying||creating||sending||$('fCode').hidden||email!==$('email').value.trim().toLowerCase())return;
     var code=$('code').value.replace(/\D/g,'');
     if(code.length!==6){note($('lnote'),'Код — 6 цифр из письма','err');return}
-    var b=this.querySelector('button');b.disabled=true;verifying=true;
+    var b=this.querySelector('button');b.disabled=true;verifying=true;$('quickStart').disabled=true;$('email').readOnly=true;
     var sogl=galochka();
     var profile=pendingProfile,requested=!!(profile&&profile.consent_revision)&&!$('providerLinkWrap').hidden&&$('providerLink').checked;
     var body=sGalochkoj({email:email,code:code});if(requested){body.provider_link=true;body.provider_link_revision=profile.consent_revision;}
@@ -421,7 +552,7 @@ ul.list .nm span{color:var(--muted);font-size:13px}
       if(profile&&!profile.consent_revision&&V)linkOutcome=V.linkResult({status:'unavailable',provider:profile.provider},null,false);
       if(!linkOutcome&&wantsLink&&V)linkOutcome=V.linkResult({status:'unknown',provider:callbackProvider},null,false);
       if(window.dlkGoal){dlkGoal('registration');if(sogl)dlkGoal('rassylki_soglasie')}return load();})
-      .catch(function(err){note($('lnote'),err.message,'err')}).then(function(){b.disabled=false;verifying=false})};
+      .catch(function(err){note($('lnote'),err.message,'err')}).then(function(){b.disabled=false;verifying=false;$('quickStart').disabled=false;$('email').readOnly=false})};
   $('code').addEventListener('input',function(){if(this.value.replace(/\D/g,'').length===6)$('fCode').requestSubmit()});
 
   $('logout').onclick=function(){call('/api/auth/logout',{method:'POST'}).catch(function(){}).then(function(){location.reload()})};
@@ -469,27 +600,30 @@ ul.list .nm span{color:var(--muted);font-size:13px}
   // ---- вход через Яндекс ID / VK ID (vhody-v2-sait): итог возврата с сервера и кнопки ----
   var vhodItog=window.DlkVhodCherez?DlkVhodCherez.itog():null;
   var callbackProvider=vhodItog&&vhodItog.cherez;
-  var wantsLink=!!(vhodItog&&vhodItog.prichina==='link_required');
+  var wantsLink=!!(vhodItog&&!vhodItog.ok&&vhodItog.prichina==='link_required');
   // zapusk-blokov-v1 (17.11): этот сценарий исполняется до пакета «yadro» (defer), где живёт dlkGoal, — цель регистрации
   // через Яндекс ID / VK ID терялась всегда. Отправляем её после DOMContentLoaded (к нему defer-пакеты уже исполнены).
   function celVhoda(){if(vhodItog&&vhodItog.novyj){var vid=vhodItog.cherez;vhodItog.novyj=false;
     var send=function(){if(window.dlkGoal)dlkGoal('registration',{vid:vid})};
     if(window.dlkGoal)send();else document.addEventListener('DOMContentLoaded',send,{once:true})}}
   function showLogin(){
-    if(A)A.rememberCabinet(location,history,document.referrer);
+    if(A&&location.hash!=='#watch')A.rememberCabinet(location,history,document.referrer);
     try{localStorage.removeItem('dlk_voshel')}catch(e){}$('login').hidden=false;$('cab').hidden=true;$('logout').hidden=true;
     $('goCheck').className='btn';
     $('nedWrap').hidden=!(window.Nedavnie&&Nedavnie.render($('ned')));
     proverSoglasie();
     if(window.DlkVhodCherez&&API)DlkVhodCherez.mount($('cherez'),{api:API,next:A?A.providerNext(location):'/cabinet.html'});
     if(API)loadPending();
-    if(vhodItog&&vhodItog.tekst){note($('lnote'),vhodItog.tekst,vhodItog.prichina==='link_required'?'':'err');vhodItog=null}
+    chooseLogin();
+    if(vhodItog&&vhodItog.tekst&&!quickAllowed){note($('lnote'),vhodItog.tekst,vhodItog.prichina==='link_required'?'':'err');vhodItog=null}
   }
   function load(){
     $('loading').hidden=false;$('loading').textContent='Загружаем кабинет…';
     return Promise.all([call('/api/me'),loadPending()]).then(function(values){var j=values[0];
       $('loading').hidden=true;
-      if(!j.user||((wantsLink||pendingProfile)&&!linkFlowFinished)){showLogin();if(soglItog){note($('lnote'),soglItog[1]==='ok'?soglItog[0]:'Ссылка устарела или уже не действует. Войдите и включите подписку в кабинете — пришлём новое письмо.',soglItog[1]);soglItog=null}return}
+      if(j.user)quickAllowed=false;
+      $('resumeLogin').hidden=!j.user||linkFlowFinished;
+      if(!j.user||(wantsLink&&!linkFlowFinished)){showLogin();if(soglItog){note($('lnote'),soglItog[1]==='ok'?soglItog[0]:'Ссылка устарела или уже не действует. Войдите и включите подписку в кабинете — пришлём новое письмо.',soglItog[1]);soglItog=null}return}
       var u=j.user;try{localStorage.setItem('dlk_voshel','1')}catch(e){}$('login').hidden=true;$('nedWrap').hidden=true;$('cab').hidden=false;$('logout').hidden=false;
       celVhoda();
       var back=A&&A.returnTarget(location);
@@ -502,11 +636,12 @@ ul.list .nm span{color:var(--muted);font-size:13px}
       if(back&&(!linkOutcome||linkOutcome.ok)){location.replace(back);return;}
       $('goCheck').className='btn primary';
       $('uname').textContent=u.name||'Личный кабинет';
-      $('uemail').textContent=u.email||'';
+      var bound=V&&V.PROVAJDERY.find(function(x){return (u.login_methods||[]).indexOf(x.id)>=0});
+      $('uemail').textContent=u.email||(bound?'Способ входа — '+bound.imya:'');
       $('adminLink').hidden=!(u.role==='admin'||u.role==='tester');
       $('uplan').textContent='Тариф: '+(PLANS[u.plan]||u.plan)+(u.plan_until?' · до '+fmtDate(u.plan_until):'');
       $('sLeft').textContent=u.plan==='free'?'—':(u.plan==='team'?'∞':u.full_reports_left);
-      renderPisma(u);
+      if(u.email)renderPisma(u);else $('pisma').hidden=true;
       if(window.DlkGolos){try{DlkGolos.kabinet($('golos'),{api:API})}catch(e){}}
       return Promise.all([call('/api/me/checks').then(function(c){renderChecks(c.checks||[])}),loadWatch()]);
     }).catch(function(err){

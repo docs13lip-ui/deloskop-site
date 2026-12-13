@@ -17,7 +17,7 @@ async function fixture(browser, options = {}) {
   }, { theme: options.theme || 'light' });
   const page = await context.newPage();
   const requests = [], errors = [], external = [];
-  let loggedIn = options.existingSession || false;
+  let loggedIn = options.existingSession || false, account = USER, sent = false;
   page.on('pageerror', e => errors.push(e.message));
   await context.route('**/*', async route => {
     const request = route.request(), url = new URL(request.url());
@@ -27,7 +27,7 @@ async function fixture(browser, options = {}) {
     if (url.hostname === 'api.deloskop.ru') {
       requests.push({ method: request.method(), path: url.pathname, body: request.postDataJSON() });
       let data = {}, status = 200;
-      if (url.pathname === '/api/me') data = { user: loggedIn ? USER : null };
+      if (url.pathname === '/api/me') data = { user: loggedIn ? account : null };
       else if (url.pathname === '/api/auth/vhody') {
         if (options.availabilityFailure) return route.abort();
         data = options.available || { yandex: true, sber: true, vk: true };
@@ -35,8 +35,16 @@ async function fixture(browser, options = {}) {
         data = options.pending === undefined ? { provider: 'sber', email: 'hint@example.test', consent_revision: 'revision-A',
           expires_at: new Date(Date.now() + 600000).toISOString() } : options.pending;
         if (options.pendingFailure) { status = 503; data = { detail: 'unavailable' }; }
+      } else if (url.pathname === '/api/auth/pending-link/new') {
+        account = { ...USER, email: null, login_methods: [options.pending.provider] };
+        loggedIn = true;
+        data = { ok: true, created: true };
       } else if (url.pathname === '/api/rassylki') data = { versiya: '2026-09-26' };
-      else if (url.pathname === '/api/auth/email/start') data = { ok: true };
+      else if (url.pathname === '/api/auth/email/start') {
+        if (options.mailOffline) { status = 503; data = { detail: 'Письмо не отправлено' }; }
+        else if (sent) { status = 429; data = { detail: 'Подождите минуту' }; }
+        else { sent = true; data = { ok: true }; }
+      }
       else if (url.pathname === '/api/auth/email/verify') {
         loggedIn = true;
         data = { ok: true };
@@ -218,8 +226,66 @@ async function otp(f, checked = false, returnTo = null) {
         results.push({ case: 'company-or-unsaved-return', referrer, pass: true });
       } finally { await f.context.close(); }
     }
+    const pending = { provider: 'yandex', email: 'hint@example.test', consent_revision: 'c'.repeat(64), can_create: true };
+    for (const provider of ['vk', 'yandex']) {
+      const mailOffline = provider === 'yandex';
+      const f = await fixture(browser, { width: 320, mailOffline, pending: { ...pending, provider },
+        query: '?vhod=oshibka&cherez=' + provider + '&prichina=link_required' });
+      try {
+        assert.ok(await f.page.locator('#quickStart').isVisible());
+        assert.ok(await f.page.locator('#email').isHidden());
+        assert.ok(!f.requests.some(r => r.method === 'POST'));
+        if (mailOffline) {
+          await f.page.locator('#useEmail').click();
+          assert.equal(await f.page.locator('#providerLink').isChecked(), false);
+          await f.page.locator('#fEmail button').click();
+          await f.page.locator('#lnote.err').waitFor();
+          assert.ok(await f.page.locator('#fCode').isHidden());
+        }
+        await f.page.locator('#quickStart').click();
+        await f.page.locator('#cab').waitFor({ state: 'visible' });
+        const posts = f.requests.filter(r => r.method === 'POST');
+        assert.deepEqual(posts.map(r => r.path), [...(mailOffline ? ['/api/auth/email/start'] : []), '/api/auth/pending-link/new']);
+        assert.deepEqual(posts.at(-1).body, { provider, consent_revision: pending.consent_revision });
+        assert.ok(await f.page.locator('#pisma').isHidden());
+        assert.ok(!(await f.page.locator('#cab').innerText()).includes(pending.email));
+        assert.deepEqual(f.errors, []);
+        results.push({ case: 'explicit-separate-cabinet', provider, pass: true });
+      } finally { await f.context.close(); }
+    }
+    for (const cancel of [true, false]) {
+      const f = await fixture(browser, { pending, query: cancel ? '?vhod=oshibka&cherez=vk&prichina=otmena' : '' });
+      try {
+        if (!cancel) await f.page.locator('#useOther').click();
+        assert.ok(await f.page.locator('#quickChoice').isHidden());
+        assert.equal(await f.page.locator('#email').inputValue(), '');
+        assert.ok(await f.page.locator('#providerLinkWrap').isHidden());
+        assert.ok(await f.page.locator('[data-cherez=vk]').isVisible());
+        assert.ok(!f.requests.some(r => r.method === 'POST'));
+        results.push({ case: 'different-profile', cancel, pass: true });
+      } finally { await f.context.close(); }
+    }
+    const again = await fixture(browser, { pending: null });
+    try {
+      await again.page.locator('#email').fill('work@example.test');
+      await again.page.locator('#fEmail button').click();
+      await again.page.locator('#code').fill('123');
+      await again.page.locator('#fEmail button').click();
+      await again.page.locator('#lnote.err').waitFor();
+      assert.equal(await again.page.locator('#code').inputValue(), '123');
+      await again.page.locator('#code').fill('123456');
+      await again.page.locator('#cab').waitFor({ state: 'visible' });
+      assert.equal(again.requests.filter(r => r.path === '/api/auth/email/verify').length, 1);
+      results.push({ case: 'resend-cooldown-keeps-otp', pass: true });
+    } finally { await again.context.close(); }
     const old = await fixture(browser, { existingSession: true, query: '?vhod=oshibka&cherez=sber&prichina=link_required' });
-    try { assert.ok(await old.page.locator('#providerLinkWrap').isVisible()); results.push({ case: 'pending-with-existing-session', pass: true }); }
+    try {
+      assert.ok(await old.page.locator('#providerLinkWrap').isVisible());
+      await old.page.locator('#resumeLogin').click();
+      await old.page.locator('#cab').waitFor({ state: 'visible' });
+      assert.ok(!old.requests.some(r => r.method === 'POST'));
+      results.push({ case: 'pending-with-existing-session', pass: true });
+    }
     finally { await old.context.close(); }
     const cabinet = await fixture(browser, { existingSession: true, pending: null, expectCabinet: true,
       referrer: 'https://deloskop.ru/report.html?id=abcdefgh' });

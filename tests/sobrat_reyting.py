@@ -273,11 +273,45 @@ def data_reg(iso):
     return "%d %s %s" % (int(d), MES_R[int(m) - 1], g)
 
 
+def vybor_po_otrasli(D):
+    """Тот же срез выручки, что у основной таблицы. В разрезе только один отчётный год."""
+    year = D["god"]
+    rows = []
+    for k in D["vyruchka"]:
+        v = k["vyruchka"]
+        pr = k.get("pribyl") or {}
+        # Не приписываем показателю дату или источник соседней колонки.
+        same = (pr.get("god") == year and pr.get("data") == v["data"]
+                and pr.get("istochnik") == v["istochnik"])
+        rows.append({
+            "path": k["url"], "name": k["imya"], "place": k["gorod"] or k["region"],
+            "sector": k["otrasl"] or "Другое", "source": v["istochnik"], "date": v["data"],
+            "revenue": int(v["v"]), "amount": v["tekst"], "change": v["izm"],
+            "profit": int(pr["v"]) if same else None,
+            "result": (("−" if pr["v"] < 0 else "") + pr["tekst"]) if same else None,
+        })
+    return json.dumps({"year": year, "rows": rows}, ensure_ascii=False, separators=(",", ":")) + "\n"
+
+
+def vybor_html(year):
+    return f"""<section class="co-sec ry-filter" id="otrasli" aria-labelledby="ry-choice" hidden>
+<div class="ry-heading"><h2 id="ry-choice">Сравнение по отраслям</h2><span>{year} год</span></div>
+<p class="ry-intro">Выберите две компании. Сразу покажем их выручку, прибыль и изменение выручки за год.</p>
+<div class="ry-fields"><label>Отрасль<select id="ry-sector"><option value="">Все отрасли</option></select></label>
+<label>Сортировка<select id="ry-sort"><option value="revenue">По выручке</option><option value="profit">По чистой прибыли</option><option value="change">По росту выручки</option></select></label>
+<label>Найти компанию<input type="search" id="ry-query" placeholder="Название или ИНН" autocomplete="off" maxlength="100"></label></div>
+<div id="ry-pair" tabindex="-1" hidden></div>
+<p id="ry-count" role="status"></p><ol id="ry-list"></ol>
+<button type="button" class="btn btn--secondary" id="ry-more" hidden>Показать ещё</button>
+<p id="ry-note" class="co-src"></p>
+<p class="co-src">В выборке только карточки с положительной выручкой за {year} год. Суммы округлены. Прочерк означает, что сопоставимых данных нет. <a href="#ry-kak">Методика</a></p>
+</section>"""
+
+
 def stranica(D):
     g, gp = D["god"], D["god_pribyli"]
     title = "Рейтинг компаний по отчётности: выручка, прибыль, рост | Делоскоп"  # ≤ 70 знаков (v1.1: страница идёт в индекс)
-    desc = ("Выручка за %s год и прибыль, рост к прошлому году, дата регистрации — компании из карточек Делоскопа. "
-            "У каждой цифры — источник и дата сведений." % g)  # ≤ 160 знаков
+    desc = ("Сравните две компании по выручке, прибыли и росту за %s год. Выберите отрасль или найдите компанию по ИНН. Данные из открытой отчётности." % g)  # ≤ 160 знаков
     ld = [kroshki_ld([("Делоскоп", "/"), ("Компании", "/company/"), ("Рейтинг по отчётности", URL)])]
     if D["vyruchka"]:
         ld.append({"@context": "https://schema.org", "@type": "ItemList",
@@ -313,6 +347,7 @@ def stranica(D):
 <script src="/js/metrika.js" defer></script>
 <script src="/obnovleniya.js" defer></script>
 <script src="/js/kopiya.js" defer></script>
+<script src="/js/reyting-otrasli.js" defer></script>
 </head>
 <body>
 <!--shapka--><!--/shapka-->
@@ -321,10 +356,13 @@ def stranica(D):
     ch.append('<nav class="co-krosh caption" aria-label="Навигация"><a href="/">Делоскоп</a> › <a href="/company/">Компании</a> › Рейтинг по отчётности</nav>')
     ch.append('<header class="co-head ry-head"><p class="ry-nad caption">Компании в цифрах · %d %s</p>'
               '<h1>Рейтинг по открытой отчётности</h1>'
-              '<p class="lead ry-lead">Компании из карточек Делоскопа, выстроенные по одной цифре из госреестров: выручка, прибыль, рост, '
-              'дата регистрации. Это не оценка компании и не совет, с кем работать, — только факты с источником и датой сведений.</p>'
+              '<p class="lead ry-lead">Здесь собраны данные юридических лиц из карточек Делоскопа. '
+              'Это не оценка компании и не совет, с кем работать.</p>'
               '<div class="co-act"><a class="btn btn--primary" href="/" data-goal="reyting_proverka">Проверить свою компанию по ИНН</a></div></header>'
               % (D["vsego"], sklon(D["vsego"], "компания", "компании", "компаний")))
+
+    if D["vyruchka"]:
+        ch.append(vybor_html(g))
 
     # 1. Выручка
     v = D["vyruchka"][:TOP]
@@ -437,6 +475,8 @@ def sitemap(txt, D, koren=KOREN):
     """Строка /reyting/ — сразу после главной (место не зависит от сборщика практики, который пишет в конец)."""
     txt = SM_STROKA.sub("", txt)
     lm = lastmod(D, koren)
+    if lm:
+        lm = max(lm, "2026-12-13")  # Добавлено интерактивное сравнение.
     if not (OTKRYT and lm and D["vyruchka"]):
         return txt
     i = txt.find(GLAVNAYA_SM)
@@ -462,8 +502,8 @@ def ssylka_v_hab(txt, D):
 
 
 def svyazannye(koren, D):
-    """{путь: новое содержимое} — sitemap.xml и хаб /company/ (если есть)."""
-    out = {}
+    """Страницы, карта сайта и данные интерактивного сравнения."""
+    out = {os.path.join(koren, "reyting", "otrasli.json"): vybor_po_otrasli(D)}
     for f, fn in (("sitemap.xml", sitemap), (os.path.join("company", "index.html"), ssylka_v_hab)):
         p = os.path.join(koren, f)
         if os.path.exists(p):
@@ -480,9 +520,10 @@ def zapisat_esli_est(koren=KOREN):
     txt, D = sobrat(koren)
     izm = False
     for put_, t in [(p, txt)] + list(svyazannye(koren, D).items()):
-        with open(put_, encoding="utf-8") as fh:
-            if fh.read() == t:
-                continue
+        if os.path.exists(put_):
+            with open(put_, encoding="utf-8") as fh:
+                if fh.read() == t:
+                    continue
         with open(put_, "w", encoding="utf-8") as fh:
             fh.write(t)
         izm = True
@@ -559,7 +600,7 @@ def main():
     p = os.path.join(KOREN, "reyting", "index.html")
     stary = open(p, encoding="utf-8").read() if os.path.exists(p) else None
     svyaz = svyazannye(KOREN, D)
-    rasn = [f for f, t in svyaz.items() if open(f, encoding="utf-8").read() != t]
+    rasn = [f for f, t in svyaz.items() if not os.path.exists(f) or open(f, encoding="utf-8").read() != t]
     if "--check" in sys.argv:
         ust = kartochki_ustareli(KOREN)
         if ust:  # kartochki-reyting-v1: строку на карточках ставит сборка карточек (типограф + дата WebPage)

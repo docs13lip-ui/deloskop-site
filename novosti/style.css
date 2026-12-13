@@ -180,38 +180,53 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--fon
  .story-meta strong{padding:3px 5px}
  .topics button{padding:6px 10px}
 }
-#fees{border:1px solid var(--line);border-radius:16px;padding:18px 22px;background:var(--tint);margin:18px 0}
-#fees h4{margin:0;font-size:20px;letter-spacing:-.02em;line-height:1.2}
-.fees-top,#fees label span{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#fees button{background:none;color:var(--accent);border:none;font-size:15px;padding:6px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
-#fees label{display:block;font-size:15px;margin-top:8px;color:var(--ink-2)}
-#fees label span{position:relative;background:var(--surface);color:var(--quiet);margin-top:5px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
-#fees input{font:600 17px/1.35 var(--font);width:100%;min-width:0;height:46px;color:var(--ink);border:0;background:none;padding:0}
-#fees input::placeholder{font-weight:400;color:var(--quiet)}
-#fees label span:focus-within{outline:2px solid var(--accent)}
-#fees input:focus-visible{outline:none}
-#fees input[aria-invalid=true]{text-decoration:underline wavy #dc6558;text-underline-offset:4px}
+:is(#fees,#yuan){border:1px solid var(--line);border-radius:16px;padding:18px 22px;background:var(--tint);margin:18px 0}
+:is(#fees,#yuan) h4{margin:0;font-size:20px;letter-spacing:-.02em;line-height:1.2}
+.fees-top,:is(#fees,#yuan) label span{display:flex;align-items:center;justify-content:space-between;gap:8px}
+:is(#fees,#yuan) button{background:none;color:var(--accent);border:none;font-size:15px;padding:6px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+:is(#fees,#yuan) label{display:block;font-size:15px;margin-top:8px;color:var(--ink-2)}
+:is(#fees,#yuan) label span{position:relative;background:var(--surface);color:var(--quiet);margin-top:5px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+:is(#fees,#yuan) input{font:600 17px/1.35 var(--font);width:100%;min-width:0;height:46px;color:var(--ink);border:0;background:none;padding:0}
+:is(#fees,#yuan) input::placeholder{font-weight:400;color:var(--quiet)}
+:is(#fees,#yuan) label span:focus-within{outline:2px solid var(--accent)}
+:is(#fees,#yuan) input:focus-visible{outline:none}
+:is(#fees,#yuan) input[aria-invalid=true]{text-decoration:underline wavy #dc6558;text-underline-offset:4px}
 .fee-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}
-#fees summary{font-size:15px;color:var(--accent);padding:14px 0;font-weight:600}
-#fees p{font-size:15px}
-#fees .fee-note{font-size:13px;color:var(--quiet);line-height:1.45;margin-top:8px}
+:is(#fees,#yuan) summary{font-size:15px;color:var(--accent);padding:14px 0;font-weight:600}
+:is(#fees,#yuan) p{font-size:15px}
+:is(#fees,#yuan) .fee-note{font-size:13px;color:var(--quiet);line-height:1.45;margin-top:8px}
 #fee-output{background:var(--surface);padding:14px 16px;margin:10px 0;border-radius:10px;font-size:15px}
 #fee-output b{display:block;color:var(--ink);font-size:20px}
 #fee-conclusion{display:block;border-top:1px solid var(--line);padding-top:10px;margin-top:10px;font-size:17px;color:var(--teal)}
-#fees #fee-warning,#fees #fee-demo{border-left:3px solid #dcb863;padding-left:9px;margin:8px 0}
+:is(#fees,#yuan) #fee-warning,:is(#fees,#yuan) #fee-demo{border-left:3px solid #dcb863;padding-left:9px;margin:8px 0}
 @media(max-width:550px){
- #fees{padding:10px 12px 14px}
- #fees h4{font-size:17px}
- #fees label,#fees p,#fees summary{font-size:13px}
+ :is(#fees,#yuan){padding:10px 12px 14px}
+ :is(#fees,#yuan) h4{font-size:17px}
+ :is(#fees,#yuan) label,:is(#fees,#yuan) p,:is(#fees,#yuan) summary{font-size:13px}
  #fee-output{padding:10px}
  #fee-output b,#fee-conclusion{font-size:17px}
  .fee-pair{gap:8px}
- #fees label span{padding:0 8px;gap:4px}
- #fees input::placeholder{font-size:13px}
+ :is(#fees,#yuan) label span{padding:0 8px;gap:4px}
+ :is(#fees,#yuan) input::placeholder{font-size:13px}
 }
 /* Сохраняем группы разрядов целиком даже при обороте в сотни миллиардов. */
 #fee-output .fee-pair{display:flex;flex-wrap:wrap}
 #fee-output .fee-pair>span{flex:1 0 max-content;max-width:100%}
 @media(max-width:440px){
- #fees details .fee-pair{grid-template-columns:1fr;gap:0}
+ :is(#fees,#yuan) details .fee-pair{grid-template-columns:1fr;gap:0}
+}
+
+#yuan label span{white-space:nowrap}
+#yuan .fees-top{flex-wrap:wrap;gap:0 12px}
+#yuan .fees-top button{padding-inline:0}
+#yuan #yuan-warning{border-left:3px solid #dcb863;padding-left:9px;margin:12px 0}
+#yuan-output{margin:16px 0 0;background:var(--surface);padding:14px 16px;border-radius:var(--r-s);border-left:3px solid var(--teal)}
+#yuan-result{display:block;color:var(--teal);font-size:17px;line-height:1.35;letter-spacing:-.01em}
+#yuan-output p{margin-top:5px}
+@media(max-width:550px){
+ #yuan-output{padding:10px 12px}
+ #yuan-result{font-size:15px}
+}
+@media(max-width:379px){
+ #yuan .fee-pair{grid-template-columns:1fr;gap:0}
 }

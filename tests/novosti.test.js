@@ -111,3 +111,53 @@ test('нулевой оборот, неверная ставка и неполн
   }
   assert.deepEqual(compare('300','2','1','-1','2 3').invalid, [false,false,false,true,true]);
 });
+
+test('при пустом пересечении читатель сам решает, какой фильтр оставить', () => {
+  assert.match(page, /<div id="broaden" [^>]+ hidden>/);
+  for (const id of ['keep-role', 'keep-topic']) assert.ok(page.includes('type="button" id="' + id + '"'));
+  const elements = new Map(), id = key => {
+    if (!elements.has(key)) elements.set(key, {
+      value: '', parentElement: {}, setAttribute() {}, querySelector: id, focus() {}
+    });
+    return elements.get(key);
+  };
+  const cards = ['supply','retail','retail'].map((activities,i) => ({
+    ...id('card' + i), id: 'card' + i, dataset: {activities, roles: 'ip', topic: i ? 'Налоги' : 'Платежи'},
+    querySelectorAll: () => [{textContent:'текст'}], focus() { focused = this.id; }
+  }));
+  let focused;
+  require('node:vm').runInNewContext(read('novosti/feed.js'), {
+    document: {getElementById: id, querySelectorAll: q => q === '#stories .story' ? cards : []},
+    location: {hash: ''}, window: {addEventListener() {}}, AbortController,
+    setTimeout() {}, fetch: () => new Promise(() => {})
+  });
+  const role = id('role-filter'), topic = id('topic-filter'), box = id('broaden');
+  function choose() {
+    role.selectedOptions = [{textContent:'Поставки'}];
+    role.value = 'supply';
+    role.onchange();
+    topic.value = 'Налоги';
+    topic.onchange();
+    assert.equal(box.hidden, false);
+    assert.ok(cards.every(card => card.hidden));
+    assert.equal(id('keep-role').textContent, 'Поставки · все темы (1)');
+    assert.equal(id('keep-topic').textContent, 'Налоги · для всех (2)');
+  }
+  choose();
+  id('keep-role').onclick();
+  assert.deepEqual([role.value, topic.value, box.hidden, focused], ['supply', '', true, 'card0']);
+  choose();
+  id('keep-topic').onclick();
+  assert.deepEqual([role.value, topic.value, box.hidden, focused], ['', 'Налоги', true, 'card1']);
+  choose();
+  id('news-search').value = 'ещё';
+  id('news-search').oninput();
+  assert.equal(box.hidden,true);
+  id('news-search').value = '';
+  id('saved-filter').onclick();
+  role.value = 'supply';
+  role.onchange();
+  topic.value = 'Налоги';
+  topic.onchange();
+  assert.equal(box.hidden,true);
+});

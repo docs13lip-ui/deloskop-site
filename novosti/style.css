@@ -67,6 +67,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--fon
 #saved-count{min-width:22px;border-radius:999px;background:var(--tint);padding:2px 6px;font-size:13px;text-align:center}
 .desk #clear{color:var(--accent);font-size:15px;text-decoration:underline;text-underline-offset:3px;flex-shrink:0}
 .filter-feedback{justify-content:space-between;min-height:44px;gap:6px}
+#broaden{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}
+#broaden button{max-width:100%;white-space:normal;color:var(--accent)}
 #save-note{font-size:15px;line-height:1.4;margin:0 0 12px;color:var(--quiet)}
 .story-meta{margin-top:-9px}
 .story{padding:clamp(20px,2.5vw,32px);margin-bottom:16px}

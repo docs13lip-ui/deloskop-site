@@ -13,6 +13,8 @@
   const topicSelect = byId('topic-filter');
   const audience = byId('role-filter');
   const tags = articles.map(card => [card.dataset.roles, card.dataset.activities].join(' ').split(' '));
+  const broaden = byId('broaden');
+  const keepRole = byId('keep-role'), keepTopic = byId('keep-topic');
   const savedButton = byId('saved-filter');
   const note = byId('save-note');
   const known = new Set(articles.map(a => a.id));
@@ -52,6 +54,19 @@
     });
     let label = n ? 'Показано ' + Math.min(limit, n) + ' из ' + n : 'Совпадений нет. Измените запрос или фильтры.';
     if (savedOnly && !saved.size) label = 'Пока пусто. Нажмите на закладку у нужного разбора.';
+    broaden.hidden = true;
+    if (!n && topic && audience.value && !clean(search.value) && !savedOnly) {
+      const byRole = tags.filter(row => row.includes(audience.value)).length;
+      const byTopic = articles.filter(card => card.dataset.topic === topic).length;
+      if (byRole || byTopic) {
+        label = 'Совпадений нет. Можно оставить один фильтр.';
+        keepRole.hidden = !byRole;
+        keepTopic.hidden = !byTopic;
+        keepRole.textContent = audience.selectedOptions[0].textContent + ' · все темы (' + byRole + ')';
+        keepTopic.textContent = topic + ' · для всех (' + byTopic + ')';
+        broaden.hidden = false;
+      }
+    }
     byId('results').textContent = label;
     const reset = byId('clear');
     reset.hidden = !topic && !audience.value && !search.value && !savedOnly;
@@ -130,6 +145,12 @@
     }
     if (item) item.focus();
   };
+  function showGroup() {
+    change();
+    articles.find(card => !card.hidden)?.focus();
+  }
+  keepRole.onclick = () => { topic = ''; showGroup(); };
+  keepTopic.onclick = () => { audience.value = ''; showGroup(); };
   byId('clear').onclick = () => { reset(); change(); search.focus(); };
   byId('news-filters').hidden = savedButton.hidden = false;
   window.addEventListener('hashchange', anchor);

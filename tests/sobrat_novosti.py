@@ -21,6 +21,8 @@ BASE = 'https://deloskop.ru' + PATH
 NAME = 'Деловая лента'
 TOPICS = ['Платежи', 'Банки и 115-ФЗ', 'Налоги', 'Контрагенты', 'Экономика']
 ROLES = {'ip': 'Для ИП', 'accountant': 'Бухгалтеру', 'director': 'Руководителю', 'lawyer': 'Юристу'}
+# Разметка относится к статье. Общие разборы без специализации можно не помечать.
+ACTIVITIES = {'retail': 'Розница', 'services': 'Услуги', 'supply': 'Поставки', 'procurement': 'Закупки'}
 MARK = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg>'
 COVER = 'bez-karty'
 FEATURED = ['patent-2027', 'grafik-bankov', 'bez-karty']
@@ -48,6 +50,10 @@ def validate(rows, sources):
         if not all(x[f].strip() for f in ('kind', 'source', 'fact', 'risk', 'comment', 'title', 'audience')) or x['topic'] not in TOPICS:
             raise ValueError(k)
         if not isinstance(x['roles'], list) or not x['roles'] or any(r not in ROLES for r in x['roles']):
+            raise ValueError(k)
+        activities = x.get('activities', [])
+        if (not isinstance(activities, list) or any(a not in ACTIVITIES for a in activities)
+                or len(activities) != len(set(activities))):
             raise ValueError(k)
         for link in (x['url'], x.get('tool')):
             if not link:
@@ -87,7 +93,7 @@ def fees():
 def story(x, first):
     action = ('<a class="tool" href="%s">%s →</a>' % (h(x['tool']), h(x['action']))) if x.get('tool') else ''
     label = 'Дело в Делоскопе' if x['url'].startswith('/') else h(x['source'])
-    return f"""<article class="story" id="{x['id']}" data-topic="{h(x['topic'])}" data-roles="{' '.join(x['roles'])}" tabindex="-1" aria-labelledby="{x['id']}-title">
+    return f"""<article class="story" id="{x['id']}" data-topic="{h(x['topic'])}" data-roles="{' '.join(x['roles'])}" data-activities="{' '.join(x.get('activities', []))}" tabindex="-1" aria-labelledby="{x['id']}-title">
 <div class="story-meta"><strong>{h(x['topic'])}</strong><time datetime="{x['date']}">{data_ru(x['date'])}</time>
 <button type="button" class="save" aria-describedby="save-hint" aria-pressed="false" aria-label="Сохранить материал «{h(x['title'])}»" hidden>{MARK}<span>Сохранить</span></button></div>
 <h3 id="{x['id']}-title"><a href="#{x['id']}">{h(x['title'])}</a></h3>
@@ -127,13 +133,15 @@ def page(rows, sources):
     top = journal.golova(title, desc, PATH, ld, False).replace('content="article"', 'content="website"')
     top = top.replace('/css/zhurnal.css','/novosti/style.css?v=2').replace('</head>', '''<link rel="alternate" type="application/rss+xml" title="Деловая лента — Делоскоп" href="/novosti/rss.xml">
 <script src="/novosti/fees.js" defer></script>
-<script src="/novosti/feed.js?v=2" defer></script>
+<script src="/novosti/feed.js?v=3" defer></script>
 </head>''')
     cover = next(x for x in rows if x['id'] == COVER)
     buttons = ''.join('<button type="button" data-filter="%s" aria-pressed="%s">%s</button>' %
                       (h(t), 'false' if t else 'true', h(t or 'Все темы')) for t in ['', *TOPICS])
     options = ''.join(f'<option value="{h(t)}">{h(t)}</option>' for t in TOPICS)
     roles = ''.join(f'<option value="{key}">{label}</option>' for key, label in ROLES.items())
+    activities = ''.join(f'<option value="{key}">{label}</option>' for key, label in ACTIVITIES.items()
+                         if any(key in row.get('activities', []) for row in rows))
     page_body = f"""
 <main id="main" class="desk">
 {kroshki_html(nav)}
@@ -157,7 +165,11 @@ def page(rows, sources):
 <div id="news-filters" hidden>
 <div class="finder">
 <label class="desk-search"><span>Поиск в разборах</span><input id="news-search" type="search" maxlength="80" placeholder="Патент или 115-ФЗ" autocomplete="off"></label>
-<select id="role-filter" aria-label="Для кого" autocomplete="off"><option value="">Для всех</option>{roles}</select>
+<select id="role-filter" aria-label="Вид деятельности или роль" title="Выберите вид деятельности или роль" autocomplete="off">
+<option value="">Для всех</option>
+<optgroup label="Вид деятельности">{activities}</optgroup>
+<optgroup label="Роль">{roles}</optgroup>
+</select>
 <select id="topic-filter" aria-label="Тема разбора" autocomplete="off"><option value="">Все темы</option>{options}</select>
 </div>
 <div class="topics" role="group" aria-label="Тема разбора">{buttons}</div>

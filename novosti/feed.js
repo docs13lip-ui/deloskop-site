@@ -11,7 +11,8 @@
     '.story-meta strong, time, h3, .audience, .fact, .news-comment, .story-bottom'
   ), el => el.textContent).join(' ')));
   const topicSelect = byId('topic-filter');
-  const role = byId('role-filter');
+  const audience = byId('role-filter');
+  const tags = articles.map(card => [card.dataset.roles, card.dataset.activities].join(' ').split(' '));
   const savedButton = byId('saved-filter');
   const note = byId('save-note');
   const known = new Set(articles.map(a => a.id));
@@ -45,7 +46,7 @@
     for (const b of topics) b.setAttribute('aria-pressed', String(topic === b.dataset.filter));
     articles.forEach((card, i) => {
       const match = (!savedOnly || saved.has(card.id)) && (!topic || card.dataset.topic === topic)
-        && (!role.value || card.dataset.roles.split(' ').includes(role.value))
+        && (!audience.value || tags[i].includes(audience.value))
         && words.every(w => texts[i].includes(w));
       card.hidden = !match || ++n > limit;
     });
@@ -53,7 +54,7 @@
     if (savedOnly && !saved.size) label = 'Пока пусто. Нажмите на закладку у нужного разбора.';
     byId('results').textContent = label;
     const reset = byId('clear');
-    reset.hidden = !topic && !role.value && !search.value && !savedOnly;
+    reset.hidden = !topic && !audience.value && !search.value && !savedOnly;
     reset.textContent = savedOnly && !saved.size ? 'Все разборы' : 'Сбросить';
     byId('more').hidden = n <= limit;
     byId('more').textContent = 'Показать ещё ' + Math.max(0, Math.min(size, n - limit));
@@ -62,7 +63,7 @@
       'Ваши закладки хранятся только в этом браузере.';
   }
   function reset() {
-    role.value = ''; search.value = ''; topic = ''; savedOnly = false;
+    audience.value = ''; search.value = ''; topic = ''; savedOnly = false;
   }
   function change() {
     limit = size;
@@ -115,7 +116,7 @@
   });
   for (const b of topics) b.onclick = () => { topic = b.dataset.filter; change(); };
   topicSelect.onchange = () => { topic = topicSelect.value; change(); };
-  role.onchange = search.oninput = change;
+  audience.onchange = search.oninput = change;
   savedButton.onclick = () => {
     const next = !savedOnly;
     reset(); savedOnly = next; change();

@@ -25,7 +25,7 @@ ROLES = {'ip': 'Для ИП', 'accountant': 'Бухгалтеру', 'director': 
 ACTIVITIES = {'retail': 'Розница', 'services': 'Услуги', 'supply': 'Поставки', 'procurement': 'Закупки'}
 MARK = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg>'
 COVER = 'bez-karty'
-FEATURED = ['patent-2027', 'grafik-bankov', 'bez-karty']
+FEATURED = ['ckad-hlyupino', 'patent-2027', 'bez-karty']
 
 
 def read(file):
@@ -158,6 +158,7 @@ def page(rows, sources):
 <script src="/novosti/yuan.js" defer></script>
 <script src="/novosti/fees.js" defer></script>
 <script src="/novosti/feed.js?v=4" defer></script>
+<script src="/novosti/goals.js" defer></script>
 </head>''')
     cover = next(x for x in rows if x['id'] == COVER)
     buttons = ''.join('<button type="button" data-filter="%s" aria-pressed="%s">%s</button>' %

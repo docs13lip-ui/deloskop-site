@@ -11,11 +11,11 @@ const KOREN = path.join(__dirname, '..');
 const KOD = fs.readFileSync(path.join(KOREN, 'js', 'metrika.js'), 'utf8');
 const O = 'https://deloskop.ru';
 
-function zapustit(href) {
+function zapustit(href, vybor = 'all') {
   const u = new URL(href);
   const handlers = {};
   const vyzovy = [];
-  const hran = { dlk_cookies: JSON.stringify({ v: 'all', t: Date.now() }) };
+  const hran = { dlk_cookies: JSON.stringify({ v: vybor, t: Date.now() }) };
   const uzel = () => ({ parentNode: { insertBefore() {} }, setAttribute() {}, addEventListener() {}, remove() {} });
   const document = {
     readyState: 'complete', referrer: '', title: 'т', body: { appendChild() {} },
@@ -28,6 +28,11 @@ function zapustit(href) {
     localStorage: { getItem: (k) => hran[k] || null, setItem() {} }, JSON, Date, String, Object, URL };
   window.localStorage = sb.localStorage; window.location = sb.location;
   vm.createContext(sb); vm.runInContext(KOD, sb);
+  if (u.pathname === '/novosti/') {
+    const page = fs.readFileSync(path.join(KOREN, 'novosti/index.html'), 'utf8');
+    assert.strictEqual(page.split('src="/novosti/goals.js"').length, 2);
+    vm.runInContext(fs.readFileSync(path.join(KOREN, 'novosti/goals.js'), 'utf8'), sb);
+  }
   window.ym = function () { vyzovy.push(JSON.parse(JSON.stringify(Array.from(arguments)))); };
   // элемент с closest() по списку «предков»: [{tag, cls, attr}]
   function el(tag, attr, predki) {
@@ -122,6 +127,37 @@ test('(5) vk_click — из подвала и со страницы; на кар
   const K = zapustit(O + '/company/0274110679-farmstandart/');
   K.klik(K.el('a', { href: 'https://vk.com/deloskop_ru?utm_source=site' }, [{ tag: 'div', attr: { class: 'podval' } }]));
   assert.deepStrictEqual(K.celi(), [['vk_click', { mesto: 'podval' }]]);
+});
+
+test('news_to_tool — один клик по каждой кнопке ленты, только id разбора и путь инструмента', () => {
+  const S = zapustit(O + '/novosti/?utm_source=tg#drugaya-kartochka');
+  const cards = JSON.parse(fs.readFileSync(path.join(KOREN, 'tests', 'novosti.json'), 'utf8')).filter(x => x.tool);
+  assert.ok(cards.length);
+  for (const { id, tool } of cards) {
+    S.klik(S.el('span', {}, [
+      { tag: 'a', attr: { class: 'tool', href: tool + '?inn=7707083893#private' } },
+      { tag: 'article', attr: { class: 'story', id } }
+    ]));
+  }
+  assert.deepStrictEqual(S.celi(), cards.map(x => ['news_to_tool', { slug: x.id, kuda: new URL(x.tool, O).pathname }]));
+});
+
+test('news_to_tool — только с согласием, из карточки, с безопасным id и внутренним путём', () => {
+  const card = (id = 'ckad-hlyupino') => ({ tag: 'article', attr: { class: 'story', id } });
+  const tool = { class: 'tool', href: '/sravnit/' };
+  for (const S of [zapustit(O + '/novosti/', 'need'), zapustit(O + '/novosti/', null), zapustit(O + '/')]) {
+    S.klik(S.el('a', tool, [card()]));
+    assert.deepStrictEqual(S.celi(), []);
+  }
+  const S = zapustit(O + '/novosti/');
+  for (const href of ['https://example.org/sravnit/', '//example.org/nalogi/', '/company/7707083893/', '/secret/']) {
+    S.klik(S.el('a', { class: 'tool', href }, [card()]));
+  }
+  for (const id of ['', 'inn-7707083893', 'mail@example.org', 'id#private', 'a/b']) S.klik(S.el('a', tool, [card(id)]));
+  S.klik(S.el('a', tool, []));
+  S.klik(S.el('a', tool, [{ tag: 'nav' }, card()]));
+  S.klik(S.el('a', { class: 'source', href: '/sravnit/' }, [card()]));
+  assert.deepStrictEqual(S.celi(), []);
 });
 
 // По собранному сайту: каждая форма «Проверить» в статьях и разборах и каждая карточка дают цель

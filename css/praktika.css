@@ -113,3 +113,5 @@ body{margin:0;background:#F5F1E6;-webkit-font-smoothing:antialiased}
 .pr .faq details[open] summary::after{transform:rotate(45deg)}
 .pr .faq details p{margin:0 0 16px;color:var(--ink-2);font-size:17px}
 @media (prefers-reduced-motion:reduce){.pr .faq summary::after{transition:none}}
+
+@media (max-width:480px){.pr .red{white-space:normal;max-width:calc(100% - 6px);box-sizing:border-box;overflow-wrap:anywhere;border-radius:10px}}

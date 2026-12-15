@@ -108,7 +108,8 @@ test('образец не публикуется: нет страницы, сс�
   }
   const opubl = vypuski().filter(x => !x.V.obrazec);
   const sp = chitat('zhurnal/index.html');
-  if (!opubl.length) assert.match(sp, /<meta name="robots" content="noindex/, 'пустой список выпусков — noindex');
+  const selections = JSON.parse(chitat('data/zhurnal/podborki.json'));
+  if (!opubl.length && !selections.length) assert.match(sp, /<meta name="robots" content="noindex/, 'пустой список выпусков — noindex');
   assert.ok(chitat('index.html').includes('<li><a href="/zhurnal/">Журнал</a></li>'), 'нет «Журнал» в подвале (раздел «Знания»)');
   assert.strictEqual(py('--check').trim(), 'Журнал собран');
 });
@@ -173,4 +174,48 @@ test('v1.1 «Что нового в Делоскопе» берёт записи
 test('v1.3 «Вокруг компаний»: «Вестник государственной регистрации» — первоисточник; похожие домены — нет', () => {
   const out = execFileSync('python3', ['-c', `import sys,json;sys.path.insert(0,'tests');import sobrat_zhurnal as Z;print(json.dumps([Z.domen_ok(u) for u in ['https://www.vestnik-gosreg.ru/publ/vgr/?id=1','https://vestnik-gosreg.ru/','https://vestnik-gosreg.ru.example.com/','https://fake-vestnik-gosreg.ru/','http://www.vestnik-gosreg.ru/']]))`], { cwd: KOREN, encoding: 'utf8' });
   assert.deepStrictEqual(JSON.parse(out), [true, true, false, false, false]);
+});
+
+test('читатель без входа может открыть номер и PDF раньше блока подписки', () => {
+  const page = chitat('zhurnal/index.html');
+  const spec = JSON.parse(chitat('data/zhurnal/podborki.json'));
+  const published = [...vypuski().map(x => x.V).filter(v => !v.obrazec), ...spec];
+  if (!published.length) return;
+  const manifest = JSON.parse(chitat('zhurnal/latest.json'));
+  assert.ok(published.some(v => v.nomer === manifest.nomer));
+  assert.equal(manifest.url, 'https://deloskop.ru/zhurnal/' + manifest.nomer + '/');
+  const issue = chitat('zhurnal/' + manifest.nomer + '/index.html');
+  assert.equal(manifest.sha256, require('node:crypto').createHash('sha256').update(issue).digest('hex'));
+  const main = page.split('<main')[1].split('</main>')[0];
+  assert.ok(main.indexOf('Читать выпуск') >= 0 && main.indexOf('Читать выпуск') < main.indexOf('/cabinet.html#pisma'));
+  assert.ok(main.includes('href="/novosti/"'));
+  assert.doesNotMatch(page, /content="noindex|Первый выпуск готовим/);
+  for (const v of published) {
+    const uri = '/zhurnal/' + v.nomer + '/';
+    assert.ok(main.includes('href="' + uri + '"'));
+    assert.ok(chitat('sitemap.xml').includes('<loc>https://deloskop.ru' + uri + '</loc>'));
+    const body = chitat(uri + 'index.html');
+    assert.doesNotMatch(body, /content="noindex/);
+    const pdf = 'deloskop-nedelya-' + v.nomer + '.pdf';
+    assert.ok(body.includes('href="' + pdf + '"'));
+    const data = fs.readFileSync(path.join(KOREN,uri,pdf));
+    assert.ok(data.toString('ascii',0,4)==='%PDF' && data.length <= 2*1024*1024);
+    for (const card of v.items || []) {
+      assert.ok(body.includes('id="' + card.id + '"'));
+      assert.ok(chitat('novosti/index.html').includes('id="' + card.id + '"'));
+    }
+  }
+});
+
+test('прямые ссылки с главной и из кабинета, каталог и лента без обязательного входа', () => {
+  const home = chitat('index.html').split('<main')[1].split('</main>')[0];
+  for (const klass of ['tasks','start-grid']) {
+    const nav = home.split('<nav class="' + klass + '"')[1].split('</nav>')[0];
+    for (const url of ['/novosti/','/zhurnal/','/vse-vozmozhnosti/','/proverit-schet/','/sravnit/','/proverka-spiska/','/nalogi/','/skoraya-115-fz/'])
+      assert.ok(nav.includes('href="' + url + '"'), klass + ' ' + url);
+  }
+  assert.ok(home.indexOf('<!--novosti-->') < home.indexOf('id="uslugi"'));
+  for (const path of ['novosti/index.html','vse-vozmozhnosti/index.html','cabinet.html'])
+    assert.ok(chitat(path).split('<main')[1].includes('href="/zhurnal/"'));
+  assert.ok(chitat('css/reading.css').includes('prefers-reduced-motion'));
 });

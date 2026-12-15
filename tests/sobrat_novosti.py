@@ -25,7 +25,7 @@ ROLES = {'ip': 'Для ИП', 'accountant': 'Бухгалтеру', 'director': 
 ACTIVITIES = {'retail': 'Розница', 'services': 'Услуги', 'supply': 'Поставки', 'procurement': 'Закупки'}
 MARK = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v17l-7-4.8-7 4.8v-17a1 1 0 0 1 1-1Z"/></svg>'
 COVER = 'bez-karty'
-FEATURED = ['ckad-hlyupino', 'patent-2027', 'bez-karty']
+FEATURED = ['patent-2027', 'bez-karty']
 
 
 def read(file):
@@ -171,7 +171,7 @@ def page(rows, sources):
 <main id="main" class="desk">
 {kroshki_html(nav)}
 <header class="desk-title"><h1>{NAME}</h1>
-<nav aria-label="Разделы ленты"><a href="#comments">Разборы</a><a href="#cbr">Банк России</a><a href="#sources">Источники</a><a href="/novosti/rss.xml" aria-label="RSS комментариев Делоскопа"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="13" r="2" fill="currentColor"/><path d="M1 7a8 8 0 0 1 8 8M1 2a13 13 0 0 1 13 13" fill="none" stroke="currentColor" stroke-width="2"/></svg> RSS</a></nav></header>
+<nav aria-label="Разделы ленты"><a href="/zhurnal/">Журнал</a><a href="#comments">Разборы</a><a href="#cbr">Банк России</a><a href="#sources">Источники</a><a href="/novosti/rss.xml" aria-label="RSS комментариев Делоскопа"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="13" r="2" fill="currentColor"/><path d="M1 7a8 8 0 0 1 8 8M1 2a13 13 0 0 1 13 13" fill="none" stroke="currentColor" stroke-width="2"/></svg> RSS</a></nav></header>
 <div class="headlines">
 <a class="cover" href="#{cover['id']}">
 <span class="cover-tag">Выбор редакции · {data_ru(cover['date'])}</span>
@@ -255,12 +255,14 @@ def rss(rows):
 
 def home(rows):
     cards = []
-    for id_ in FEATURED:
+    # Первая позиция обновляется с лентой, две другие — выбор редакции.
+    for id_ in list(dict.fromkeys([rows[0]['id'], *FEATURED, *(x['id'] for x in rows)]))[:3]:
         x = next(x for x in rows if x['id'] == id_)
         cards.append(f'<a href="/novosti/#{id_}"><span>{h(x["topic"])} · {data_ru(x["date"])}</span><b>{h(x["title"])}</b></a>')
-    block = ('<!--novosti--><aside class="digest" aria-labelledby="digest-title"><div class="wrap">'
-             '<div class="digest-head"><h2 id="digest-title">Деловая лента</h2><a href="/novosti/">Все материалы →</a></div>'
-             '<div class="digest-cards">' + ''.join(cards) + '</div></div></aside><!--/novosti-->')
+    block = ('<!--novosti--><aside class="digest" aria-labelledby="digest-title">'
+             '<div class="digest-head"><h2 id="digest-title">Новости бизнеса</h2><a href="/novosti/">Все новости →</a></div>'
+             '<div class="digest-cards">' + ''.join(cards) + '</div>'
+             '<div class="digest-foot"><a href="/zhurnal/">Читать журнал Делоскопа →</a></div></aside><!--/novosti-->')
     text = (ROOT / 'index.html').read_text(encoding='utf-8')
     if text.count('<!--novosti-->') != 1:
         raise ValueError('Ожидался один блок ленты на главной')

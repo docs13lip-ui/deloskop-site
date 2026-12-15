@@ -23,6 +23,7 @@ zhurnal-v1.1 (10.10.2026, решение владельца 04:35 п. 2): руб
 на странице выпуска — ссылка «PDF для печати» (A4, страниц, размер), если PDF лежит рядом со страницей.
 """
 import datetime
+import hashlib
 import html
 import json
 import os
@@ -308,6 +309,8 @@ def pdf_html(pdf_):
 
 
 def nazv_nomera(V):
+    if "items" in V:
+        return NAZVANIE + " · " + V["period"]
     return "%s № %d" % (NAZVANIE, V["poryadkovyj"])
 
 
@@ -342,6 +345,7 @@ def golova(title, description, url, jsonld, noindex):
 <script type="application/ld+json">%(j)s</script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/zhurnal.css">
+<link rel="stylesheet" href="/css/reading.css">
 <link rel="stylesheet" href="/css/podval.css">
 <link rel="stylesheet" href="/css/shapka.css">
 <script src="/js/shapka.js" defer></script>
@@ -446,33 +450,106 @@ def stranica_vypuska(V, pdf_=None):
 
 
 # ---------- список выпусков ----------
+# Спецвыпуски — открытые подборки из уже вышедших разборов. Список задаёт редактор.
+# В архив не попадают образцы, кандидаты из СМИ или необработанные данные API.
+def podborki():
+    with open(put("data", "zhurnal", "podborki.json"), encoding="utf-8") as fh:
+        issues = json.load(fh)
+    with open(put("tests", "novosti.json"), encoding="utf-8") as fh:
+        stories = {row["id"]: row for row in json.load(fh)}
+    seen = {v["nomer"] for v in vypuski()}
+    for v in issues:
+        key = v["nomer"]
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}", key) or key in seen:
+            raise ValueError("Повтор или неверный номер журнала")
+        seen.add(key)
+        end = datetime.date.fromisocalendar(*map(int, key.split("-")), 7)
+        if datetime.date.fromisoformat(v["data"]) < end:
+            raise ValueError("Неделя ещё не завершена")
+        if not 2 <= len(v["items"]) <= 5 or len({i["id"] for i in v["items"]}) != len(v["items"]):
+            raise ValueError("В подборке должно быть от 2 до 5 разных разборов")
+        for item in v["items"]:
+            row = stories[item["id"]]
+            if not end - datetime.timedelta(days=6) <= datetime.date.fromisoformat(row["date"]) <= end:
+                raise ValueError("Материал не относится к неделе " + key)
+            if not row["url"].startswith("https://"):
+                raise ValueError("Нужна ссылка на источник")
+            item["story"] = row
+    return issues
+
+
+def podpiska():
+    return ('<aside class="zh-niz"><h2>Журнал на почту</h2>'
+            '<p>Выпуски открыты всем. Чтобы получать письма, в кабинете выберите «Подписаться» '
+            'и подтвердите подписку по ссылке из письма. Отписаться можно в каждом письме.</p>'
+            '<a class="zh-btn" href="/cabinet.html#pisma">Настроить подписку</a>'
+            '<p class="zh-niz__m"><a href="/rassylki/">Условия рассылки</a></p></aside>')
+
+
+def stranica_podborki(v, pdf_=None):
+    url = url_vypuska(v)
+    crumbs = [("Главная", "/"), ("Журнал", "/zhurnal/"), (v["period"], url)]
+    ld = [{"@context": "https://schema.org", "@type": "PublicationIssue",
+           "name": v["title"], "url": SAJT + url, "inLanguage": "ru",
+           "isPartOf": {"@type": "Periodical", "name": NAZVANIE, "url": SAJT + "/zhurnal/"}},
+          kroshki_ld(crumbs)]
+    ch = [golova(v["title"] + " — Журнал Делоскопа", v["summary"], url, ld, False),
+          '<main class="zh zh-week">', kroshki_html(crumbs),
+          '<header class="zh-obl zh-cover"><p class="zh-obl__nad">Делоскоп · Неделя</p>'
+          '<h1 class="zh-obl__h">%s</h1><p class="zh-obl__pod">%s</p>'
+          '<p class="zh-period">Материалы за %s</p></header>' % (t(v["title"]), t(v["summary"]), t(v["period"])),
+          pdf_html(pdf_), '<nav class="zh-contents" aria-label="В этом выпуске">']
+    for i, item in enumerate(v["items"], 1):
+        ch.append('<a href="#%s"><span>%02d</span> %s</a>' % (e(item["id"]), i, t(item["action"])))
+    ch.append('</nav>')
+    for i, item in enumerate(v["items"], 1):
+        row = item["story"]
+        article = ('<div class="zh-n"><p>%s</p><p>%s</p>'
+                   '<div class="zh-znachit"><p class="zh-znachit__h">Комментарий Делоскопа</p><p>%s</p></div>'
+                   '<p class="zh-ist"><a href="%s">%s</a> · %s</p>'
+                   '<p><a class="zh-dalee" href="/novosti/#%s">%s →</a></p></div>') % (
+                       t(row["fact"]), t(row["risk"]), t(row["comment"]), e(row["url"]), t(row["source"]),
+                       e(data_ru(row["date"])), e(row["id"]), t(item["link"]))
+        ch.append(razdel(row["id"], item["action"], row["audience"], article, i))
+    ch += ['<nav class="zh-more" aria-label="Продолжить чтение"><a href="/zhurnal/">Все выпуски</a>'
+           '<a href="/novosti/">Новости бизнеса →</a></nav>', podpiska(), '</main>\n</body>\n</html>\n']
+    return url, "".join(ch)
+
+
+def oblozhka(v):
+    if "items" in v:
+        return v["period"], v["title"], v["summary"]
+    return ("№ %d · %s" % (v["poryadkovyj"], data_ru(v["data"])),
+            v["glavnoe"][0], " ".join(v["glavnoe"][1:]))
+
+
 def stranica_spiska(spisok):
     url = "/zhurnal/"
-    title = "Журнал Делоскопа — «Делоскоп · Неделя»"
-    description = "Еженедельный журнал Делоскопа: 115-ФЗ и банки, налоги, суды, сроки недели. Каждая новость — с первоисточником и датой."
+    title = "Журнал Делоскопа — все выпуски для бизнеса"
+    description = "Читайте журнал Делоскопа без регистрации. Практические разборы сделок, расчётов, налогов и банковских рисков с датами и источниками."
     ld = [{"@context": "https://schema.org", "@type": "Periodical", "name": NAZVANIE, "url": SAJT + url,
            "inLanguage": "ru", "publisher": {"@type": "Organization", "name": "Делоскоп", "url": SAJT + "/"}},
           kroshki_ld([("Главная", "/"), ("Журнал", url)])]
-    ch = [golova(title, description, url, ld, noindex=not spisok)]
-    ch.append('<main class="zh">')
-    ch.append(kroshki_html([("Главная", "/"), ("Журнал", url)]))
-    ch.append('<header class="zh-obl zh-obl--spisok"><p class="zh-obl__nad">%s</p><h1 class="zh-obl__h">%s</h1>'
-              '<p class="zh-obl__pod">Раз в неделю, в пятницу утром: 115-ФЗ и банки, налоги, суды, события вокруг компаний и сроки. '
-              'Коротко, простым языком, у каждой новости — первоисточник и дата.</p></header>' % (e(NADZAG), e(NAZVANIE)))
+    ch = [golova(title, description, url, ld, noindex=not spisok).replace('content="article"', 'content="website"'),
+          '<main class="zh">', kroshki_html([("Главная", "/"), ("Журнал", url)]),
+          '<div class="zh-title"><h1>Журнал Делоскопа</h1><a href="/novosti/">Новости бизнеса →</a></div>']
     if spisok:
-        kart = []
-        for V in sorted(spisok, key=lambda x: x["data"], reverse=True):
-            kart.append('<li><a href="%s"><span class="zh-sp__n">№ %d · %s</span><span class="zh-sp__c">%s</span><span class="zh-sp__t">%s</span></a></li>' % (
-                url_vypuska(V), V["poryadkovyj"], e(data_ru(V["data"])), t(V["oblozhka"]["cifra"]), t(V["glavnoe"][0])))
-        ch.append('<ol class="zh-sp" reversed>%s</ol>' % "".join(kart))
+        current = spisok[0]
+        period, heading, summary = oblozhka(current)
+        ch.append('<header class="zh-obl zh-cover"><p class="zh-obl__nad">Делоскоп · Неделя</p>'
+                  '<h2 class="zh-obl__h">%s</h2><p class="zh-obl__pod">%s</p><p class="zh-period">%s</p>'
+                  '<a class="zh-btn" href="%s">Читать выпуск →</a>'
+                  '<a class="zh-download" download data-goal="zhurnal_pdf" href="%s%s">Скачать PDF</a></header>' % (
+                      t(heading), t(summary), t(period), url_vypuska(current), url_vypuska(current), imya_pdf(current)))
+        ch.append('<h2 class="zh-all">Все выпуски</h2><ol class="zh-sp" reversed>')
+        for v in spisok:
+            period, heading, _ = oblozhka(v)
+            ch.append('<li><a href="%s"><span class="zh-sp__n">%s</span><strong>%s →</strong></a></li>' % (
+                url_vypuska(v), t(period), t(heading)))
+        ch.append('</ol>')
     else:
-        ch.append('<p class="zh-pusto">Первый выпуск готовим. Выпуски будут появляться здесь каждую пятницу.</p>')
-    ch.append('<section class="zh-r"><header class="zh-r__shap"><h2>Что внутри каждого выпуска</h2></header><ol class="zh-gl">%s</ol></section>' % "".join(
-        "<li><b>%s</b>%s</li>" % (e(z), (" — " + e(p[0].lower() + p[1:] if p[1:2].islower() else p)) if p else "") for _, _, z, p in RUBRIKI))
-    ch.append('<aside class="zh-niz"><p>Журнал приходит на почту клиентам с аккаунтом, которые согласились получать письма Делоскопа. '
-              'Отписаться — одной ссылкой в любом письме.</p><a class="zh-btn" href="/cabinet.html">Войти и подписаться</a>'
-              '<p class="zh-niz__m"><a href="/rassylki/">Условия рассылки</a></p></aside>')
-    ch.append("</main>\n</body>\n</html>\n")
+        ch.append('<p><a href="/novosti/">Читать деловые новости и комментарии</a></p>')
+    ch += [podpiska(), "</main>\n</body>\n</html>\n"]
     return url, "".join(ch)
 
 
@@ -648,21 +725,35 @@ def sobrat_sajt():
     r_ = SH.rekv_sajta()
     podval, shapka = SH.podval_html(r_), SH.shapka_html()
     out = {}
+    opubl = sorted(opubl + podborki(), key=lambda v: (v["data"], v["nomer"]), reverse=True)
     u, txt = stranica_spiska(opubl)
     out["zhurnal/index.html"] = gotovo(txt, r_, podval, shapka)
     for V in opubl:
         pdf_ = pdf_svedeniya(put("zhurnal", V["nomer"], imya_pdf(V)))
         if not pdf_:
             raise SystemExit("sobrat_zhurnal: %s опубликован без PDF — python3 tests/sobrat_zhurnal.py %s --v-sajt" % (V["nomer"], V["nomer"]))
-        u, txt = stranica_vypuska(V, pdf_)
+        render = stranica_podborki if "items" in V else stranica_vypuska
+        u, txt = render(V, pdf_)
         out[u.strip("/") + "/index.html"] = gotovo(txt, r_, podval, shapka)
+    if opubl:
+        first = opubl[0]
+        _, title, summary = oblozhka(first)
+        url = url_vypuska(first)
+        data = out[url.strip("/") + "/index.html"].encode("utf-8")
+        manifest = {"nomer": first["nomer"], "title": title[:140], "summary": summary[:600],
+                    "url": SAJT + url, "sha256": hashlib.sha256(data).hexdigest()}
+        out["zhurnal/latest.json"] = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
     with open(put("sitemap.xml"), encoding="utf-8") as fh:
         sm = fh.read()
     sm = re.sub(r"\s*<url><loc>https://deloskop\.ru/zhurnal/[^<]*</loc>.*?</url>", "", sm)
     if opubl:
         stroki = "\n  <url><loc>%s/zhurnal/</loc><lastmod>%s</lastmod></url>" % (SAJT, max(V["data"] for V in opubl))
         stroki += "".join("\n  <url><loc>%s%s</loc><lastmod>%s</lastmod></url>" % (SAJT, url_vypuska(V), V["data"]) for V in opubl)
-        sm = sm.replace("\n</urlset>", stroki + "\n</urlset>", 1)
+        # sobrat_praktika размещает свою группу в конце карты.
+        marker = "\n  <url><loc>" + SAJT + "/praktika/"
+        if marker not in sm:
+            marker = "\n</urlset>"
+        sm = sm.replace(marker, stroki + marker, 1)
     out["sitemap.xml"] = sm
     return out
 
@@ -705,6 +796,22 @@ def sobrat_vypusk(nomer, out_dir, s_pdf):
 
 def v_sajt(nomer):
     """Публикация PDF выпуска: печать в zhurnal/<nomer>/ и пересборка страниц сайта. Образец — нельзя."""
+    selection = next((v for v in podborki() if v["nomer"] == nomer), None)
+    if selection:
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            r = SH.rekv_sajta()
+            text = gotovo(stranica_podborki(selection)[1], r, SH.podval_html(r), SH.shapka_html())
+            p = os.path.join(d, "index.html")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            target = put("zhurnal", nomer, imya_pdf(selection))
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            pdf(p, target, selection)
+        for f, txt in sobrat_sajt().items():
+            with open(put(f), "w", encoding="utf-8") as fh:
+                fh.write(txt)
+        return
     V = vypusk(nomer)
     if V.get("obrazec", True):
         raise SystemExit("sobrat_zhurnal: %s — образец (obrazec: true), на сайт не публикуется" % nomer)

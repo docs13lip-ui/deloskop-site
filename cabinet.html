@@ -63,6 +63,7 @@ ul.list .nm span{color:var(--muted);font-size:13px}
 .sogl input{width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:var(--accent);cursor:pointer}
 .sogl a{white-space:nowrap}
 .oferta-vhod{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--muted)}
+#pisma{scroll-margin-top:100px}
 #pisma .sogl{margin:12px 0}
 #pismaNote:empty{display:none}
 /* vhody-v2-sait: «или» + кнопки Яндекс ID / VK ID — только когда API говорит, что ключи вставлены */
@@ -291,6 +292,7 @@ ul.list .nm span{color:var(--muted);font-size:13px}
     </form>
     <label class="sogl" id="providerLinkWrap" hidden><input type="checkbox" id="providerLink"><span id="providerLinkText"></span></label>
     <p class="note" id="providerLinkHelp" hidden>Чтобы в следующий раз войти без письма, отметьте подключение профиля. Без галочки вы просто войдёте по почте.</p>
+    <p class="sub"><a href="/zhurnal/">Читать журнал без входа</a> · <a href="/novosti/">Новости бизнеса</a></p>
     <details id="mailOptions" hidden>
       <summary>Новости Делоскопа (по желанию)</summary>
       <label class="sogl" id="soglVhod" hidden><input type="checkbox" id="rassylki"><span>Хочу получать письма Делоскопа о&nbsp;новых функциях, статьях и&nbsp;специальных предложениях. Согласие можно отозвать в&nbsp;любой момент ссылкой «Отписаться» в&nbsp;каждом письме. <a href="/rassylki/">Подробнее</a></span></label>
@@ -357,6 +359,7 @@ ul.list .nm span{color:var(--muted);font-size:13px}
 
     <section class="card" id="pisma" hidden>
       <h2>Письма Делоскопа</h2>
+      <p class="sub"><a href="/zhurnal/">Открыть журнал</a> · <a href="/novosti/">Новости бизнеса</a></p>
       <div id="pismaTelo"></div>
       <p class="note" id="pismaNote" role="status" aria-live="polite"></p>
     </section>
@@ -405,6 +408,8 @@ ul.list .nm span{color:var(--muted);font-size:13px}
   function proverSoglasie(){
     call('/api/rassylki').then(function(j){if(j&&j.versiya===SOGL_VERSIYA)$('soglVhod').hidden=false}).catch(function(){}).then(function(){$('mailOptions').hidden=$('soglVhod').hidden});
   }
+  var otKudaZhurnal=location.hash==='#pisma';
+  if(otKudaZhurnal)$('mailOptions').open=true;
   var SOGL_ITOG={ok:['Подписка подтверждена.','ok'],otpiska:['Вы отписались от писем Делоскопа.','ok'],
     staraya:['Ссылка устарела или уже не действует. Включите подписку заново — пришлём новое письмо.','err']};
   var soglItog=(function(){var m=/[?&]rassylki=(ok|otpiska|staraya)\b/.exec(location.search);
@@ -642,6 +647,11 @@ ul.list .nm span{color:var(--muted);font-size:13px}
       $('uplan').textContent='Тариф: '+(PLANS[u.plan]||u.plan)+(u.plan_until?' · до '+fmtDate(u.plan_until):'');
       $('sLeft').textContent=u.plan==='free'?'—':(u.plan==='team'?'∞':u.full_reports_left);
       if(u.email)renderPisma(u);else $('pisma').hidden=true;
+      if(otKudaZhurnal&&!$('pisma').hidden){
+        otKudaZhurnal=false;
+        $('pisma').tabIndex=-1;
+        $('pisma').focus();
+      }
       if(window.DlkGolos){try{DlkGolos.kabinet($('golos'),{api:API})}catch(e){}}
       return Promise.all([call('/api/me/checks').then(function(c){renderChecks(c.checks||[])}),loadWatch()]);
     }).catch(function(err){

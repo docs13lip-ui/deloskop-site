@@ -261,21 +261,34 @@ footer a{color:var(--ink2)}
 .vhod__dop a:hover{color:var(--accent);text-decoration-color:currentColor}
 @media (prefers-reduced-motion:reduce){.vhod,.vhod__go span{transition:none}.vhod:hover{transform:none}}
 /* Деловая лента */
-.rezhim-otcheta .digest{display:none}
-.digest{background:var(--bg);color:var(--ink);padding:36px 0}
-.digest-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
-.digest-head h2{margin:0;font-size:32px;line-height:1.15;letter-spacing:-.03em}
-.digest-head a,.digest-cards a{font-weight:600;color:var(--accent)}
-.digest-cards{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
-.digest-cards a{display:flex;flex-direction:column;gap:12px;border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--card);text-decoration:none}
-.digest-cards a:hover{border-color:var(--accent)}
-.digest-cards b{font-size:20px;line-height:1.3;letter-spacing:-.02em;color:var(--ink);font-weight:600}
-.digest-cards span{font-size:13px;color:var(--muted)}
-.digest-cards a:first-child{background:#12305f;border-color:#12305f}
-.digest-cards a:first-child span{color:#f4d791}
-.digest-cards a:first-child b{color:#fff}
-.digest-cards a:hover b{text-decoration:underline;text-underline-offset:4px}
-@media(max-width:800px){.digest-cards{grid-template-columns:1fr;gap:10px}.digest-head h2{font-size:24px}.digest-cards a{padding:16px}.digest-cards b{font-size:17px}}
+/* Быстрые переходы и новости доступны до входа и без скриптов. */
+.rezhim-otcheta .start-grid,.rezhim-otcheta .digest{display:none}
+.start-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;max-width:720px;text-align:left}
+.start-grid a{display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:600;line-height:1.2;font-size:15px;text-decoration:none}
+.start-grid svg{flex:none;color:var(--accent)}
+.start-grid a:nth-last-child(-n+3){color:var(--accent);background:var(--bg)}
+.start-grid a:last-child{background:var(--accent);color:var(--bg)}
+.start-grid a:last-child svg{color:inherit}
+.start-grid a:hover,.start-grid a:focus-visible{border-color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.digest{width:100%;max-width:880px;color:var(--ink);background:var(--card);border-radius:16px;border:1px solid var(--line);padding:17px 22px;text-align:left}
+.digest-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.digest-head h2{margin:0;font-size:24px;line-height:1.15;letter-spacing:-.03em}
+.digest-head a,.digest-foot a{font-size:15px;font-weight:600;color:var(--accent)}
+.digest-cards{margin:10px 0}
+.digest-cards a{display:block;border-top:1px solid var(--line);padding:10px 0;text-decoration:none}
+.digest-cards b{display:block;font-size:17px;line-height:1.28;letter-spacing:-.01em;color:var(--ink);font-weight:600}
+.digest-cards span{display:block;font-size:13px;font-weight:500;line-height:1.4;margin-bottom:3px;color:var(--muted)}
+.digest-cards a:hover b,.digest-cards a:focus-visible b{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.digest-foot{border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:600px){
+  .start-grid{gap:6px}
+  .start-grid a{flex-direction:column;justify-content:center;text-align:center;gap:5px;font-size:clamp(12px,3.4vw,14px);padding:7px 2px;white-space:normal}
+  .start-grid svg{width:19px;height:19px}
+  .start-grid a{font-size:clamp(12px,3.15vw,14px)}
+  .digest{padding:16px}
+  .digest-head h2{font-size:20px}
+}
+
 /* glavnaya-v2: новая главная (ТЗ [команда] 01.10) */
 .doverie-str{font-size:15px;color:var(--ink2);margin-top:-14px}
 .doverie-str a{white-space:nowrap}
@@ -586,6 +599,77 @@ html:not(.rezhim-otcheta) .hero .uv{width:100%;margin-top:0}
   html:not(.rezhim-otcheta) .hero .ex-r{padding:9px 0}
   html:not(.rezhim-otcheta) .hero .ex-pod{padding:8px 28px 16px}
 }
+
+</style>
+<style>
+/* На широком экране все задачи рядом с поиском. На телефоне сразу доступны основные действия. */
+.tasks{display:none}
+@media(max-width:380px) and (max-height:740px){
+ html:not(.rezhim-otcheta) .hero .hero-text .h1-kicker{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px}
+ html:not(.rezhim-otcheta) .hero .hero-text .glavnaya-display{font-size:20px}
+ html:not(.rezhim-otcheta) .hero .hero-text .check{display:grid;grid-template-columns:minmax(0,1fr) auto}
+ html:not(.rezhim-otcheta) .hero .hero-text .check button{padding:0 10px;font-size:15px;width:auto}
+ html:not(.rezhim-otcheta) .hero .hero-text .check input{min-width:0;padding:0 6px;font-size:17px}
+}
+html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
+@media(max-width:1199px){
+ html:not(.rezhim-otcheta) .hero .wrap{row-gap:24px}
+ html:not(.rezhim-otcheta) .hero .hero-text>.start-grid{order:-2}
+ html:not(.rezhim-otcheta) .hero .hero-text>:is(.lp,.z3,h1,.check){order:-3}
+ html:not(.rezhim-otcheta) .hero .hero-text>.note{order:-3}
+ html:not(.rezhim-otcheta) .hero{padding-top:18px}
+ html:not(.rezhim-otcheta) .hero .hero-text{gap:14px}
+ html:not(.rezhim-otcheta) .hero .doverie-str{margin-top:0}
+}
+@media(max-width:600px){
+ html:not(.rezhim-otcheta) .hero h1.hero-h1{gap:6px}
+ html:not(.rezhim-otcheta) .hero h1.hero-h1 .glavnaya-display{font-size:clamp(21px,5.9vw,28px);line-height:1.12;text-wrap:balance}
+ html:not(.rezhim-otcheta) .hero .hero-text{gap:10px}
+ html:not(.rezhim-otcheta) .hero .note{font-size:13px;min-height:0;line-height:1.25}
+}
+@media(max-width:380px){
+ html:not(.rezhim-otcheta) .hero .hero-text{gap:7px}
+ html:not(.rezhim-otcheta) .hero .check :is(button,input){min-height:46px}
+ html:not(.rezhim-otcheta) .hero .check{gap:4px;padding:6px}
+ .start-grid a{padding:5px 1px}
+}
+@media(min-width:1200px){
+ html:not(.rezhim-otcheta) .hero .hero-text .glavnaya-display{font-size:clamp(32px,2.4vw,40px);text-wrap:balance}
+ html:not(.rezhim-otcheta) .hero .hero-text{gap:12px}
+ html:not(.rezhim-otcheta) .hero .hero-text>.lead{font-size:17px;line-height:1.35}
+ html:not(.rezhim-otcheta) .hero .doverie-str{margin-top:-6px}
+ html:not(.rezhim-otcheta) .hero .wrap{grid-template-rows:auto auto 1fr auto;row-gap:18px;column-gap:clamp(32px,3vw,60px)}
+ html:not(.rezhim-otcheta) .hero .wrap>.hero-text{grid-column:1;grid-row:1}
+ html:not(.rezhim-otcheta) .hero .wrap>.digest{grid-column:1;grid-row:2;margin:0}
+ html:not(.rezhim-otcheta) .hero .wrap>.uslugi{grid-column:1;grid-row:3;margin-top:8px}
+ html:not(.rezhim-otcheta) .hero .wrap>.report.ex,html:not(.rezhim-otcheta) .hero .wrap>.pf{grid-column:2;grid-row:3/span 2}
+ html:not(.rezhim-otcheta) .hero .wrap>.uv{grid-column:1;grid-row:4;align-self:start;margin:0}
+ .start-grid{display:none}
+ html:not(.rezhim-otcheta) .tasks{display:block;grid-column:2;grid-row:1/span 2;align-self:start;width:100%;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:18px 22px 10px}
+ .tasks-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+ .tasks-head strong{font-size:24px;letter-spacing:-.03em}
+ .tasks-head a{color:var(--accent);font-size:15px;font-weight:600}
+ .tasks-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+ .tasks-body>div{border-top:1px solid var(--line);padding:12px 0 8px}
+ .tasks-body p{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;line-height:1.2;color:var(--ink);margin:0 0 6px}
+ .tasks-body svg{color:var(--accent);flex:none}
+ .tasks-body a{display:block;text-decoration:none;color:var(--ink2);font-size:15px;line-height:1.32;padding:5px 0}
+ .tasks-body a:hover,.tasks-body a:focus-visible{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+}
+@media(prefers-reduced-motion:no-preference){
+ @view-transition{navigation:auto}
+ ::view-transition-old(root),::view-transition-new(root){animation-duration:.16s;animation-timing-function:ease-out}
+ .start-grid a,.tasks a,.digest a{transition:background-color .16s ease,color .16s ease,border-color .16s ease,transform .16s ease}
+ @media(hover:hover){
+  .start-grid a:hover{transform:translateY(-2px)}
+  .tasks-body a:hover{transform:translateX(3px)}
+ }
+ .start-grid a:active{transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){
+ .start-grid a,.tasks a,.digest a{transition:none!important}
+}
+.start-grid a:focus-visible,.tasks a:focus-visible,.digest a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 </style>
 <!-- vizual-v3.0a: стили и скрипты главной — пятью файлами вместо 17 (partials/sborka.json, tests/sobrat_js.py) -->
 <link rel="stylesheet" href="/css/b/ds.48f13371c7.css">
@@ -598,7 +682,7 @@ html:not(.rezhim-otcheta) .hero .uv{width:100%;margin-top:0}
 <meta name="apple-mobile-web-app-title" content="Делоскоп">
 <script>!function(d,t){try{t=localStorage.tema}catch(e){}t=t=="auto"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):t=="light"?t:"dark";d.dataset.theme=t;if(t=="dark"&&(t=document.querySelector("meta[name=theme-color]")))t.content="#0A1733"}(document.documentElement)</script>
 <meta name="deloskop-rezhim" content="beta">
-<style data-tema>[data-theme=dark] .top{background:rgba(10,23,51,0.86)}[data-theme=dark] .btn{color:#081229}[data-theme=dark] .btn:hover{color:#081229}[data-theme=dark] .check button{color:#081229}[data-theme=dark] .note.err{color:#FF7B72}[data-theme=dark] .row{border-top:1px solid #223A6B}[data-theme=dark] .row .bad{color:#FF7B72}[data-theme=dark] .pill.medium{background:#2E220C}[data-theme=dark] .pill.high{background:#3A1513;color:#FF7B72}[data-theme=dark] .report-actions button{border:1px solid #223A6B}[data-theme=dark] .report-actions .btn-doc{color:#081229}[data-theme=dark] .report-actions .btn-doc:hover{color:#081229}[data-theme=dark] .tagnew{background:#16357A}[data-theme=dark] .plan.pro{background:#102248}[data-theme=dark] .badge{color:#081229}[data-theme=dark] .period button.on{background:#102248}[data-theme=dark] .cta2:hover{background:rgba(217,180,90,0.06)}[data-theme=dark] .cta.primary{color:#081229}[data-theme=dark] .cta.primary:hover{color:#081229}[data-theme=dark] .cta.ghost{border:1px solid #223A6B}[data-theme=dark] .faq details{border-top:1px solid #223A6B}[data-theme=dark] .faq details:last-child{border-bottom:1px solid #223A6B}[data-theme=dark] .fb-btn{background:#102248}[data-theme=dark] .fb-panel{background:#102248}[data-theme=dark] .fb-kinds button,[data-theme=dark] .fb-stars button{background:#102248}[data-theme=dark] .fb-kinds button[aria-pressed="true"]{background:#16357A}[data-theme=dark] .fb-stars button[aria-pressed="true"]{color:#081229}[data-theme=dark] .fb-send{color:#081229}[data-theme=dark] .fb-toast{color:#081229}[data-theme=dark] .fb-toast button{background:#102248}[data-theme=dark] :focus-visible{outline:3px solid rgba(217,180,90,0.45)}[data-theme=dark] .vhod:hover{border-color:#223A6B}[data-theme=dark] .digest-cards a:first-child{background:#D9B45A;border-color:#D9B45A}[data-theme=dark] .z3::after{background:radial-gradient(closest-side,rgba(3,8,22,.42),rgba(255,255,255,0.02))}</style>
+<style data-tema>[data-theme=dark] .top{background:rgba(10,23,51,0.86)}[data-theme=dark] .btn{color:#081229}[data-theme=dark] .btn:hover{color:#081229}[data-theme=dark] .check button{color:#081229}[data-theme=dark] .note.err{color:#FF7B72}[data-theme=dark] .row{border-top:1px solid #223A6B}[data-theme=dark] .row .bad{color:#FF7B72}[data-theme=dark] .pill.medium{background:#2E220C}[data-theme=dark] .pill.high{background:#3A1513;color:#FF7B72}[data-theme=dark] .report-actions button{border:1px solid #223A6B}[data-theme=dark] .report-actions .btn-doc{color:#081229}[data-theme=dark] .report-actions .btn-doc:hover{color:#081229}[data-theme=dark] .tagnew{background:#16357A}[data-theme=dark] .plan.pro{background:#102248}[data-theme=dark] .badge{color:#081229}[data-theme=dark] .period button.on{background:#102248}[data-theme=dark] .cta2:hover{background:rgba(217,180,90,0.06)}[data-theme=dark] .cta.primary{color:#081229}[data-theme=dark] .cta.primary:hover{color:#081229}[data-theme=dark] .cta.ghost{border:1px solid #223A6B}[data-theme=dark] .faq details{border-top:1px solid #223A6B}[data-theme=dark] .faq details:last-child{border-bottom:1px solid #223A6B}[data-theme=dark] .fb-btn{background:#102248}[data-theme=dark] .fb-panel{background:#102248}[data-theme=dark] .fb-kinds button,[data-theme=dark] .fb-stars button{background:#102248}[data-theme=dark] .fb-kinds button[aria-pressed="true"]{background:#16357A}[data-theme=dark] .fb-stars button[aria-pressed="true"]{color:#081229}[data-theme=dark] .fb-send{color:#081229}[data-theme=dark] .fb-toast{color:#081229}[data-theme=dark] .fb-toast button{background:#102248}[data-theme=dark] :focus-visible{outline:3px solid rgba(217,180,90,0.45)}[data-theme=dark] .vhod:hover{border-color:#223A6B}[data-theme=dark] .z3::after{background:radial-gradient(closest-side,rgba(3,8,22,.42),rgba(255,255,255,0.02))}</style>
 </head>
 <body>
 
@@ -734,7 +818,18 @@ html:not(.rezhim-otcheta) .hero .uv{width:100%;margin-top:0}
           <button type="submit">Проверить</button>
         </form>
         <p class="note" id="note" role="status" aria-live="polite">10&nbsp;проверок в&nbsp;день&nbsp;— бесплатно, без&nbsp;регистрации.</p><script>/* zagruzka-v1: открыто адресом отчёта (/?inn=…) — проверка начнётся сразу, поэтому строка под полем с первого кадра «Проверяем по реестрам…». Иначе на телефоне в первый кадр попадала двухстрочная «10 проверок в день…», а через 100–200 мс — однострочная, и всё ниже прыгало на 22 px (CLS). Прежний текст — в data-def: его возвращает «Назад». */(function(n){if(n&&document.documentElement.classList.contains('rezhim-otcheta')){n.setAttribute('data-def',n.textContent);n.textContent='Проверяем по реестрам…'}})(document.getElementById('note'))</script>
-        <p class="doverie-str">У&nbsp;каждого факта&nbsp;— источник и&nbsp;дата. <a class="primer-ssylka" href="/kak-rabotaet/#proverka">Посмотреть пример&nbsp;→</a> <a class="primer-ssylka" href="/novosti/">Деловая&nbsp;лента&nbsp;→</a></p>
+        <nav class="start-grid" aria-label="Быстрый доступ">
+          <a href="/proverit-schet/"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 14l2 2 4-5"/></svg>Проверить счёт</a>
+          <a href="/sravnit/"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6v15H4z M14 5h6v15h-6z M7 9v1 M17 9v1"/></svg>Сравнить</a>
+          <a href="/proverka-spiska/"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11M9 12h11M9 19h11M3 5h1M3 12h1M3 19h1"/></svg>Список&nbsp;ИНН</a>
+          <a href="/kontragenty-iz-vypiski/"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 17v-6h3v6M11 17V4h3v13M17 17V8h3v9"/></svg>Выписка</a>
+          <a href="/nalogi/"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5 M10 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>Налоги</a>
+          <a href="/skoraya-115-fz/"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6q0 6 8 11 8-5 8-11V5z M9 11l2 2 4-4"/></svg>115&#8209;ФЗ</a>
+          <a href="/novosti/"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h14v14H5a2 2 0 0 1-2-2z M17 9h4v8a2 2 0 0 1-2 2h-2 M7 9h6M7 13h6"/></svg>Новости</a>
+          <a href="/zhurnal/"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Журнал</a>
+          <a href="/vse-vozmozhnosti/"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"/></svg>Все&nbsp;услуги</a>
+        </nav>
+        <p class="doverie-str">У&nbsp;каждого факта&nbsp;— источник и&nbsp;дата. <a class="primer-ssylka" href="/kak-rabotaet/#proverka">Посмотреть пример&nbsp;→</a></p>
         <nav class="directory-entry" aria-labelledby="directory-entry-title">
           <h2 class="directory-entry__title" id="directory-entry-title"><a href="/company/">Справочник организаций <span aria-hidden="true">→</span></a></h2>
           <p class="directory-entry__text">Реквизиты, финансы, источники и&nbsp;даты сведений.</p>
@@ -747,6 +842,15 @@ html:not(.rezhim-otcheta) .hero .uv{width:100%;margin-top:0}
         </nav>
       </div>
 
+      <nav class="tasks" aria-label="Услуги по задачам"><div class="tasks-head"><strong>Что вам нужно?</strong><a href="/vse-vozmozhnosti/">Все услуги →</a></div><div class="tasks-body">
+        <div><p><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4h10v16M14 9h6v11M8 8h2M8 12h2M8 16h2M2 20h20"/></svg>Выбрать поставщика</p><a href="/company/">Найти компанию</a><a href="/sravnit/">Сравнить по&nbsp;ИНН</a><a href="/reyting/">Рейтинг компаний</a><a href="/proverka-spiska/">Проверить список</a></div>
+        <div><p><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 14l2 2 4-5"/></svg>Оформить сделку</p><a href="/proverit-schet/">Проверить счёт</a><a href="/pasport/">Паспорт компании</a><a href="/delopis/">Подготовить договор</a><a href="/kontragenty-iz-vypiski/">Проверить выписку</a></div>
+        <div><p><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 12 3 21 9H3z M6 12v5 M12 12v5 M18 12v5 M3 20h18"/></svg>Банк и&nbsp;налоги</p><a href="/skoraya-115-fz/">Запрос банка по&nbsp;115&#8209;ФЗ</a><a href="/nalichnye/">Проверить снятие наличных</a><a href="/kak-vidit-bank/">Как меня видит банк</a><a href="/nalogi/">Налоговые риски</a></div>
+        <div><p><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Быть в&nbsp;курсе</p><a href="/novosti/">Новости бизнеса</a><a href="/zhurnal/">Журнал Делоскопа</a><a href="/praktika/">Судебная практика</a><a href="/115-fz/">Памятки по&nbsp;115&#8209;ФЗ</a></div>
+        <div><p><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l1 12H3z M9 8V4h6v4 M4 12q8 4 16 0M12 13v3"/></svg>Кабинет и&nbsp;условия</p><a href="/cabinet.html">История и&nbsp;слежение</a><a href="/tarify/">Условия и&nbsp;тарифы</a><a href="/partneram/">Для&nbsp;партнёров</a></div>
+        <div><p><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .1 0M15 15l6 6M7 10l2 2 4-4"/></svg>О&nbsp;проверке</p><a href="/kak-rabotaet/#proverka">Посмотреть пример</a><a href="/indeks/">Методика оценки</a><a href="/tochnost/">Точность оценки</a></div>
+      </div></nav>
+      <!--novosti--><aside class="digest" aria-labelledby="digest-title"><div class="digest-head"><h2 id="digest-title">Новости бизнеса</h2><a href="/novosti/">Все новости →</a></div><div class="digest-cards"><a href="/novosti/#ckad-hlyupino"><span>Экономика · 13 декабря 2026</span><b>Хлюпино — Звенигород. Как с 15 декабря изменится цена рейса по ЦКАД</b></a><a href="/novosti/#patent-2027"><span>Налоги · 11 декабря 2026</span><b>Патент на 2027 год. Какие доходы сложить до подачи заявления</b></a><a href="/novosti/#bez-karty"><span>Платежи · 3 декабря 2026</span><b>Как понять, выгодно ли принимать оплату по QR-коду</b></a></div><div class="digest-foot"><a href="/zhurnal/">Читать журнал Делоскопа →</a></div></aside><!--/novosti-->
       <div class="pf" id="portfel" role="region" aria-labelledby="pf-h" hidden></div>
       <div class="report ex" aria-label="Пример отчёта о проверке" data-oborot>
         <header class="ex-hd">
@@ -855,7 +959,6 @@ html:not(.rezhim-otcheta) .hero .uv{width:100%;margin-top:0}
     </div>
   </section>
 
-  <!--novosti--><aside class="digest" aria-labelledby="digest-title"><div class="wrap"><div class="digest-head"><h2 id="digest-title">Деловая лента</h2><a href="/novosti/">Все материалы →</a></div><div class="digest-cards"><a href="/novosti/#ckad-hlyupino"><span>Экономика · 13 декабря 2026</span><b>Хлюпино — Звенигород. Как с 15 декабря изменится цена рейса по ЦКАД</b></a><a href="/novosti/#patent-2027"><span>Налоги · 11 декабря 2026</span><b>Патент на 2027 год. Какие доходы сложить до подачи заявления</b></a><a href="/novosti/#bez-karty"><span>Платежи · 3 декабря 2026</span><b>Как понять, выгодно ли принимать оплату по QR-коду</b></a></div></div></aside><!--/novosti-->
   <!--rynok-glavnaya--><script>(function(){try{var s=document.getElementById('rynok'),R={"tekst": "Для сравнения, по рынку в целом: около четверти счетов в\u00a02026 году оплачивают с\u00a0опозданием (СПАРК-Интерфакс). О платёжной дисциплине этой компании эта цифра ничего не говорит.", "do": "2027-02-09"};if(Date.now()>=Date.parse(R['do']+'T00:00:00+03:00')){if(s)s.hidden=true;window.DLK_RYNOK=null}else window.DLK_RYNOK=R}catch(e){}})()</script><!--/rynok-glavnaya-->
 
 

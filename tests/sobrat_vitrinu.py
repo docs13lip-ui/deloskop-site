@@ -241,6 +241,8 @@ def POKAZY(koren=KOREN):
 
 
 def kak(x):
+    if x["id"] == "zhurnal":
+        return '<p class="vit-e__go"><a class="vit-lnk" href="/novosti/">Новости бизнеса<span aria-hidden="true">→</span></a></p>'
     pokaz = POKAZY().get(x["id"])
     if not pokaz:
         return ""
@@ -362,10 +364,25 @@ def blok(d, h="h1"):
     zal = d["zal"]
     zhivye = [x for x in ex if x["status"] != "razrabotka"]
     budushie = [x for x in ex if x["status"] == "razrabotka"]
-    karta = "".join(
-        '<li><a href="#%s" class="vit-k%s">%s<span>%s</span></a></li>' % (
-            e(x["id"]), " vit-k--b" if x["status"] == "razrabotka" else "", geroj(x["geroj"], "vit-k__g"), t(x["kratko"]))
-        for x in ex)
+    # Для каждой карточки доступен якорь, включая ещё не выпущенные продукты.
+    by_id = {x["id"]: x for x in ex}
+    used = set()
+    blocks = []
+    for group in d["gruppy"]:
+        rows = []
+        for key in group["ids"]:
+            if key not in by_id or key in used:
+                raise Oshibka("Проверьте разделы каталога для " + key)
+            used.add(key)
+            x = by_id[key]
+            if (x["status"] == "razrabotka") != group.get("future", False):
+                raise Oshibka("Проверьте статус в каталоге для " + key)
+            rows.append('<li><a href="#%s" class="vit-k%s">%s<span>%s</span></a></li>' % (
+                e(key), " vit-k--b" if group.get("future") else "", geroj(x["geroj"], "vit-k__g"), t(x["kratko"])))
+        blocks.append('<div><p>%s</p><ul>%s</ul></div>' % (t(group["title"]), "".join(rows)))
+    if used != set(by_id):
+        raise Oshibka("У каждого продукта должен быть раздел каталога")
+    karta = "".join(blocks)
     kl = ritm(len(zhivye))
     zalhtml = "".join(eksponat(x, i + 1, kl[i + 1]) for i, x in enumerate(zhivye))
     cd = d.get("chto_dalshe") or {}
@@ -382,7 +399,10 @@ def blok(d, h="h1"):
         '<section class="vit" id="vitrina" aria-labelledby="vitrina-h"><div class="wrap">'
         '<header class="vit__head"><p class="eyebrow">%s</p><%s class="h2" id="vitrina-h">%s</%s><p class="lead">%s</p></header>' % (
             t(zal["nad"]), h, t(zal["zag"]), h, t(zal["lead"])) +
-        '<nav class="vit__karta" aria-label="Карта витрины"><ul>%s</ul></nav>' % karta +
+        '<nav class="vit-links" aria-label="Перейти сразу"><a href="/company/">Компании</a>'
+        '<a href="/sravnit/">Сравнение</a><a href="/proverit-schet/">Счёт</a><a href="/nalogi/">Налоги</a>'
+        '<a href="/novosti/">Новости</a><a href="/zhurnal/">Журнал</a></nav>'
+        '<nav class="vit__karta" aria-label="Карта витрины">%s</nav>' % karta +
         '<ol class="vit__zal">%s</ol>%s</div></section>' % (zalhtml, skoro) +
         ld(ex) + KON
     )

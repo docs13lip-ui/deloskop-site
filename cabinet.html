@@ -63,6 +63,7 @@ ul.list .nm span{color:var(--muted);font-size:13px}
 .sogl input{width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:var(--accent);cursor:pointer}
 .sogl a{white-space:nowrap}
 .oferta-vhod{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--muted)}
+#pisma{scroll-margin-top:100px}
 #pisma .sogl{margin:12px 0}
 #pismaNote:empty{display:none}
 /* vhody-v2-sait: «или» + кнопки Яндекс ID / VK ID — только когда API говорит, что ключи вставлены */
@@ -356,7 +357,7 @@ ul.list .nm span{color:var(--muted);font-size:13px}
     <!-- golos-klienta-v1: «Чего не хватает в Делоскопе?» — карточку рисует js/golos.js после входа -->
     <section class="card" id="golos" hidden></section>
 
-    <section class="card" id="pisma" hidden tabindex="-1" style="scroll-margin-top:100px">
+    <section class="card" id="pisma" hidden>
       <h2>Письма Делоскопа</h2>
       <p class="sub"><a href="/zhurnal/">Открыть журнал</a> · <a href="/novosti/">Новости бизнеса</a></p>
       <div id="pismaTelo"></div>
@@ -648,6 +649,7 @@ ul.list .nm span{color:var(--muted);font-size:13px}
       if(u.email)renderPisma(u);else $('pisma').hidden=true;
       if(otKudaZhurnal&&!$('pisma').hidden){
         otKudaZhurnal=false;
+        $('pisma').tabIndex=-1;
         $('pisma').focus();
       }
       if(window.DlkGolos){try{DlkGolos.kabinet($('golos'),{api:API})}catch(e){}}

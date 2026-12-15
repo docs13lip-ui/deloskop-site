@@ -749,7 +749,11 @@ def sobrat_sajt():
     if opubl:
         stroki = "\n  <url><loc>%s/zhurnal/</loc><lastmod>%s</lastmod></url>" % (SAJT, max(V["data"] for V in opubl))
         stroki += "".join("\n  <url><loc>%s%s</loc><lastmod>%s</lastmod></url>" % (SAJT, url_vypuska(V), V["data"]) for V in opubl)
-        sm = sm.replace("\n</urlset>", stroki + "\n</urlset>", 1)
+        # sobrat_praktika размещает свою группу в конце карты.
+        marker = "\n  <url><loc>" + SAJT + "/praktika/"
+        if marker not in sm:
+            marker = "\n</urlset>"
+        sm = sm.replace(marker, stroki + marker, 1)
     out["sitemap.xml"] = sm
     return out
 

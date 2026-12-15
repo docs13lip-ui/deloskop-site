@@ -167,11 +167,15 @@
 }
 @keyframes vit-f{from{opacity:0;translate:0 -6px}}
 
-/* Телефон: короткая витрина — карта по задачам, крупные сцены ниже, компактные — рядом с заголовком */
+/* Телефон: короткая витрина — карта лентой, крупные сцены ниже, компактные — рядом с заголовком */
 @media (max-width:860px){
  .vit__head{margin-bottom:20px}
- .vit__karta{margin:0 0 28px}
- .vit-k{min-height:48px;white-space:normal}
+ .vit__karta{margin:0 calc(var(--gutter,16px) * -1) 28px}
+ .vit__karta ul{display:flex;gap:8px;margin:0;padding:2px var(--gutter,16px) 6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,black 16px,black calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,black 16px,black calc(100% - 24px),transparent)}
+ .vit__karta ul::-webkit-scrollbar{display:none}
+ .vit__karta li{flex:none;scroll-snap-align:start}
+ .vit-k{min-height:48px;padding-right:14px;white-space:nowrap}
  .vit__zal{gap:28px}
  .vit-e{gap:16px}
  .vit-e--k .vit-e__scena{aspect-ratio:auto;height:176px}
@@ -283,25 +287,3 @@
 /* glavnaya-6-blokov-v1 (12.11.2026): строку-вход .vit-vhod с главной сняли — её стили удалены */
 /* vse-vozmozhnosti-v1 (30.10.2026, схема А): на главной вместо зала — одна строка-вход на /vse-vozmozhnosti/; там же — блок показов */
 .vv .vit{padding-top:24px}
-
-/* Каталог открыт целиком, без скрытых пунктов за краем экрана. */
-.vit__karta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:16px;margin-bottom:40px}
-.vit__karta p{font-size:16px;font-weight:600;line-height:1.25;color:var(--ink);margin:0 0 10px}
-.vit__karta ul{display:grid;grid-template-columns:minmax(0,1fr);margin:0;gap:6px}
-.vit__karta .vit-k{padding:4px 8px;gap:8px;min-height:48px;border-radius:12px}
-.vit__karta .vit-k__g{width:32px;height:32px;flex:0 0 32px}
-@media(max-width:540px){
- .vit__karta{grid-template-columns:minmax(0,1fr);gap:18px}
- .vit__karta ul{grid-template-columns:repeat(2,minmax(0,1fr))}
- .vit__karta .vit-k{height:100%;padding:6px;gap:5px;font-size:13px;overflow-wrap:anywhere}
- .vit__karta .vit-k__g{width:24px;height:24px;flex-basis:24px}
-}
-
-.vit-links{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 24px}
-.vit-links a{color:var(--accent);font-weight:600;line-height:1.4;padding:8px 0}
-@media(max-width:540px){
- .vit-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:20px}
- .vit-links a{display:flex;align-items:center;justify-content:center;min-height:44px;font-size:14px;border:1px solid var(--line);border-radius:10px}
- .vit__head{gap:10px;margin-bottom:14px}
- .vit__head .lead{font-size:16px}
-}

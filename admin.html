@@ -190,6 +190,67 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 #mediaList b{color:var(--ink2)}
 #mediaNews time{font-variant-numeric:tabular-nums}
 #mediaMore{width:100%;margin-top:8px}
+
+/* Сводная аналитика, только для администратора. */
+.an{padding:0;overflow:hidden;font-variant-numeric:tabular-nums}
+.an>summary{list-style:none;background:var(--ink);color:#fff;cursor:pointer;display:flex;align-items:center;gap:14px;padding:22px 28px}
+.an>summary::-webkit-details-marker{display:none}
+.an>summary:focus-visible{outline:3px solid #E4C478;outline-offset:-5px}
+.an>summary:after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 6px 5px auto;flex-shrink:0}
+.an[open]>summary:after{transform:rotate(225deg);margin-bottom:-4px}
+.an>summary svg{color:#E4C478;flex-shrink:0}
+.an>summary strong{font-weight:600;letter-spacing:-.03em;font-size:clamp(20px,3vw,25px);display:block;line-height:1.24}
+.an>summary small{display:block;color:#D2DCF0;font-size:13px;margin-top:3px}
+.an-pad{padding:0 28px 20px}
+.an-line{display:flex;gap:8px 12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.an-update{padding:14px 0 16px}
+.an-update button{padding:7px 15px;font-size:14px}
+.an-status{font-size:13px;color:var(--ink2);flex:1 1 152px}
+.an-status[data-error]{color:var(--bad)}
+.an-pulse{background:#F1F5FC;border-radius:16px;padding:17px 19px}
+.an h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-.025em;line-height:1.25}
+.an small,.an p{margin:0;color:var(--muted);font-size:13px}
+.an dl{margin:12px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.an dt{font-size:13px;color:var(--ink2)}
+.an dd{margin:2px 0 0;font-size:23px;font-weight:600;letter-spacing:-.04em;line-height:1.15;overflow-wrap:anywhere}
+.an .an-pulse dd{font-size:29px}
+.an-badge{display:inline-flex;align-items:center;gap:6px;border-radius:24px;padding:4px 10px;font-size:12px;font-weight:500;line-height:1.35;color:var(--warn);background:var(--warn-bg)}
+.an-badge:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.an-ok{background:var(--ok-bg);color:var(--ok)}
+.an-off{background:#EFF1F5;color:var(--ink2)}
+.an-err{background:var(--bad-bg);color:var(--bad)}
+.an-range{padding:21px 0 13px}
+.an-range h3{font-size:20px;margin-bottom:4px}
+.an-provider{border:1px solid var(--line);border-radius:16px;padding:18px 19px;min-width:0;display:flex;flex-direction:column}
+.an-provider small{margin-top:5px}
+.an-provider .an-foot{margin-top:auto;padding-top:14px}
+.an-provider a{display:inline-flex;align-items:center;gap:5px;font-weight:500;color:#164985;font-size:14px;padding:6px 0}
+.an-provider svg{width:15px;height:15px;flex-shrink:0}
+.an-provider a:hover{text-decoration:underline}
+.an-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 0}
+.an-pair dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+.an-traffic dl{grid-template-columns:repeat(4,minmax(0,1fr))}
+.an-traffic dl>div:last-child dd{color:#145A48}
+.an-tracks{border-top:1px solid #E5E8EF;padding-top:14px;margin-top:16px}
+.an-tracks h4{font-size:14px;margin:0;font-weight:600}
+.an .an-own dd,.an-own strong{font-size:19px}.an .an-own p{margin-top:12px}
+@media(min-width:710px){.an .an-own dl{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.an-tracks ul{display:grid;list-style:none;padding:0;gap:7px;margin:9px 0 0}
+.an-tracks li{display:grid;align-items:center;grid-template-columns:60px minmax(0,1fr) minmax(46px,max-content);gap:10px;font-size:13px;color:var(--ink2)}
+.an-tracks i{height:8px;background:#F0F2F7;border-radius:8px;overflow:hidden}
+.an-tracks b{display:block;background:#27578B;height:100%;border-radius:8px}
+.an-tracks li:first-child b{background:#17735F}
+.an-tracks strong{font-weight:600;text-align:right}
+.an .an-bottom{border-top:1px solid var(--line);padding-top:15px;margin-top:17px}
+@media(max-width:690px){
+.an>summary{padding:19px 16px;gap:10px}.an>summary svg{width:26px}.an>summary small{font-size:12px}
+.an-pad{padding:0 14px 18px}.an-pair{grid-template-columns:1fr}
+.an .an-traffic dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+.an-pulse,.an-provider{padding:15px}.an .an-pulse dd{font-size:24px}
+.an dl{gap:10px}.an-update button{padding:7px 12px}
+.an dd{font-size:21px}.an dt{font-size:12px}
+}
+@media(max-width:420px){.an .an-pulse dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -225,6 +286,23 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
       </div>
     </section>
 
+
+    <details class="card an" id="admAnalytics" hidden open>
+      <summary>
+        <svg width="35" height="35" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+          <path d="M4 28v-6m8 6V16m8 12v-8m8 8V13M4 14l8-7 8 4 8-8"/><path d="M22 3h6v6"/>
+        </svg>
+        <span><strong>Посещаемость и поиск</strong><small>Проверки, регистрации и переходы из поисковиков</small></span>
+      </summary>
+      <div class="an-pad">
+        <div class="an-line an-update">
+          <span class="an-status" id="anStatus" role="status" aria-live="polite">Загружаем сводку…</span>
+          <button type="button" class="btn" id="anRefresh">Обновить</button>
+        </div>
+        <div id="anOutput"></div>
+        <p class="an-bottom">Пока панель видна, обновляем сводку каждую минуту. Источники передают данные с задержкой. Прочерк означает, что показатель неизвестен.</p>
+      </div>
+    </details>
 
     <details class="card" id="cbrNews" hidden>
       <summary>Банк России · материалы на&nbsp;проверку</summary>
@@ -461,6 +539,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   }
   function loadSummary(){return call('/api/admin/summary').then(function(j){
     var s=j.summary;isAdmin=j.me.role==='admin';
+    if(!isAdmin&&window.DlkAnalytics)DlkAnalytics.stop();
     $('me').textContent=j.me.email;$('myrole').textContent=ROLES[j.me.role];$('myrole').className='rolepill '+j.me.role;
     $('sUsers').textContent=s.users;$('sNew').textContent=s.users_7d;$('sActive').textContent=s.active_1d;
     $('sToday').textContent=s.checks_today;$('sWeek').textContent=s.checks_7d;$('sFb').textContent=Number.isSafeInteger(s.feedback_new)&&s.feedback_new>=0?s.feedback_new:'—';
@@ -588,6 +667,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   function vojti(){
     $('loading').hidden=true;$('adm').hidden=false;
     var A=function(){return isAdmin},tiho=function(){};
+    if(isAdmin&&window.DlkAnalytics)blok(function(){return DlkAnalytics.start(call,A)},tiho);
     if(isAdmin&&window.DlkCbrNews)blok(function(){return DlkCbrNews.start(call,A)},tiho);
     if(isAdmin&&window.DlkMediaNews)blok(function(){return DlkMediaNews.start(call,A)},tiho);
     if(isAdmin&&window.DlkAutonomy)blok(function(){return DlkAutonomy.start(call,A)},tiho);
@@ -615,6 +695,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 <script src="/js/admin-pult.js"></script>
 <script src="/js/admin-segodnya.js"></script>
 <script src="/js/admin-vk-stena.js"></script>
+<script src="/js/admin-analytics.js"></script>
 <script src="/js/admin-cbr-news.js"></script>
 <script src="/js/admin-media-news.js"></script>
 <script src="/js/admin-autonomy.js"></script>

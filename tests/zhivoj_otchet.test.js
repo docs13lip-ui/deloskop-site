@@ -12,38 +12,53 @@ const JS = chitat('js/zhivoj-otchet.js');
 const CSS = chitat('css/otchet.css');
 const INDEX = chitat('index.html');
 
-function modul() {
+function modul(d) {
   const W = { matchMedia: () => ({ matches: true }) };
-  new Function('window', 'document', JS)(W, {});
+  new Function('window', 'document', JS)(W, d);
   return W.DlkZhivoj;
 }
 
 test('модуль в пакете главной, index.html зовёт его при «Проверить» и внутри перехода к отчёту', () => {
   const sb = JSON.parse(chitat('partials/sborka.json'));
   assert.ok(sb.pakety.glavnaya.includes('js/zhivoj-otchet.js'));
-  assert.match(INDEX, /if\(!proverkaNomera&&window\.DlkZhivoj\)try\{DlkZhivoj\.zhdu\(note,v\)\}catch\(e\)\{\}report\.classList\.add\('loading'\)/);
+  assert.match(INDEX, /if\(window\.DlkZhivoj\)try\{DlkZhivoj\.zhdu\(note\)\}catch\(e\)\{\}report\.classList\.add\('loading'\)/);
   // проявление — в том же обновлении, что и render: класс попадает в новый снимок перехода, а не после него
   assert.match(INDEX, /perehod\(function\(\)\{if\(moj!==nomerProverki\)return;render\(x\.j,o\);if\(window\.DlkZhivoj\)try\{DlkZhivoj\.pojav\(report\)\}catch\(e\)\{\}\}\)/);
-  // Уточняем реестры только при поиске по ИНН, тип регистрации нельзя вывести из длины служебного ключа.
-  assert.ok(INDEX.includes("note.textContent='Проверяем по реестрам…';if(!proverkaNomera&&window.DlkZhivoj)"));
+  // В индикатор не передаются ни номер, ни служебный ключ регистрации.
+  assert.ok(INDEX.includes("note.textContent='Проверяем по реестрам…';if(window.DlkZhivoj)try{DlkZhivoj.zhdu(note)}"));
 });
 
-test('реестры в строке ожидания; у ИП — ЕГРИП и без ГИР БО; галочек «готово» до ответа нет', () => {
-  const Z = modul();
-  assert.deepStrictEqual(Z.reestry('7707083893'), ['ЕГРЮЛ', 'ГИР БО', 'суды', 'ФССП', 'ФНС', 'ЕИС']);
-  assert.deepStrictEqual(Z.reestry('500100732259'), ['ЕГРИП', 'суды', 'ФССП', 'ФНС', 'ЕИС']);
-  assert.ok(!/[✓✔]|получено|готово/i.test(JS.slice(JS.indexOf('function zhdu'), JS.indexOf('function pojav'))), 'до ответа ничего не отмечаем');
-  assert.match(JS, /setAttribute\('aria-hidden', 'true'\)/, 'разделители скрыты от диктора');
+test('ожидание ИП и компании одинаково, без списка источников, процентов и преждевременного итога', () => {
+  function elem(tag) {
+    return { tag, children: [], style: {setProperty(k,v){this[k]=v;}},
+      appendChild(child) {this.children.push(child);}, setAttribute(k,v){this[k]=v;} };
+  }
+  const Z = modul({createElement:elem});
+  for (const q of ['7707083893','500100732259','reg-sample']) {
+    const note = {textContent:'Проверяем по реестрам…',firstChild:{},insertBefore(child,ref){
+      assert.strictEqual(ref,this.firstChild); this.start=child;
+    }};
+    Z.zhdu(note, q);
+    assert.strictEqual(note.textContent,'Проверяем по реестрам…');
+    assert.strictEqual(note.start['aria-hidden'],'true');
+    assert.strictEqual(note.start.children.length,5);
+    note.start.children.forEach((bar,i)=>{
+      assert.strictEqual(bar.className,'zh-ist__i');
+      assert.strictEqual(bar.style['--i'],i);
+      assert.ok(!bar.textContent);
+    });
+  }
+  assert.ok(!/[✓✔%]|получено|готово|ЕГРЮЛ|ЕГРИП|ФНС|ЕИС|ФССП|ГИР БО|суды/i.test(JS.slice(JS.indexOf('function zhdu'), JS.indexOf('function pojav'))));
 });
 
-test('css: только opacity/transform, «Уменьшить движение» всё гасит, свет строки — вторым слоем (основной текст не тускнеет)', () => {
+test('css: только opacity/transform, «Уменьшить движение» всё гасит, двигается только декоративная волна', () => {
   const kadry = [...CSS.matchAll(/@keyframes (zh-[\w-]+)\{((?:[^{}]*\{[^}]*\})+)\}/g)];
   assert.deepStrictEqual(kadry.map((m) => m[1]).sort(), ['zh-akk', 'zh-ist', 'zh-pereliv', 'zh-pojav']);
   for (const [, imya, telo] of kadry) for (const p of telo.match(/[a-z-]+(?=:)/g)) assert.ok(['opacity', 'transform'].includes(p), imya + ': ' + p);
   const tiho = CSS.match(/@media \(prefers-reduced-motion:reduce\)\{\.zh-ist__i::after[^\n]*/);
   assert.ok(tiho, 'блок reduce');
   for (const s of ['.zh-ist__i::after', '.report.loading::after', '.ot-vd--pojav .ot-vt>*', '.report.ot details[open]>:not(summary)']) assert.ok(tiho[0].includes(s), 'reduce: ' + s);
-  assert.match(CSS, /\.zh-ist__i::after\{content:attr\(data-t\);position:absolute[^}]*opacity:0;animation:zh-ist/);
+  assert.match(CSS, /\.zh-ist__i::after\{content:"";position:absolute[^}]*opacity:0;animation:zh-ist/);
   assert.ok(!/\.zh-ist__i\{[^}]*opacity/.test(CSS), 'основное слово не прозрачное — контраст строки');
   assert.match(CSS, /\.report\.loading::after\{[^}]*pointer-events:none[^}]*animation:zh-pereliv[^;}]* \.25s infinite/);
   assert.match(CSS, /\[data-theme=dark\] \.report\.loading::after\{--zh-pereliv:var\(--mat-pereliv-t,#D9B45A1F\)\}/, 'в тёмной — латунный перелив на самом ::after (sostoyaniya-latun-v1)');

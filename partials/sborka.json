@@ -10,6 +10,7 @@
     ],
     "glavnaya-stil": [
       "css/otchet.css",
+      "css/brief-report.css",
       "css/perehod.css",
       "css/vitrina.css",
       "css/directory-entry.css",
@@ -70,6 +71,7 @@
       "indeks/indeks.js",
       "js/indeks-otvet.js",
       "js/pereslat.js",
+      "js/brief-report.js",
       "js/otchet.js",
       "js/lipkaya.js",
       "js/sledit.js",

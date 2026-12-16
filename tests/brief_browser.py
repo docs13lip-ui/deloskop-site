@@ -30,7 +30,7 @@ def check(browser, width):
     ctx = browser.new_context(offline=True, service_workers='block', reduced_motion='reduce',
                               viewport={'width': width, 'height': 850}, is_mobile=mobile, has_touch=mobile)
     ctx.add_init_script("localStorage.dlk_cookies=JSON.stringify({v:'need', t:Date.now()})")
-    calls, errors = [], []
+    calls, errors, delayed = [], [], []
 
     def serve(route):
         req = route.request
@@ -53,6 +53,12 @@ def check(browser, width):
             calls.append(inn)
             if inn not in NAMES:
                 return route.abort()
+            if inn == SECOND:
+                if calls.count(SECOND) in (1, 4):
+                    delayed.append((route, h))
+                    return
+                if calls.count(SECOND) == 2:
+                    return route.fulfill(headers=h, status=503, json={})
             return route.fulfill(headers=h, json=answer(inn))
         return route.fulfill(headers=h, json={})
 
@@ -84,6 +90,21 @@ def check(browser, width):
         field = page.locator('#inn')
         field.fill(inn)
         field.press('Enter')
+        if inn == SECOND:
+            # Ни во время запроса, ни после отказа не должны остаться чужие цифры или кнопки.
+            pending = page.locator('.report[aria-busy=true]')
+            expect(pending).to_be_visible()
+            expect(pending.locator('.company')).to_be_hidden()
+            expect(page.locator('.report .ot-act')).to_have_count(0)
+            expect(pending).not_to_contain_text(NAMES[FIRST])
+            route, h = delayed.pop()
+            route.fulfill(headers=h, status=503, json={})
+            retry = page.locator('#note .note-povtor')
+            expect(retry).to_be_visible(timeout=7000)
+            expect(page.locator('.report')).not_to_contain_text(NAMES[FIRST])
+            expect(page.locator('.report .ot-act')).to_have_count(0)
+            expect(field).to_have_value(SECOND)
+            retry.click()
         expect(brief).to_contain_text(NAMES[inn])
         expect(brief).to_be_visible()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -118,7 +139,19 @@ def check(browser, width):
         switch(True)
         if inn == SECOND:
             switch(False)
-    assert calls == [FIRST, SECOND] and not errors, (calls, errors)
+    assert calls == [FIRST, SECOND, SECOND, SECOND], calls
+    page.go_back()
+    expect(brief).to_contain_text(NAMES[FIRST])
+    expect(page.locator('.report[aria-busy]')).to_have_count(0)
+    field.fill(SECOND)
+    field.press('Enter')
+    expect(page.locator('.report[aria-busy]')).to_be_visible()
+    page.go_back()
+    expect(page.locator('.report[aria-busy]')).to_have_count(0)
+    expect(page.locator('.report.ex .company')).to_be_visible()
+    delayed.pop()[0].abort()
+    expect(page.locator('#note .zh-ist__wave')).to_have_count(0)
+    assert calls[-2:] == [FIRST, SECOND] and not errors, (calls, errors)
     ctx.close()
     print(f'{width}px OK: кратко, полностью, печать, смена компании.')
 

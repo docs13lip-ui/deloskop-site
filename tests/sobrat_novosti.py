@@ -157,7 +157,7 @@ def page(rows, sources):
     top = top.replace('/css/zhurnal.css','/novosti/style.css?v=4').replace('</head>', '''<link rel="alternate" type="application/rss+xml" title="Деловая лента — Делоскоп" href="/novosti/rss.xml">
 <script src="/novosti/yuan.js" defer></script>
 <script src="/novosti/fees.js" defer></script>
-<script src="/novosti/feed.js?v=4" defer></script>
+<script src="/novosti/feed.js?v=5" defer></script>
 <script src="/novosti/goals.js" defer></script>
 </head>''')
     cover = next(x for x in rows if x['id'] == COVER)

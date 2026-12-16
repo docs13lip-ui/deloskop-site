@@ -89,3 +89,7 @@ button.kr-row:hover,button.kr-row:focus-visible{background:var(--accent-soft)}
  .kr-pair-row+.kr-pair-row{border-top:1px solid var(--line)}
 }
 @media print{.kr-zoom,.kr-help,.kr-field,#kr-list,#kr-more,#kr-modes,.kr-pick,#kr-chosen:not([hidden]){display:none}}
+
+.co .kr-index-link{border:0;background:none;color:var(--accent);font:inherit;font-weight:500;cursor:pointer;text-align:left;padding:0;min-height:44px}
+.co .co-kat__sp .kr-index-link{flex:1;margin-block:-10px;padding-block:10px}
+.co .kr-index-link:hover,.co .kr-index-link:focus-visible{text-decoration:underline;text-underline-offset:.2em}

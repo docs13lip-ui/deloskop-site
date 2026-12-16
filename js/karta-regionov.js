@@ -223,6 +223,49 @@
     svg.appendChild(pin);
     const picker = companyPicker(make, el('results'), el('links'), el('list-title'), choices);
 
+    // В индексе учтены все страницы каталога. Без отдельной страницы
+    // региона открываем только доступную на этой карте выборку.
+    const back = make('button', '← К списку регионов');
+    back.type = 'button';
+    back.className = 'kr-index-link';
+    back.hidden = true;
+    el('list-title').before(back);
+    let fromIndex = null;
+    back.addEventListener('click', () => {
+      if (!fromIndex) return;
+      const {button, area, industry, other, mode} = fromIndex;
+      fromIndex = null;
+      official = mode;
+      selected = area;
+      sector.value = industry;
+      second.value = other;
+      draw(); center();
+      const details = button.closest('details');
+      if (details) details.open = true;
+      button.focus({preventScroll: true});
+      button.scrollIntoView({block: 'center'});
+    });
+    const byRegion = new Map(areas.map(area => [area.name, area.code]));
+    doc.querySelectorAll('#po-regionam ~ * li > span:first-child').forEach(label => {
+      const name = label.textContent.trim(), code = byRegion.get(name);
+      const indexCount = Number(label.nextElementSibling?.textContent.replace(/\s/g, ''));
+      if (!code) return;
+      const button = make('button', name);
+      button.type = 'button';
+      button.className = 'kr-index-link';
+      button.setAttribute('aria-controls', 'kr-results');
+      button.setAttribute('aria-label', name + ' · показать на карте');
+      button.addEventListener('click', () => {
+        fromIndex = {button, area: selected, industry: sector.value, other: second.value, mode: official};
+        official = false;
+        sector.value = '';
+        select(code);
+        draw(); center();
+        reveal(null, code, indexCount);
+      });
+      label.replaceWith(button);
+    });
+
     function showBatch() {
       const list = el('links'), start = cursor;
       for (const item of filtered.slice(start, start + 8)) {
@@ -237,16 +280,27 @@
       if (start && list.children[start]) list.children[start].firstChild.focus();
     }
 
-    function reveal(form, code = selected) {
+    function reveal(form, code = selected, indexCount = null) {
+      const viaIndex = indexCount !== null;
       const region = regions[code];
       filtered = region.items.filter(x => !form || x.form === form);
-      if (!filtered.length) return;
+      if (!filtered.length && !viaIndex) return;
+      back.hidden = !viaIndex;
+      el('index-note')?.remove();
       el('list-title').textContent = [region.name, sectors.get(sector.value), forms[form], cards(filtered.length)].filter(Boolean).join(' · ');
+      if (viaIndex && (!filtered.length || indexCount > filtered.length)) {
+        const note = make('p', filtered.length
+          ? 'На карте только карточки с этой страницы. В списке регионов учтены и другие страницы каталога.'
+          : 'В выборке карты пока нет карточек этого региона. Список регионов учитывает и другие страницы каталога.');
+        note.className = 'caption';
+        el('list-title').after(note);
+        note.id = 'kr-index-note';
+      }
       el('links').replaceChildren();
       cursor = 0; showBatch();
       el('results').hidden = false;
       el('list-title').focus({preventScroll: true});
-      (picker.panel.hidden ? el('results') : picker.panel).scrollIntoView({block: 'start'});
+      (viaIndex || picker.panel.hidden ? el('results') : picker.panel).scrollIntoView({block: 'start'});
     }
 
     function display(code) {

@@ -352,6 +352,15 @@ var API=(location.hostname.endsWith('deloskop.ru')?'https://api.deloskop.ru':'')
 var $=function(id){return document.getElementById(id)};
 var drop=$('drop'),file=$('file'),out=$('out'),msg=$('msg'),seg=$('regime');
 var state={parsed:null,regime:'osn',res:null,risk:null,remote:null,locked:0,showAll:false,demo:false,kom:null,fizBez:{},fizVse:false};
+// Текущая выписка меняется только при загрузке или выборе примера.
+// Смена налогового режима сохраняет выписку и ту же проверку поставщиков.
+var versiya=0,proveryaem=false,itogChteniya='';
+function novayaVypiska(demo){
+  versiya++;proveryaem=false;itogChteniya='';
+  state.parsed=null;state.res=null;state.risk=null;state.remote=null;
+  state.locked=0;state.showAll=false;state.demo=demo;state.fizBez={};state.fizVse=false;
+  file.value='';out.hidden=true;out.innerHTML='';msg.textContent='';
+}
 /* vyplaty-fiz-v1: флаг vyplaty_fiz (решение команды 11.11 п. 2). vkl:false — блок «Выплаты физлицам» не показывается */
 var VYPLATY={vkl:true};
 /* «Комментарий команды»: только утверждённые [команда] тексты; нет текстов или файла — страница как раньше */
@@ -427,7 +436,7 @@ function render(){
     '<p class="note">Суммы НДС взяты из назначений платежей; где НДС не указан, вычет не считаем. Пени в сумму на кону не входят. Это автоматический разбор, а не заключение налогового консультанта.</p>';
   out.hidden=false;
   if(window.DeloFincentr&&!state.demo)DeloFincentr.pokazat(out,state.parsed,r);
-  var c=$('check');if(c)c.onclick=checkRegistry;
+  knopkaProverki();
   var a=$('all');if(a)a.onclick=function(){state.showAll=true;render()};
 }
 function fact(v,k){return '<div class="fact"><b>'+v+'</b><span>'+k+'</span></div>'}
@@ -492,44 +501,66 @@ function supCard(s){
 }
 
 /* проверка по реестрам: только ИНН, по убыванию суммы */
-function checkRegistry(){
+function knopkaProverki(){
   var btn=$('check');
+  if(!btn)return;
+  btn.onclick=checkRegistry;
+  btn.disabled=proveryaem;
+  btn.textContent=proveryaem?'Проверяем…':'Проверить поставщиков по реестрам';
+}
+function checkRegistry(){
+  if(!state.res||state.demo||proveryaem)return;
+  var v=versiya;
   var inns=state.res.suppliers.filter(function(s){return s.inn&&s.innValid}).map(function(s){return s.inn});
   if(!inns.length)return;
   if(!API){msg.textContent='Проверка по реестрам работает на deloskop.ru.';return}
-  btn.disabled=true;btn.textContent='Проверяем…';
+  proveryaem=true;knopkaProverki();
   fetch(API+'/api/shield/counterparties',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({inns:inns.slice(0,500)})})
     .then(function(res){return res.json().catch(function(){return {}}).then(function(j){return {s:res.status,j:j}})})
     .then(function(x){
+      if(v!==versiya)return;
+      proveryaem=false;knopkaProverki();
       if(x.s===200&&x.j.items){
+        msg.textContent=itogChteniya;
         state.risk={};state.remote={};
         x.j.items.forEach(function(it){state.risk[it.inn]=it.risk_level;state.remote[it.inn]=it});
         state.locked=x.j.locked||0;render();
         out.querySelector('.stake').scrollIntoView({behavior:'smooth',block:'start'});
-      }else if(x.s===404){btn.disabled=false;btn.textContent='Проверить поставщиков по реестрам';
+      }else if(x.s===404){
         msg.innerHTML='Пакетная проверка включается в ближайшем обновлении. Пока откройте досье любого поставщика по ссылке в карточке.';}
-      else{btn.disabled=false;btn.textContent='Проверить поставщиков по реестрам';
+      else{
         // лимит на сегодня — общий экран js/limit.js; «Войти» не обещаем (вход лимит не поднимает)
         if(x.s===429){msg.innerHTML='';if(window.dlkLimit){dlkLimit.pokazat(msg,{stranica:'vypiska',dop:'Разбор выписки выше — полный; реестры проверим, когда лимит обновится.'});return;}
           msg.textContent='На сегодня бесплатные проверки закончились. Завтра — снова 10.';return;}
         msg.innerHTML=esc(x.j.detail||'Проверка не удалась. Попробуйте ещё раз.')+(x.s===402?' <a href="/tarify/">Тарифы</a>':'');}
     })
-    .catch(function(){btn.disabled=false;btn.textContent='Проверить поставщиков по реестрам';msg.textContent='Нет связи с сервером. Разбор выписки выше — полный, реестры проверим позже.'});
+    .catch(function(){
+      if(v!==versiya)return;
+      proveryaem=false;knopkaProverki();
+      msg.textContent='Нет связи с сервером. Разбор выписки выше — полный, реестры проверим позже.';
+    });
 }
 
 /* файлы */
 function readFiles(files){
   files=[].slice.call(files||[]);if(!files.length)return;
+  novayaVypiska(false);
+  var v=versiya;
   msg.textContent='Читаем выписку у вас в браузере…';
   Promise.all(files.map(function(f){return f.arrayBuffer().then(function(b){return E.parse(E.decode(b))})}))
     .then(function(list){
+      if(v!==versiya)return;
       var good=list.filter(function(p){return p.ok});
       if(!good.length){msg.textContent='Не нашли платежей. Нужен файл обмена с 1С (.txt, начинается с «1CClientBankExchange»): в интернет-банке — «Выписка → Экспорт в 1С».';out.hidden=true;return}
-      msg.textContent=good.length<list.length?'Часть файлов не похожа на выписку 1С — их пропустили.':'';
-      state.parsed=good;state.risk=null;state.remote=null;state.locked=0;state.showAll=false;state.demo=false;state.fizBez={};state.fizVse=false;recalc();
+      msg.textContent=itogChteniya=good.length<list.length?'Часть файлов не похожа на выписку 1С — их пропустили.':'';
+      state.parsed=good;recalc();
       out.scrollIntoView({behavior:'smooth',block:'start'});
     })
-    .catch(function(){msg.textContent='Не получилось прочитать файл. Выгрузите выписку ещё раз в формате 1С.'});
+    .catch(function(){
+      if(v!==versiya)return;
+      novayaVypiska(false);
+      msg.textContent='Не получилось прочитать файл. Выгрузите выписку ещё раз в формате 1С.';
+    });
 }
 file.onchange=function(){readFiles(file.files)};
 ['dragenter','dragover'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.add('over')})});
@@ -557,7 +588,8 @@ $('demo').onclick=function(){
     d(10,'14.08.2026','1200000.00',me,'7700000016','ООО «Пример»','Выдача наличных по чеку на хозяйственные нужды').replace('Платежное поручение','Денежный чек'),
     d(11,'28.08.2026','300000.00','30232810000000000001','','','Снятие наличных в банкомате по корпоративной карте'),
     'КонецФайла'].join('\n');
-  state.parsed=[E.parse(t)];state.risk=null;state.remote=null;state.locked=0;state.showAll=false;state.demo=true;state.fizBez={};state.fizVse=false;msg.textContent='';recalc();
+  novayaVypiska(true);
+  state.parsed=[E.parse(t)];recalc();
   out.scrollIntoView({behavior:'smooth',block:'start'});
 };
 window.__kontr={state:state,render:render};

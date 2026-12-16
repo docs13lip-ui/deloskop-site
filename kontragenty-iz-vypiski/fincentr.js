@@ -364,8 +364,10 @@
   }
   function pokazat(out, parsedList, res) {
     if (!out || !parsedList || !E) return Promise.resolve(false);
+    // Пока загружался флаг, на месте результата могла появиться другая выписка.
+    var first = out.firstElementChild;
     return flag().then(function (on) {
-      if (!on) return false;
+      if (!on || out.firstElementChild !== first) return false;
       var s;
       try { s = svodka(parsedList); } catch (e) { return false; }   // ошибка — экран «Кому вы платите» остаётся как был
       if (!s.scheta.length) return false;

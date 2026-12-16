@@ -9,9 +9,16 @@
   function todayIso() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function money(v) { var n = parseFloat(String(v || '').replace(/[^\d,.]/g, '').replace(',', '.')); return isFinite(n) ? n : 0; }
 
-  var st = { sc: '', form: 'ooo', eventDate: '', dueDate: '', zskBank: 'mery', turnover: '', payroll: '', ops: [], checked: {}, lf: {}, letterEdited: false, letter: '', stmt: null };
+  var st = { sc: '', form: 'ooo', eventDate: '', dueDate: '', zskBank: 'mery', turnover: '', payroll: '', ops: [], checked: {}, lf: {}, drafts: {}, stmt: null };
   try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved && typeof saved === 'object') for (var k in saved) st[k] = saved[k]; } catch (e) { /* приватный режим */ }
   if (st.zskBank !== 'net_mer') st.zskBank = 'mery'; /* старые сохранения 'cb'/'bank' → безопасный путь через комиссию */
+  // Один адресат — один ручной черновик. Автоматический текст собираем из полей.
+  function draftKey(sc) { return sc === 'zsk' ? sc + ':' + st.zskBank : sc; }
+  if (!st.drafts || typeof st.drafts !== 'object' || Array.isArray(st.drafts)) st.drafts = {};
+  // Сохранённое письмо старой версии принадлежит прежней ситуации, даже при переходе по ?s=.
+  if (st.sc && st.letterEdited && typeof st.letter === 'string') st.drafts[draftKey(st.sc)] = st.letter;
+  delete st.letterEdited;
+  delete st.letter;
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* ничего */ } }
 
   function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, 1800); }
@@ -21,7 +28,12 @@
   function paintSc() { scBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.sc === st.sc)); }); }
   scBtns.forEach(function (b) {
     b.addEventListener('click', function () {
-      st.sc = b.dataset.sc; st.letterEdited = false; paintSc(); paintStepB(); save();
+      if (st.sc !== b.dataset.sc) {
+        $('out').hidden = true;
+        $('out').textContent = '';
+        st.sc = b.dataset.sc;
+      }
+      paintSc(); paintStepB(); save();
       $('stepB').hidden = false;
       $('stepB').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -143,7 +155,7 @@
     }).join('') + '</div>');
 
     h.push('<div class="sec letter"><h3>' + esc(letterTitle(p.scenario)) + '</h3><div class="grid noprint">' + letterFields(p.scenario) + '</div>' +
-      '<div class="f" style="margin-top:14px"><label for="letter">Черновик — можно править прямо здесь</label><textarea id="letter" spellcheck="true"></textarea></div>' +
+      '<div class="f" style="margin-top:14px"><label for="letter">Черновик — можно править прямо здесь</label><p id="draftHint" class="note noprint" hidden>Вы изменили текст вручную. Сверьте адресата и приложения. Изменения в полях не попадут в письмо, пока вы не пересоберёте его.</p><textarea id="letter" aria-describedby="draftHint" spellcheck="true"></textarea></div>' +
       '<div class="acts"><button type="button" class="pri" id="copy">Скопировать</button><button type="button" id="dl">Скачать для Word</button><button type="button" id="pr">Распечатать план и письмо</button><button type="button" id="rebuild" hidden>Пересобрать из полей</button></div></div>');
 
     h.push('<div class="sec"><h3>Чего не делать</h3><ul class="dont">' + p.dont.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>');
@@ -196,13 +208,18 @@
   }
   function wire(sc) {
     var ta = $('letter');
-    ta.value = st.letterEdited && st.letter ? st.letter : composeLetter(sc);
-    $('rebuild').hidden = !st.letterEdited;
-    function regen() { if (!st.letterEdited) { ta.value = composeLetter(sc); st.letter = ta.value; save(); } }
+    var key = draftKey(sc);
+    function edited() { return typeof st.drafts[key] === 'string'; }
+    function showEditState() { $('rebuild').hidden = $('draftHint').hidden = !edited(); }
+    function regen() { if (!edited()) ta.value = composeLetter(sc); }
+    ta.value = edited() ? st.drafts[key] : composeLetter(sc);
+    showEditState();
     document.querySelectorAll('#out [data-lf]').forEach(function (el) { el.addEventListener('input', function () { st.lf[el.dataset.lf] = el.value; save(); regen(); }); });
     document.querySelectorAll('#out [data-doc]').forEach(function (c) { c.addEventListener('change', function () { if (c.checked) st.checked[c.dataset.doc] = 1; else delete st.checked[c.dataset.doc]; save(); regen(); }); });
-    ta.addEventListener('input', function () { st.letterEdited = true; st.letter = ta.value; $('rebuild').hidden = false; save(); });
-    $('rebuild').addEventListener('click', function () { st.letterEdited = false; ta.value = composeLetter(sc); st.letter = ta.value; this.hidden = true; save(); });
+    ta.addEventListener('input', function () { st.drafts[key] = ta.value; showEditState(); save(); });
+    $('rebuild').addEventListener('click', function () {
+      delete st.drafts[key]; regen(); showEditState(); save();
+    });
     $('copy').addEventListener('click', function () {
       var done = function () { toast('Скопировано'); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, function () { ta.select(); document.execCommand('copy'); done(); });
@@ -223,5 +240,5 @@
   if (!st.eventDate) { $('eventDate').value = todayIso(); }
   if (st.sc) { $('stepB').hidden = false; }
   var q = new URLSearchParams(location.search).get('s');
-  if (q && S.SCENARIOS[q]) { st.sc = q; paintSc(); paintStepB(); $('stepB').hidden = false; }
+  if (q && Object.prototype.hasOwnProperty.call(S.SCENARIOS, q)) { st.sc = q; paintSc(); paintStepB(); $('stepB').hidden = false; }
 })();

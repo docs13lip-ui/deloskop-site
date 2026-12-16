@@ -11,7 +11,7 @@ var OTKR = 7, OPECH = 8;
 var KACH = [7, 6, 7, 9];
 var PAR0 = 10, PARN = 13;
 var SHAG_MS = 170, PRIMER_MS = 2800;
-var PRIMERY = ['ИНН, название или реквизиты', 'ИНН — 10 или 12 цифр', 'Название компании', 'БИК банка', 'Реквизиты из счёта'];
+var PRIMERY = ['ИНН или название', 'ИНН — 10 или 12 цифр', 'Название компании', 'БИК банка', 'Реквизиты из счёта'];
 function kadr(sost, shag, nx) {
 if (sost === 'opechatka') return OPECH;
 if (shag != null) return KACH[shag % KACH.length];

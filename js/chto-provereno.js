@@ -85,7 +85,7 @@
     OZHIDAEM.forEach(function (p) {
       if (p.id === 'egrul') {
         if (c.inn && (c.status || c.name_full || c.name_short))
-          polucheno.push({ id: p.id, nazv: ip ? 'Сведения ЕГРИП: статус, дата регистрации, виды деятельности' : p.nazv, ist: ip ? 'ЕГРИП' : 'ЕГРЮЛ', data: dataRu(r.checked_at) });
+          polucheno.push({ id: p.id, nazv: ip ? 'Сведения ЕГРИП: статус, дата регистрации, виды деятельности' : p.nazv, ist: ip ? 'ЕГРИП' : 'ЕГРЮЛ', data: dataRu(r.egrul_data === undefined ? r.checked_at : r.egrul_data) });
         else ne.push({ id: p.id, nazv: p.nazv, sam: [{ tekst: 'egrul.nalog.ru', url: 'https://egrul.nalog.ru/' }] });
         return;
       }
@@ -106,10 +106,30 @@
     // внешние реестры: получено только при ответе источника (found / not_found), иначе — «не проверяли» + «проверьте сами»
     var dm = r.damia || {};
     vneshnie(opt.razdely).forEach(function (v) {
-      var otvet = v.damia.map(function (k) { return dm[k]; }).filter(function (b) { return b && (b.status === 'found' || b.status === 'not_found'); });
-      if (otvet.length) polucheno.push({ id: v.id, nazv: v.nazv, ist: otvet[0].istochnik || '', data: dataRu(otvet[0].data_svedeniy) });
+      // Дата, источник и факт проверки относятся к конкретному ответу, а не ко всей группе.
+      var otvet = v.damia.filter(function (k) {
+        var b = dm[k];
+        return b && !b.iz_egryul && !b.ustarelo && (b.status === 'found' || b.status === 'not_found');
+      });
+      if (otvet.length) {
+        var nazv = { sudy: 'Арбитражные суды', bankrotstvo: 'Сообщения о банкротстве',
+          priostanovki: 'Приостановки операций', mery: 'Обеспечительные меры', kontrakty: 'Госконтракты', rnp: 'РНП' };
+        var adres = { sudy: 'kad.arbitr.ru', bankrotstvo: 'bankrot.fedresurs.ru', kontrakty: '/contract/', rnp: '/dishonestsupplier/' };
+        v.damia.forEach(function (k) {
+          var b = dm[k], stroka = { id: v.damia.length > 1 ? k : v.id, nazv: nazv[k] || v.nazv };
+          if (otvet.indexOf(k) >= 0) {
+            stroka.ist = b.istochnik || '';
+            stroka.data = dataRu(b.data_svedeniy);
+            polucheno.push(stroka);
+          } else if (!b || b.status !== 'not_applicable') {
+            stroka.sam = v.sam.filter(function (a) { return !adres[k] || a.url.indexOf(adres[k]) >= 0; });
+            ne.push(stroka);
+          }
+        });
+        return;
+      }
       // стоп-листы приходят строкой светофора (список Банка России, перечни Росфинмониторинга) — с датой она уже в «Получено»
-      else if (v.id === 'stoplisty' && sig.some(function (s) { return s.as_of && STOP.test(s.title); })) return;
+      if (v.id === 'stoplisty' && sig.some(function (s) { return s.as_of && STOP.test(s.title); })) return;
       else ne.push({ id: v.id, nazv: v.nazv, sam: v.sam });
     });
     return { polucheno: polucheno, ne_proveryali: ne, na: dataRu(r.checked_at) };

@@ -178,9 +178,9 @@
       : rs === 'stale' ? { t: 'Реестр недобросовестных поставщиков', z: (rnp.status_do === 'not_found' ? 'записей не нашли' + (rd ? ' по данным на' + NB + rd : '') + '. Сведения' : 'Сведения' + (rd ? ' на' + NB + rd : '')) + ' не' + NB + 'обновлялись больше месяца', href: rnpSami(inn) }
       : { t: 'Реестр недобросовестных поставщиков', z: 'не проверено' + (rnp && typeof rnp.prichina === 'string' && rnp.prichina ? ': ' + rnp.prichina : '') };
     if (st !== 'found' && rs !== 'found') {
-      if (!b) { o.vid = 'ne'; o.tekst = 'Не проверили: реестр контрактов ЕИС не ответил.'; return o; }
-      if (st === 'not_found') { o.vid = 'pusto'; o.tekst = 'Не нашли контрактов, где компания — поставщик' + (dmy(b.data_svedeniy) ? ', на' + NB + dmy(b.data_svedeniy) : '') + (rs === 'not_found' ? '; в РНП записей не нашли' + (rd && rd !== dmy(b.data_svedeniy) ? ' по данным на' + NB + rd : '') : '') + '.'; return o; }
-      o.vid = 'ne'; o.tekst = st === 'stale' ? 'Сведения устарели' + (dmy(b.data_svedeniy) ? ' (на' + NB + dmy(b.data_svedeniy) + ')' : '') + ' — откройте ЕИС сами.' : 'Не проверили: реестр контрактов ЕИС сегодня не ответил.'; return o;
+      if (!b) { o.vid = 'ne'; o.tekst = 'Контракты не проверены.'; return o; }
+      if (st === 'not_found') { o.vid = 'pusto'; o.tekst = 'Не нашли контрактов, где компания — поставщик' + (dmy(b.data_svedeniy) ? ', на' + NB + dmy(b.data_svedeniy) : '') + (rs === 'not_found' ? '; в РНП записей не нашли' + (rd && rd !== dmy(b.data_svedeniy) ? ' по данным на' + NB + rd : '') : '; РНП не проверен') + '.'; return o; }
+      o.vid = 'ne'; o.tekst = st === 'stale' ? 'Сведения устарели' + (dmy(b.data_svedeniy) ? ' (на' + NB + dmy(b.data_svedeniy) + ')' : '') + ' — откройте ЕИС сами.' : 'Не проверили контракты.'; return o;
     }
     var d = (st === 'found' && b.dannye) || {}, vs = st === 'found' ? num(d.vsego) : st === 'not_found' ? 0 : null, pz = d.po_zakonam || {};
     var sp = (Array.isArray(d.poslednie) ? d.poslednie : []).filter(function (x) { return x && (x.nomer || x.data); }).map(function (x) {
@@ -191,7 +191,7 @@
     sp.sort(function (a, b2) { return a.kd < b2.kd ? 1 : a.kd > b2.kd ? -1 : 0; });
     o.vid = 'est';
     var kd = dmy(b && b.data_svedeniy);
-    o.kratko = (vs !== null ? chislo(vs) + NB + skl(vs, 'контракт или договор', 'контракта и договора', 'контрактов и договоров') + ', где компания — поставщик' + (kd ? ' (ЕИС, на' + NB + kd + ')' : '') : 'контракты есть')
+    o.kratko = (vs !== null ? chislo(vs) + NB + skl(vs, 'контракт или договор', 'контракта и договора', 'контрактов и договоров') + ', где компания — поставщик' + (kd ? ' (ЕИС, на' + NB + kd + ')' : '') : st === 'found' ? 'Контракты есть' : st === 'stale' ? 'Данные о контрактах устарели' : 'Контракты не проверены')
       + (rs === 'found' ? ' · есть запись в' + NB + 'реестре недобросовестных поставщиков' + (rd ? ' на' + NB + rd : '') : '');
     o.fakty = [];
     ['44', '223'].forEach(function (z) { var n = pz[z] && num(pz[z].vsego); if (n !== null && n !== undefined) o.fakty.push({ t: ZAKON[z], z: chislo(n) }); });

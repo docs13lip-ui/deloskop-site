@@ -54,14 +54,14 @@ test('без istochniki.js полнота та же, что с ним; отве�
   assert.ok(!/суды|приставы/.test(b.p.tekst.join(' ')), b.p.tekst.join(' '));
 });
 
-test('без istochniki.js блок без ответа — «не проверяли в этот раз», а «не подключён» — только когда блока нет', () => {
+test('без istochniki.js блок без ответа — «не проверяли в этот раз», отсутствие блока не говорит о подключении', () => {
   bezIstochnikov((Q2) => {
     const G = Q2.gruppy(otvet());
     const nb = G.find((g) => g.id === 'nalog_bi');
     assert.strictEqual(nb.status, 'not_connected');
     assert.match(nb.tekst.replace(/ /g, ' '), /^Не проверяли в этот раз\.$/);
     const r = otvet(); delete r.damia.sudy;
-    assert.match(Q2.gruppy(r).find((g) => g.id === 'kad').tekst, /не\s+подключён/);
+    assert.strictEqual(Q2.gruppy(r).find((g) => g.id === 'kad').tekst, 'Не проверено.');
   });
 });
 

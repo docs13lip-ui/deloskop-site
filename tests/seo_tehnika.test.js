@@ -96,7 +96,7 @@ function marshrut(fayl, put) {
 test('404.html: короткие адреса и карточки ведёт так же, как главная', () => {
   const sluchai = [
     ['/cabinet', '/cabinet.html'], ['/cabinet/', '/cabinet.html'], ['/report?id=7', '/report.html?id=7'],
-    ['/admin', '/admin.html'], ['/company/7707083893/', '/?inn=7707083893'], ['/company/7707083893-sberbank/', '/?inn=7707083893'],
+    ['/admin', '/admin.html'], ['/company/7707083893/', '/?inn=7707083893'], ['/company/7707083893', '/?inn=7707083893'],
   ];
   for (const [put, zhdem] of sluchai) {
     assert.strictEqual(marshrut('404.html', put), zhdem, '404.html ' + put);
@@ -104,7 +104,7 @@ test('404.html: короткие адреса и карточки ведёт т�
   }
 });
 test('404.html: сама на себя не уводит, ИП (12 цифр) и чужие адреса остаются на «нет такой страницы»', () => {
-  for (const put of ['/404.html', '/404.html?s=%2Fx', '/company/770708389312/', '/nalogi/net-takoj/', '/company/']) {
+  for (const put of ['/404.html', '/404.html?s=%2Fx', '/company/7707083893-sberbank/', '/company/7707083893/net/', '/company/770708389312/', '/nalogi/net-takoj/', '/company/']) {
     assert.strictEqual(marshrut('404.html', put), null, put);
   }
   assert.ok(chitat('404.html').indexOf('Настоящая 404') < chitat('404.html').indexOf('<title>'));

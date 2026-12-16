@@ -39,7 +39,7 @@ const SVEZHEE = () => I.dopolnit(otvet('2026-10-15T09:00:00Z', '2026-10-14T04:08
 test('реестр: копия в js/istochniki.js совпадает с data/istochniki.json', () => {
   const R = JSON.parse(chitat('data/istochniki.json'));
   const izJson = {};
-  R.istochniki.filter((x) => x.damia).forEach((x) => { izJson[x.id] = { damia: x.damia, ustarelo_dney: x.ustarelo_dney, sostoyanie: x.sostoyanie }; if (x.zamorozhen_s) izJson[x.id].s = x.zamorozhen_s; });
+  R.istochniki.filter((x) => x.damia).forEach((x) => { izJson[x.id] = { damia: x.damia, ustarelo_dney: x.ustarelo_dney, sostoyanie: x.sostoyanie }; if (x.zamorozhen_s) izJson[x.id].s = x.zamorozhen_s; if (x.po_otvetu) izJson[x.id].po_otvetu = x.po_otvetu; });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(I.REESTR)), izJson);
   assert.deepStrictEqual(Object.keys(R.statusy), I.STATUSY);
 });

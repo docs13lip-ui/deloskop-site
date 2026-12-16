@@ -413,7 +413,7 @@ function render(){
   var cta='';
   if(!state.demo){
     if(!checked)cta='<div class="cta"><button type="button" id="check">Проверить поставщиков по реестрам</button><span>Уйдут только ИНН. Три главных — бесплатно</span></div>';
-    else if(state.locked)cta='<div class="cta"><button type="button" onclick="location.href=\'/cabinet.html#plans\'">Открыть всех '+n+'</button><span>Проверены '+ex.risk.checked+' из '+n+'. Остальные — в подписке</span></div>';
+    else if(state.locked)cta='<div class="cta"><a class="btn" href="#suppliers">К списку поставщиков</a><span>Проверено по реестрам: '+ex.risk.checked+' из '+n+'. Досье можно открыть отдельно по ИНН.</span></div>';
   }else cta='<div class="cta"><span>Это пример с вымышленными компаниями. Загрузите свою выписку — покажем ваших поставщиков.</span></div>';
 
   var facts='<div class="facts">'+
@@ -428,7 +428,7 @@ function render(){
   // nds-porog-v1: сводка «у порога НДС» — поставщики-организации на упрощёнке с доходом за 2025 год от 15 до 20 млн ₽ (js/bez-nds.js)
   var npN=state.remote&&window.DlkBezNds&&DlkBezNds.uPorogaVypiski?DlkBezNds.uPorogaVypiski(r.suppliers.map(function(s){return s.inn?state.remote[s.inn]:null})):0;
   var np=npN?'<div class="sig info" data-nds-porog="'+npN+'">У порога НДС — '+npN+'&nbsp;'+plural(npN,'поставщик','поставщика','поставщиков')+' на упрощёнке: доход за 2025 год от 15 до 20&nbsp;млн&nbsp;₽ при пороге освобождения от НДС 20&nbsp;млн&nbsp;₽ (п.&nbsp;1 ст.&nbsp;145 НК РФ). Если доход за 2026 год превысит порог, в 2027 году освобождения не будет — спросите их о НДС в счетах 2027 года.</div>':'';
-  var sup='<div class="block"><h2>Поставщики</h2>'+np+list.map(supCard).join('')+
+  var sup='<div class="block"><h2 id="suppliers" tabindex="-1" style="scroll-margin-top:120px">Поставщики</h2>'+np+list.map(supCard).join('')+
     (r.suppliers.length>10&&!state.showAll?'<button type="button" class="more-btn" id="all">Показать всех — '+r.suppliers.length+'</button>':'')+'</div>';
 
   var og=K&&/class="kom /.test(flows+sup)?K.ogovorkaHtml():'';

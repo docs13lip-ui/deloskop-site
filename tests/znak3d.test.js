@@ -66,7 +66,7 @@ test('js/znak3d.js: без холста и WebGL, без сети и храни�
   assert.match(kod, /input\.setAttribute\('placeholder'/, 'примеры — подсказка поля, не его значение');
   assert.doesNotMatch(kod, /input\.value\s*=/, 'значение поля модуль не меняет');
   for (const p of Z.PRIMERY) assert.ok(!/\d{10}/.test(p) && !/!/.test(p), 'пример без настоящего ИНН и без «!»: ' + p);
-  assert.strictEqual(Z.PRIMERY[0], 'ИНН, название или реквизиты', 'первый пример = подсказка из разметки');
+  assert.strictEqual(Z.PRIMERY[0], 'ИНН или название', 'первый пример = подсказка из разметки');
 });
 
 test('стили: место под знак задано заранее, вне режима отчёта; плоский знак невидим, но в разметке; телефон — по центру; reduce-motion; печать', () => {

@@ -674,7 +674,7 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
 </style>
 <!-- vizual-v3.0a: стили и скрипты главной — пятью файлами вместо 17 (partials/sborka.json, tests/sobrat_js.py) -->
 <link rel="stylesheet" href="/css/b/ds.40af0caed5.css">
-<link rel="stylesheet" href="/css/b/glavnaya-stil.54a602c531.css">
+<link rel="stylesheet" href="/css/b/glavnaya-stil.615cdad442.css">
 <script src="/js/b/yadro.bacc2dfefb.js" defer></script>
 <script src="/js/b/glavnaya.3e462daeb2.js" defer></script>
 <link rel="icon" type="image/png" sizes="120x120" href="/favicon-120.png">
@@ -1235,13 +1235,20 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
     var u=OTCHET_PUT?'/otchet/'+inn+'/':'/?inn='+inn;
     try{if(innIzAdresa()===String(inn))history.replaceState({dlkInn:String(inn)},'',u);else history.pushState({dlkInn:String(inn)},'',u);}catch(e){}}
   function bezOtcheta(){document.documentElement.classList.remove('rezhim-otcheta');if(document.readyState==='complete')kogdaPrimer(primerUslovij);}
+  function vosstanovitUzlyPrimera(){report.textContent='';exUzly.forEach(function(n){report.appendChild(n)});report.className=exAtr.c;
+      if(exAtr.a)report.setAttribute('aria-label',exAtr.a);document.body.classList.remove('rezhim-otcheta');}
   function vernutPrimer(){bezOtcheta();if(!exUzly||report.classList.contains('ex'))return;
     if(window.DlkLipkaya)try{DlkLipkaya.snyat()}catch(e){}
-    perehod(function(){report.textContent='';exUzly.forEach(function(n){report.appendChild(n)});report.className=exAtr.c;
-      if(exAtr.a)report.setAttribute('aria-label',exAtr.a);document.body.classList.remove('rezhim-otcheta');}).then(function(){
+    perehod(vosstanovitUzlyPrimera).then(function(){
       note.className='note';note.textContent=def;if(window.Portfel)try{Portfel.obnovit()}catch(e){}kogdaPrimer(primerUslovij);});}
   window.addEventListener('popstate',function(){var inn=innIzAdresa();
-    if(inn){input.value=inn;runCheck(inn,{izIstorii:true});}else vernutPrimer();});
+    if(inn){input.value=inn;runCheck(inn,{izIstorii:true});return;}
+    if(report.hasAttribute('aria-busy')){
+      nomerProverki++;proverkaNomera='';clearTimeout(dolgoT);if(acProverki)acProverki.abort();
+      report.classList.remove('loading');report.removeAttribute('aria-busy');
+      note.className='note';note.textContent=def;
+    }
+    vernutPrimer();});
   // skorost-otveta-v1 (16.11.2026, план 15.11 п. 6): запрос /api/check на главной — со сроком, повтором и без «чужого» ответа.
   // 1) Срок 40 с (AbortController): раньше при зависшем источнике «Проверяем по реестрам…» бежало без конца — человек уходил.
   // 2) Обрыв сети или 502/503/504 (перезапуск сервера при выкладке) — один тихий повтор через 1,5 с. После срока — без повтора
@@ -1272,6 +1279,13 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
     gruzitModuli();if(window.dlkLimit)dlkLimit.ubrat(note);zakrytPodskazki();clearTimeout(oprosT);
     // vizual-v3.1b: компактная шапка отчёта — сразу по нажатию «Проверить», а не когда придёт ответ: сдвиг вёрстки — в ответ на действие человека (не CLS),
     // а ответ API только меняет пример на отчёт на том же месте. Ошибка — шапка возвращается (bezOtcheta).
+    // Данные и действия старой проверки не должны оставаться под новым ИНН даже при ошибке.
+    // Возвращаем сохранённые узлы синхронно, без перехода и без сброса поля ввода.
+    if(exUzly&&!report.classList.contains('ex')){
+      if(window.DlkLipkaya)DlkLipkaya.snyat();
+      if(window.DlkOglavlenie)DlkOglavlenie.snyat();
+      vosstanovitUzlyPrimera();
+    }
     document.documentElement.classList.add('rezhim-otcheta');
     note.className='note';note.textContent='Проверяем по реестрам…';if(window.DlkZhivoj)try{DlkZhivoj.zhdu(note)}catch(e){}report.classList.add('loading');report.setAttribute('aria-busy','true');if(window.dlkGoal)dlkGoal('check_started');
     var moj=++nomerProverki;if(acProverki)try{acProverki.abort()}catch(e){}clearTimeout(dolgoT);

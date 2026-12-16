@@ -55,9 +55,16 @@
     var inn = String((((r || {}).company) || {}).inn || '');
     if (!/^\d{10}$/.test(inn) || !sprav || !Array.isArray(sprav.reestry)) return [];
     var kod = kodOkved(r);
+    var sections = r.dossier && r.dossier.sections;
+    var msp = Array.isArray(sections) && sections.some(function (s) {
+      return s && s.id === 'msp_card' && Array.isArray(s.rows) && s.rows.length;
+    });
     var vse = sprav.reestry.filter(function (x) {
       return x && x.id && x.nazv && x.chto && x.norma && DOMENY.test(x.ssylka || '') && poOkved(x, kod);
     }).map(function (x) {
+      if (x.id === 'msp' && msp) return Object.assign({}, x, {
+        estMsp: true, chto: 'Дата сведений указана в разделе «Компания в реестре МСП». Сверьте статус на дату сделки и сохраните выписку.'
+      });
       return Array.isArray(x.okved) ? Object.assign({}, x, { okvedKod: kod }) : x;
     });
     return vse.filter(function (x) { return x.okvedKod; }).concat(vse.filter(function (x) { return !x.okvedKod; }));
@@ -72,6 +79,9 @@
   function html(spisok, sprav) {
     if (!spisok || !spisok.length) return '';
     var d = dmy((sprav || {}).svereno);
+    var note = spisok.some(function (x) { return x.estMsp; })
+      ? 'Сведения МСП приведены для справки и не влияют на оценку риска.'
+      : 'Эти реестры Делоскоп пока не опрашивает — результат проверки их не учитывает.';
     return '<section class="sut__s rs" data-reestry-sami><h4>Что ещё проверить самим в открытых реестрах</h4><dl>' +
       spisok.map(function (x) {
         return '<div data-reestr="' + esc(x.id) + '"' + (x.okvedKod ? ' data-okved' : '') + '><dt>' + esc(nb(x.nazv)) + '<small>' + esc(nb(x.kogda || '')) + '</small></dt>' +
@@ -80,7 +90,7 @@
           '<small class="rs__m">' + esc(nb([x.okvedKod ? 'по основному ОКВЭД' + NB + x.okvedKod : '', x.kto, x.obnovlenie ? 'обновление: ' + x.obnovlenie : '', x.norma,
             x.okvedKod && dmy(x.svereno) ? 'сверено ' + dmy(x.svereno) : ''].filter(Boolean).join(' · '))) + '</small></dd></div>';
       }).join('') + '</dl>' +
-      '<p>Эти реестры Делоскоп пока не опрашивает — результат проверки их не учитывает.' + (d ? ' Ссылки и нормы сверены ' + d + '.' : '') + '</p></section>';
+      '<p>' + note + (d ? ' Ссылки и нормы сверены ' + d + '.' : '') + '</p></section>';
   }
 
   var CSS = '.rs dt{align-content:start}.rs dt small{margin-top:2px}.rs dd .rs__m{display:block;margin-top:4px;font-size:12px;color:var(--muted,#5B6783)}.rs dd a{color:inherit;text-decoration:underline}';

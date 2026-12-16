@@ -52,6 +52,55 @@ if (sc > 0) out.push([sc, n, r]);
 out.sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; });
 return out.slice(0, 4).map(function (x) { return x[2]; });
 }
+var IP_FRAGMENT = /(?:^|\D)\d{12}(?:\d{3})?(?!\d)/;
+function hasIpFragment(txt) {
+if (IP_FRAGMENT.test(txt)) return true;
+var groups = txt.match(/\d+(?:[\s\u2010-\u2015-]+\d+)*/g) || [];
+return groups.some(function (part) { return [12, 15].includes(cif(part).length); });
+}
+function exactNumber(q) {
+var txt = String(q).trim().replace(/[\u2010-\u2015]/g,'-');
+var m = /^(?:(ИНН(?:\s+ИП)?|ИП(?:\s+ИНН)?|ОГРН\s*ИП|ОГРН|INN(?:\s+IP)?|IP(?:\s+INN)?|OGRN\s*IP|OGRN)\s*[:№#]?\s*)?([\d\s-]+)$/i.exec(txt);
+if (!m && /^\D*\d[\d\s-]*\d\D*$/.test(txt) && [12,15].includes(cif(txt).length)) m=[txt,'',cif(txt)];
+if (!m) return hasIpFragment(txt) ? 'error' : '';
+if (cif(txt).length>15 && hasIpFragment(txt)) return 'error';
+var n = cif(m[2]), label = (m[1] || '').toUpperCase().replace(/\s/g,'');
+if (label && (/^(ИП|IP)$/.test(label) ? ![12,15].includes(n.length) :
+/^(ИННИП|ИПИНН|INNIP|IPINN)$/.test(label) ? n.length !== 12 :
+/^(ИНН|INN)$/.test(label) ? ![10,12].includes(n.length) :
+/(ИП|IP)$/.test(label) ? n.length !== 15 : n.length !== 13)) return 'error';
+if (/^0+$/.test(n) && n.length >= 10) return 'error';
+if (n.length === 12) return innOk(n) ? n : 'error';
+if (n.length === 13 || n.length === 15)
+return /^(?:[15]\d{12}|3\d{14})$/.test(n) && ogrnOk(n) ? n : 'error';
+return '';
+}
+function exactSearch(api, number, send) {
+function info(t, s) { return {g:'Поиск по номеру',t:t,s:s}; }
+function failure(status) {
+if (status===409) return info('Не удалось однозначно сверить регистрацию',
+number.length===12 ? 'Введите ОГРНИП из выписки ЕГРИП.' : 'Сверьте номер с выпиской. Отчёт не открыт.');
+if (status===404) return info('Точного совпадения нет в ответе', 'Сверьте номер и дату выписки.');
+if (status===429) return info('Частые запросы', 'Повторите через минуту.');
+return info('Поиск временно недоступен', 'Повторите поиск позже.');
+}
+if (!api || !number || exactNumber(number)!==number || number==='error') return Promise.resolve(failure(503));
+var ctrl = typeof AbortController==='function' ? new AbortController() : null;
+var timer, timeout = new Promise(function(resolve) {timer = setTimeout(function() {
+if (ctrl) ctrl.abort(); resolve(failure(503)); },12000);});
+var query = send(api+'/api/poisk/nomer',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify(number),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:ctrl?ctrl.signal:undefined})
+.then(function(r){if (!r.ok) return failure(r.status);return r.json().then(function(j){
+var ip = number.length!==13;
+if(!j || !/^reg-[A-Za-z0-9_-]{22}$/.test(j.key) || j.kind!==(ip?'INDIVIDUAL':'LEGAL')) return failure(503);
+var status = j.status==='ACTIVE'?'Действует':j.status==='LIQUIDATED'?'Деятельность прекращена':
+ST[j.status] || 'Статус не указан';
+return {g:'Точное совпадение',t:ip?'Индивидуальный предприниматель':j.title||'Организация',
+s:[status,data(j.date)?'регистрация '+data(j.date):'',j.okved?'ОКВЭД '+j.okved:''].filter(Boolean).join(' · '),
+tag:'Открыть отчёт',reg:j.key};
+});}).catch(function(){return failure(503);});
+return Promise.race([query,timeout]).then(function(r){clearTimeout(timer);return r;});
+}
 function razobrat(raw, razdely) {
 var t = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
 var R = { vid: '', chip: '', hint: '', err: false, exact: false, rows: [], nazvanie: '' };
@@ -59,6 +108,20 @@ if (!t) return R;
 var d = cif(t), bukv = /[a-zа-яё]/i.test(t.replace(/инн|кпп|огрнип|огрн|бик|р\/с|к\/с|сч[её]т|№/gi, ''));
 function row(g, title, sub, o) { o = o || {}; R.rows.push({ g: g, t: title, s: sub, inn: o.inn || '', href: o.href || '', tag: o.tag || '' }); }
 function otchet(inn) { row('Действие', inn.length === 10 ? 'Проверить компанию' : 'Проверить ИП', 'Отчёт по ИНН ' + inn + ' — статус, долги, суды, Индекс', { inn: inn }); }
+var number = exactNumber(t);
+if(number==='error' && !bukv && !hasIpFragment(t) && ![10,12,13,15].includes(d.length)) number='';
+if(number==='error' && !bukv && (d.length===10||d.length===12) && !innOk(d)) number='';
+if(number==='error') {
+R.err=true; R.vid=d.length>=13?'ogrn_oshibka':'inn_oshibka';
+R.chip='Проверьте номер'; R.hint='Проверьте вид документа и контрольные цифры.'; return R;
+}
+if(number) {
+R.exact=true; R.vid=d.length===12?'inn_ip':'ogrn'; R.number=number;
+R.chip=d.length===12?'ИНН предпринимателя':d.length===15?'ОГРНИП':'ОГРН';
+R.hint=d.length===13?'Ищем по точному номеру':'Показываем только сведения реестра';
+R.rows.push({g:'Действие', t:'Найти по номеру', s:'Сверим регистрацию перед проверкой',number:number});
+return R;
+}
 var acc = null, bik = null, inn = null, kpp = null, ogrn = null;
 var grp = (t.match(/\d[\d \-]{7,}\d/g) || []).map(cif).concat(t.match(/\d{9,20}/g) || []);
 grp.forEach(function (g) {
@@ -199,10 +262,11 @@ return f(api + '/api/poisk?q=' + u).then(function (r) { if (!r.ok) throw r.statu
 .then(function (j) { if (!j || typeof j !== 'object') throw 0; return j; }).catch(zapas);
 }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-function deystvie(r) { return !!(r && (r.inn || r.href || r.q)); }
+function deystvie(r) { return !!(r && (r.inn || r.href || r.q || r.number || r.reg)); }
 function sobrat(R, kompanii) {
 var a = (R && R.rows) || [];
 var k = kompanii || [];
+if(R && R.number && k.length) return k;
 var est = k.some(function (r) { return r.inn; });
 return a.filter(function (r) { return !r.razdel && !(r.q && est); }).concat(k, a.filter(function (r) { return r.razdel; }));
 }
@@ -242,7 +306,7 @@ PRIMERY.forEach(function (p) { h += '<button type="button" data-q="' + esc(p[1])
 return h + '</li>';
 }
 function vstavka(s) { return String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300); }
-return { PRIMER_INN: PRIMER_INN, PRIMERY: PRIMERY, cif: cif, innOk: innOk, ogrnOk: ogrnOk, kluchOk: kluchOk, vRus: vRus, norm: norm,
+return { exactNumber:exactNumber, exactSearch:exactSearch, PRIMER_INN: PRIMER_INN, PRIMERY: PRIMERY, cif: cif, innOk: innOk, ogrnOk: ogrnOk, kluchOk: kluchOk, vRus: vRus, norm: norm,
 ischiRazdely: ischiRazdely, razobrat: razobrat, stroki: stroki, chtoSprosit: chtoSprosit, otvet: otvet, zapros: zapros, bankStroka: bankStroka, gorod: gorod, html: html, htmlPusto: htmlPusto,
 deystvie: deystvie, pervoe: pervoe, sobrat: sobrat, vstavka: vstavka, sdelatSchet: sdelatSchet };
 });
@@ -352,8 +416,19 @@ if (r.href && /^\/(?!\/)/.test(r.href)) return r.href;
 return '';
 }
 function vidVybora(r) { return r.inn ? (r.imya ? 'kompaniya' : 'inn') : r.q ? 'nazvanie' : r.razdel ? 'razdel' : 'instrument'; }
+var idSeq=0;
+function findId(number){
+var seq=++idSeq;
+clearTimeout(tmr);lastQ='';items=[{g:'Поиск',t:'Сверяем номер регистрации…',s:''}];risovat();
+P.exactSearch(API,number,fetch.bind(window)).then(function(answer){
+if(seq!==idSeq || !PR || PR.number!==number || P.exactNumber(input.value)!==number || !dlg.open)return;
+items=[answer];risovat();
+});
+}
 function vybrat(i, sposob) {
 var r = rows[i];
+if (r && r.number) { findId(r.number); return true; }
+if (r && r.reg) { zakryt(true); location.href='/#'+r.reg; return true; }
 if (r && r.dopisat) { goal('poisk_vybor', { vid: 'dopisat', mesto: 'okno', sposob: sposob, nomer: i }); input.value = r.q; input.focus(); input.dispatchEvent(new Event('input')); return true; }
 var u = kuda(r);
 if (!u) return false;
@@ -371,7 +446,7 @@ tmr = setTimeout(function () {
 lastQ = q;
 P.zapros(API, qs, fetch.bind(window))
 .then(function (j) {
-if (lastQ !== input.value.trim() || !dlg.open) return;
+if (lastQ !== q || lastQ !== input.value.trim() || !dlg.open) return;
 items = P.otvet(PR, j, window.DlkImya ? window.DlkImya.kavychki : null, q);
 rows = P.sobrat(PR, items); sel = P.pervoe(rows); list.innerHTML = P.html(PR, rows, sel); otmetit();
 }).catch(function () {});
@@ -405,7 +480,7 @@ dlg.innerHTML =
 document.body.appendChild(dlg);
 form = dlg.querySelector('form'); input = dlg.querySelector('input'); list = dlg.querySelector('ul'); sc = dlg.querySelector('.pso__sc');
 dlg.querySelector('.pso__x').addEventListener('click', function () { zakryt(); });
-dlg.addEventListener('close', function () { clearTimeout(tmr); if (SC) SC.vkl(false); if (kto && kto.focus) try { kto.focus(); } catch (e) {} });
+dlg.addEventListener('close', function () { idSeq++; clearTimeout(tmr); if (SC) SC.vkl(false); if (kto && kto.focus) try { kto.focus(); } catch (e) {} });
 dlg.addEventListener('mousedown', function (e) { if (e.target === dlg || e.target === sc) zakryt(); });
 form.addEventListener('submit', function (e) { e.preventDefault(); if (sel >= 0) vybrat(sel, 'enter'); });
 list.addEventListener('mousedown', function (e) {
@@ -419,7 +494,7 @@ var cd = e.clipboardData, s = cd && cd.getData('text');
 if (!s || !/[\r\n\t]/.test(s)) return;
 e.preventDefault(); input.value = P.vstavka(input.value + ' ' + s); input.dispatchEvent(new Event('input'));
 });
-input.addEventListener('input', function () { razd(); items = []; risovat(); podskazki(); });
+input.addEventListener('input', function () { idSeq++; razd(); items = []; risovat(); podskazki(); });
 input.addEventListener('keydown', function (e) {
 if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 if (!rows.length) return;

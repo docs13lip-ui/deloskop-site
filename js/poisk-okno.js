@@ -123,8 +123,19 @@
     return '';
   }
   function vidVybora(r) { return r.inn ? (r.imya ? 'kompaniya' : 'inn') : r.q ? 'nazvanie' : r.razdel ? 'razdel' : 'instrument'; }
+  var idSeq=0;
+  function findId(number){
+    var seq=++idSeq;
+    clearTimeout(tmr);lastQ='';items=[{g:'Поиск',t:'Сверяем номер регистрации…',s:''}];risovat();
+    P.exactSearch(API,number,fetch.bind(window)).then(function(answer){
+      if(seq!==idSeq || !PR || PR.number!==number || P.exactNumber(input.value)!==number || !dlg.open)return;
+      items=[answer];risovat();
+    });
+  }
   function vybrat(i, sposob) {
     var r = rows[i];
+    if (r && r.number) { findId(r.number); return true; }
+    if (r && r.reg) { zakryt(true); location.href='/#'+r.reg; return true; }
     if (r && r.dopisat) { goal('poisk_vybor', { vid: 'dopisat', mesto: 'okno', sposob: sposob, nomer: i }); input.value = r.q; input.focus(); input.dispatchEvent(new Event('input')); return true; }
     var u = kuda(r);
     if (!u) return false;
@@ -143,7 +154,7 @@
       lastQ = q;
       P.zapros(API, qs, fetch.bind(window))
         .then(function (j) {
-          if (lastQ !== input.value.trim() || !dlg.open) return;
+          if (lastQ !== q || lastQ !== input.value.trim() || !dlg.open) return;
           items = P.otvet(PR, j, window.DlkImya ? window.DlkImya.kavychki : null, q);
           rows = P.sobrat(PR, items); sel = P.pervoe(rows); list.innerHTML = P.html(PR, rows, sel); otmetit();
         }).catch(function () {});
@@ -177,7 +188,7 @@
     document.body.appendChild(dlg);
     form = dlg.querySelector('form'); input = dlg.querySelector('input'); list = dlg.querySelector('ul'); sc = dlg.querySelector('.pso__sc');
     dlg.querySelector('.pso__x').addEventListener('click', function () { zakryt(); });
-    dlg.addEventListener('close', function () { clearTimeout(tmr); if (SC) SC.vkl(false); if (kto && kto.focus) try { kto.focus(); } catch (e) {} });
+    dlg.addEventListener('close', function () { idSeq++; clearTimeout(tmr); if (SC) SC.vkl(false); if (kto && kto.focus) try { kto.focus(); } catch (e) {} });
     // нажатие мимо строки и списка (на сцену) — закрыть
     dlg.addEventListener('mousedown', function (e) { if (e.target === dlg || e.target === sc) zakryt(); });
     form.addEventListener('submit', function (e) { e.preventDefault(); if (sel >= 0) vybrat(sel, 'enter'); });
@@ -192,7 +203,7 @@
       if (!s || !/[\r\n\t]/.test(s)) return;
       e.preventDefault(); input.value = P.vstavka(input.value + ' ' + s); input.dispatchEvent(new Event('input'));
     });
-    input.addEventListener('input', function () { razd(); items = []; risovat(); podskazki(); });
+    input.addEventListener('input', function () { idSeq++; razd(); items = []; risovat(); podskazki(); });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         if (!rows.length) return;

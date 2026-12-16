@@ -33,7 +33,7 @@ test('zakrytPodskazki: таймер подсказок снят, поздний 
   assert.match(z, /\(hover:none\) and \(pointer:coarse\)/);
   assert.match(z, /input\.blur\(\)/);
   // поздний ответ подсказок действительно сверяется с lastQ
-  assert.match(h, /if\(lastQ!==input\.value\.trim\(\)\)return;items=P\.otvet/);
+  assert.match(h, /if\(lastQ!==input\.value\.trim\(\)\|\|lastQ!==q\)return;items=P\.otvet/);
 });
 
 test('zakrytPodskazki на деле: телефон — blur, компьютер — фокус остаётся; ответ подсказок после неё не открывает список', () => {

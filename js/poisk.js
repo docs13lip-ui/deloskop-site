@@ -71,6 +71,60 @@
     return out.slice(0, 4).map(function (x) { return x[2]; });
   }
 
+  // Только явный выбор пользователя. По мере набора номера запросов нет.
+  var IP_FRAGMENT = /(?:^|\D)\d{12}(?:\d{3})?(?!\d)/;
+  function hasIpFragment(txt) {
+    if (IP_FRAGMENT.test(txt)) return true;
+    // Отдельно проверяем группы цифр в составной вставке. ИНН юрлица и КПП не склеиваем.
+    var groups = txt.match(/\d+(?:[\s\u2010-\u2015-]+\d+)*/g) || [];
+    return groups.some(function (part) { return [12, 15].includes(cif(part).length); });
+  }
+  function exactNumber(q) {
+    var txt = String(q).trim().replace(/[\u2010-\u2015]/g,'-');
+    var m = /^(?:(ИНН(?:\s+ИП)?|ИП(?:\s+ИНН)?|ОГРН\s*ИП|ОГРН|INN(?:\s+IP)?|IP(?:\s+INN)?|OGRN\s*IP|OGRN)\s*[:№#]?\s*)?([\d\s-]+)$/i.exec(txt);
+    // Вставку «ИП Тестовый ИНН …» с одним номером не передаём в подсказки по названию.
+    if (!m && /^\D*\d[\d\s-]*\d\D*$/.test(txt) && [12,15].includes(cif(txt).length)) m=[txt,'',cif(txt)];
+    // Если есть другие цифры, не угадываем нужную регистрацию и не передаём весь текст в URL.
+    if (!m) return hasIpFragment(txt) ? 'error' : '';
+    if (cif(txt).length>15 && hasIpFragment(txt)) return 'error';
+    var n = cif(m[2]), label = (m[1] || '').toUpperCase().replace(/\s/g,'');
+    if (label && (/^(ИП|IP)$/.test(label) ? ![12,15].includes(n.length) :
+        /^(ИННИП|ИПИНН|INNIP|IPINN)$/.test(label) ? n.length !== 12 :
+        /^(ИНН|INN)$/.test(label) ? ![10,12].includes(n.length) :
+        /(ИП|IP)$/.test(label) ? n.length !== 15 : n.length !== 13)) return 'error';
+    if (/^0+$/.test(n) && n.length >= 10) return 'error';
+    if (n.length === 12) return innOk(n) ? n : 'error';
+    if (n.length === 13 || n.length === 15)
+      return /^(?:[15]\d{12}|3\d{14})$/.test(n) && ogrnOk(n) ? n : 'error';
+    return '';
+  }
+  function exactSearch(api, number, send) {
+    function info(t, s) { return {g:'Поиск по номеру',t:t,s:s}; }
+    function failure(status) {
+      if (status===409) return info('Не удалось однозначно сверить регистрацию',
+        number.length===12 ? 'Введите ОГРНИП из выписки ЕГРИП.' : 'Сверьте номер с выпиской. Отчёт не открыт.');
+      if (status===404) return info('Точного совпадения нет в ответе', 'Сверьте номер и дату выписки.');
+      if (status===429) return info('Частые запросы', 'Повторите через минуту.');
+      return info('Поиск временно недоступен', 'Повторите поиск позже.');
+    }
+    if (!api || !number || exactNumber(number)!==number || number==='error') return Promise.resolve(failure(503));
+    var ctrl = typeof AbortController==='function' ? new AbortController() : null;
+    var timer, timeout = new Promise(function(resolve) {timer = setTimeout(function() {
+      if (ctrl) ctrl.abort(); resolve(failure(503)); },12000);});
+    var query = send(api+'/api/poisk/nomer',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(number),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:ctrl?ctrl.signal:undefined})
+      .then(function(r){if (!r.ok) return failure(r.status);return r.json().then(function(j){
+        var ip = number.length!==13;
+        if(!j || !/^reg-[A-Za-z0-9_-]{22}$/.test(j.key) || j.kind!==(ip?'INDIVIDUAL':'LEGAL')) return failure(503);
+        var status = j.status==='ACTIVE'?'Действует':j.status==='LIQUIDATED'?'Деятельность прекращена':
+                     ST[j.status] || 'Статус не указан';
+        return {g:'Точное совпадение',t:ip?'Индивидуальный предприниматель':j.title||'Организация',
+          s:[status,data(j.date)?'регистрация '+data(j.date):'',j.okved?'ОКВЭД '+j.okved:''].filter(Boolean).join(' · '),
+          tag:'Открыть отчёт',reg:j.key};
+      });}).catch(function(){return failure(503);});
+    return Promise.race([query,timeout]).then(function(r){clearTimeout(timer);return r;});
+  }
+
   // ---------- разбор ввода ----------
   // → { vid, chip, hint, err, exact, rows: [{g, t, s, inn?, href?, tag?}], nazvanie: текст для подсказок ЕГРЮЛ | '' }
   // Строка с inn или href — действие; без них — пояснение (Enter её пропускает).
@@ -82,6 +136,20 @@
     function row(g, title, sub, o) { o = o || {}; R.rows.push({ g: g, t: title, s: sub, inn: o.inn || '', href: o.href || '', tag: o.tag || '' }); }
     function otchet(inn) { row('Действие', inn.length === 10 ? 'Проверить компанию' : 'Проверить ИП', 'Отчёт по ИНН ' + inn + ' — статус, долги, суды, Индекс', { inn: inn }); }
 
+    var number = exactNumber(t);
+    if(number==='error' && !bukv && !hasIpFragment(t) && ![10,12,13,15].includes(d.length)) number='';
+    if(number==='error' && !bukv && (d.length===10||d.length===12) && !innOk(d)) number='';
+    if(number==='error') {
+      R.err=true; R.vid=d.length>=13?'ogrn_oshibka':'inn_oshibka';
+      R.chip='Проверьте номер'; R.hint='Проверьте вид документа и контрольные цифры.'; return R;
+    }
+    if(number) {
+      R.exact=true; R.vid=d.length===12?'inn_ip':'ogrn'; R.number=number;
+      R.chip=d.length===12?'ИНН предпринимателя':d.length===15?'ОГРНИП':'ОГРН';
+      R.hint=d.length===13?'Ищем по точному номеру':'Показываем только сведения реестра';
+      R.rows.push({g:'Действие', t:'Найти по номеру', s:'Сверим регистрацию перед проверкой',number:number});
+      return R;
+    }
     // реквизиты пачкой: счёт + БИК, ИНН + КПП, кусок счёта
     var acc = null, bik = null, inn = null, kpp = null, ogrn = null;
     var grp = (t.match(/\d[\d \-]{7,}\d/g) || []).map(cif).concat(t.match(/\d{9,20}/g) || []);
@@ -247,11 +315,12 @@
 
   // ---------- разметка списка ----------
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function deystvie(r) { return !!(r && (r.inn || r.href || r.q)); }
+  function deystvie(r) { return !!(r && (r.inn || r.href || r.q || r.number || r.reg)); }
   // Все строки по порядку: разбор (без разделов) → компании ЕГРЮЛ → разделы сайта
   function sobrat(R, kompanii) {
     var a = (R && R.rows) || [];
     var k = kompanii || [];
+    if(R && R.number && k.length) return k;
     // пришли подсказки ЕГРЮЛ — «Проверить «текст»» уже не нужна: первой встаёт компания
     var est = k.some(function (r) { return r.inn; });
     return a.filter(function (r) { return !r.razdel && !(r.q && est); }).concat(k, a.filter(function (r) { return r.razdel; }));
@@ -298,7 +367,7 @@
   // Многострочная вставка (реквизиты из счёта) → одна строка до 300 знаков
   function vstavka(s) { return String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300); }
 
-  return { PRIMER_INN: PRIMER_INN, PRIMERY: PRIMERY, cif: cif, innOk: innOk, ogrnOk: ogrnOk, kluchOk: kluchOk, vRus: vRus, norm: norm,
+  return { exactNumber:exactNumber, exactSearch:exactSearch, PRIMER_INN: PRIMER_INN, PRIMERY: PRIMERY, cif: cif, innOk: innOk, ogrnOk: ogrnOk, kluchOk: kluchOk, vRus: vRus, norm: norm,
     ischiRazdely: ischiRazdely, razobrat: razobrat, stroki: stroki, chtoSprosit: chtoSprosit, otvet: otvet, zapros: zapros, bankStroka: bankStroka, gorod: gorod, html: html, htmlPusto: htmlPusto,
     deystvie: deystvie, pervoe: pervoe, sobrat: sobrat, vstavka: vstavka, sdelatSchet: sdelatSchet };
 });

@@ -75,7 +75,13 @@ test('FAQ: 7 вопросов, FAQPage = видимым вопросам', () =>
   assert.ok(org && !/ИНН|ОГРН/.test(JSON.stringify(org)), 'Organization без реквизитов ИП');
   // yandex-tehnika-v1 (11.10): условие выполнено — главная сама запускает проверку по ?inn= (runCheck(qi)); SearchAction — только при нём
   if (ld.some((x) => x.potentialAction)) {
-    assert.match(G, /get\('inn'\)[\s\S]{0,200}runCheck\(qi\)/, 'SearchAction только пока главная запускает проверку по ?inn= сама');
+    // Приоритет одноразовой ссылки на регистрацию не отменяет переход по ИНН.
+    const start = G.indexOf("var qi=svs?'':innIzAdresa()||new URLSearchParams(location.search).get('inn');");
+    assert.ok(start > 0);
+    const opening = G.slice(start, G.indexOf('\n  //', start));
+    assert.match(opening, /if\(typeof regId==='string'&&regId\)\{[^\n]*runCheck\(one,\{registration:true\}\);\}/);
+    assert.match(opening, /else if\(qi&&\/\^\\d\{10\}\(\\d\{2\}\)\?\$\/\.test\(qi\)\)\{input\.value=qi;\s*if\(window\.DlkInn&&!DlkInn\.ok\(qi\)\)\{[^}]*\}else runCheck\(qi\)/,
+      'SearchAction только пока главная запускает проверку по ?inn= сама');
   }
 });
 

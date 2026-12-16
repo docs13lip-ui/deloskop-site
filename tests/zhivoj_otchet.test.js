@@ -21,11 +21,11 @@ function modul() {
 test('модуль в пакете главной, index.html зовёт его при «Проверить» и внутри перехода к отчёту', () => {
   const sb = JSON.parse(chitat('partials/sborka.json'));
   assert.ok(sb.pakety.glavnaya.includes('js/zhivoj-otchet.js'));
-  assert.match(INDEX, /if\(window\.DlkZhivoj\)try\{DlkZhivoj\.zhdu\(note,v\)\}catch\(e\)\{\}report\.classList\.add\('loading'\)/);
+  assert.match(INDEX, /if\(!proverkaNomera&&window\.DlkZhivoj\)try\{DlkZhivoj\.zhdu\(note,v\)\}catch\(e\)\{\}report\.classList\.add\('loading'\)/);
   // проявление — в том же обновлении, что и render: класс попадает в новый снимок перехода, а не после него
-  assert.match(INDEX, /perehod\(function\(\)\{render\(x\.j,o\);if\(window\.DlkZhivoj\)try\{DlkZhivoj\.pojav\(report\)\}catch\(e\)\{\}\}\)/);
-  // без модуля — прежний текст строки
-  assert.ok(INDEX.includes("note.textContent='Проверяем по реестрам…';if(window.DlkZhivoj)"));
+  assert.match(INDEX, /perehod\(function\(\)\{if\(moj!==nomerProverki\)return;render\(x\.j,o\);if\(window\.DlkZhivoj\)try\{DlkZhivoj\.pojav\(report\)\}catch\(e\)\{\}\}\)/);
+  // Уточняем реестры только при поиске по ИНН, тип регистрации нельзя вывести из длины служебного ключа.
+  assert.ok(INDEX.includes("note.textContent='Проверяем по реестрам…';if(!proverkaNomera&&window.DlkZhivoj)"));
 });
 
 test('реестры в строке ожидания; у ИП — ЕГРИП и без ГИР БО; галочек «готово» до ответа нет', () => {

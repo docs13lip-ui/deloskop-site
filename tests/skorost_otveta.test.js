@@ -136,7 +136,7 @@ test('runCheck: номер и отмена до запроса; «дольше �
   assert.ok(r.indexOf('var moj=++nomerProverki') > 0 && r.indexOf('acProverki.abort()') < f);
   assert.match(r, /DOLGO_MS\)/);
   assert.match(r, /note\.textContent='Реестры отвечают дольше обычного…'/, 'одной строкой на 390 px — иначе сдвиг вёрстки');
-  assert.match(r, /\.catch\(function\(e\)\{if\(e===STALO\)return;clearTimeout\(dolgoT\)/);
+  assert.match(r, /\.catch\(function\(e\)\{if\(e===STALO\|\|moj!==nomerProverki\)return;clearTimeout\(dolgoT\)/);
   assert.match(r, /dlkGoal\('check_oshibka',\{vid:tj\?'tajmaut':'set'/);
   assert.match(r, /dlkGoal\('check_oshibka',\{vid:'server',kod:String\(x\.s\)\}\)/);
   assert.match(r, /sost:'povtor_pomog'/);

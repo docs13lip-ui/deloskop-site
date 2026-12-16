@@ -169,3 +169,15 @@ test('v3: префикс ОКВЭД сравнивается по уровням
   assert.ok(!RS.podPrefiks('52.291', '52.29'));
   assert.ok(!RS.podPrefiks('', '43'));
 });
+
+test('срез МСП в досье: оставляем переход в ФНС, поясняем дату, не меняем справочник', () => {
+  const section = {id:'msp_card', rows:[['Категория','Малое предприятие']]};
+  const r = {company:{inn:'9900000000'}, dossier:{sections:[section]}};
+  const h = RS.html(RS.dlya(r, SPRAV), SPRAV).replace(/\u00a0/g, ' ');
+  assert.match(h, /href="https:\/\/rmsp\.nalog\.ru\/"/);
+  assert.match(h, /сверьте статус на дату сделки/i);
+  assert.doesNotMatch(h, /пока не опрашивает/);
+  const old = RS.html(RS.dlya({...r, dossier:{sections:[]}}, SPRAV), SPRAV);
+  assert.match(old, /пока не опрашивает/);
+  assert.doesNotMatch(old, /сверьте статус на дату сделки/i);
+});

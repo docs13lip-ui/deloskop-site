@@ -74,8 +74,8 @@ function proverki(baza) {
     return '';
   });
 
-  p('Карточка без страницы → проверка по ИНН', '/company/<ИНН>-… без файла должна вести на /?inn=<ИНН>', async () => {
-    const r = await zapros(baza, `/company/7707083893-net-${sluchajno()}/`);
+  p('Короткий адрес → проверка по ИНН', '/company/<ИНН>/ должен вести на /?inn=<ИНН>', async () => {
+    const r = await zapros(baza, '/company/7707083893/');
     return r.kod === 302 && r.h.location === '/?inn=7707083893' ? '' : `→ ${kak(r)}`;
   });
 

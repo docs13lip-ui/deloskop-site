@@ -36,9 +36,9 @@ test('порядок блоков: hero (с услугами внутри) → �
 test('первый экран: H1, title и description по ТЗ', () => {
   // glavnaya-h1-v1 (Продукт 23.10, С1): H1 — главный запрос, как начало title; лозунг — крупной строкой под ним (не заголовок)
   // glavnaya-a-v1 (31.10, схема А, ТЗ [Продукт] блок 1): одна H1 в два уровня — запрос и обещание (лозунг теперь внутри H1)
-  assert.match(G, /<h1 class="hero-h1"><span class="h1-kicker">Проверка контрагента по&nbsp;ИНН<\/span> <span class="glavnaya-display">Проверьте контрагента\. Поймите, что сделать до&nbsp;оплаты\.<\/span><\/h1>/);
+  assert.match(G, /<h1 class="hero-h1"><span class="h1-kicker">Деловой справочник России<\/span> <span class="glavnaya-display">Проверка <br>контрагентов<\/span><\/h1>/);
   assert.strictEqual((G.match(/<h1\b/g) || []).length, 1, 'на главной один H1');
-  assert.ok(/^Проверка контрагента по ИНН/.test(/<title>([^<]+)<\/title>/.exec(G)[1]), 'title начинается с того же запроса, что H1');
+  assert.ok(/^Проверка контрагента по ИНН/.test(/<title>([^<]+)<\/title>/.exec(G)[1]), 'title сохраняет поисковый запрос с ИНН');
   // Д2: размеры лозунга — по шкале ДС (48 / 32), не clamp до 60
   assert.match(G, /\.glavnaya-display\{font-size:48px;/);
   assert.match(G, /@media \(max-width:520px\)\{[^\n]*\.glavnaya-display\{font-size:32px;/);

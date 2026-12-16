@@ -92,9 +92,9 @@ function zaprosKakBalansirovshchik(port, put, versiya = '1.0') {
     s.on('error', ne);
   });
 }
-function zapros(port, put, metod = 'GET', host) {
+function zapros(port, put, metod = 'GET', host, extra = {}) {
   return new Promise((ok, ne) => {
-    const headers = { 'Accept-Encoding': 'gzip' };
+    const headers = { 'Accept-Encoding': 'gzip', ...extra };
     if (host) headers.Host = host;
     const r = http.request({ host: '127.0.0.1', port, path: encodeURI(put), method: metod, headers }, res => {
       let telo = Buffer.alloc(0);
@@ -105,13 +105,46 @@ function zapros(port, put, metod = 'GET', host) {
   });
 }
 
+test('серверная волна: фиксированный адрес, TLS и отдельная карта в robots.txt', () => {
+  assert.match(CONF, /proxy_pass https:\/\/api\.deloskop\.ru\/api\/kartochki\/\$volna_path;/);
+  for (const setting of ['proxy_ssl_verify on;', 'proxy_ssl_name api.deloskop.ru;', 'proxy_ssl_server_name on;',
+    'proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;', 'proxy_pass_request_headers off;',
+    'proxy_pass_request_body off;', 'proxy_hide_header Set-Cookie;']) assert.ok(CONF.includes(setting), setting);
+  assert.match(DOCKERFILE, /NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1/);
+  assert.match(DOCKERFILE, /resolver \$\{NGINX_LOCAL_RESOLVERS\}/);
+  const robots = fs.readFileSync(path.join(KOREN, 'robots.txt'), 'utf8');
+  assert.match(robots, /^Sitemap: https:\/\/deloskop\.ru\/sitemap-volna\.xml$/m);
+});
+
 const BIN = najtiNginx();
 const MIME = BIN && mimeTypes(BIN);
 
 test('живой nginx: коды ответов и заголовки', { skip: !(BIN && MIME) && 'nginx не найден — проверены только файлы' }, async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'deloskop-nginx-'));
+  // Подменяем только адрес назначения. Ни CDN, ни боевой API в тесте не участвуют.
+  const prob = [];
+  const stub = http.createServer((req, res) => {
+    prob.push({url: req.url, method: req.method, headers: req.headers});
+    if (req.url.startsWith('/api/kartochki/sitemap.xml')) {
+      res.writeHead(200, {'Content-Type': 'application/xml'});
+      res.end('<sitemapindex>' + [1,2].map(n => '<sitemap><loc>https://api.deloskop.ru/api/kartochki/sitemap.xml?n=' + n + '</loc></sitemap>').join('') + '</sitemapindex>');
+    } else if (req.url === '/api/kartochki/stranica/0000000000-fixture') {
+      res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600'});
+      res.end('<h1>fixture</h1>');
+    } else if (req.url.endsWith('-old')) {
+      res.writeHead(301, {Location:'https://deloskop.ru/company/0000000000-fixture/'});
+      res.end();
+    } else {
+      res.writeHead(req.url.endsWith('-busy') ? 503 : 404, {'Set-Cookie':'fixture=1'});
+      res.end('unavailable');
+    }
+  });
+  await new Promise(resolve => stub.listen(0, '127.0.0.1', resolve));
+  t.after(() => stub.close());
   const port = 20000 + Math.floor(Math.random() * 20000);
   const server = CONF.replace('listen 80 default_server;', `listen 127.0.0.1:${port} default_server;`).replace(/listen 80;/g, `listen 127.0.0.1:${port};`)
+    .replace('https://api.deloskop.ru/api/kartochki/$volna_path', 'http://127.0.0.1:' + stub.address().port + '/api/kartochki/$volna_path')
+    .replace('/var/cache/nginx/kartochki', tmp + '/volna')
     .replace('root /usr/share/nginx/html;', `root ${KOREN};`)
     .split(ZAGOLOVKI_V_OBRAZE).join(path.join(KOREN, 'deploy/zagolovki.conf'));
   fs.writeFileSync(path.join(tmp, 'site.conf'), server);
@@ -185,10 +218,43 @@ http { include ${MIME}; default_type application/octet-stream; access_log off;
   assert.strictEqual((await zapros(port, '/otchet/123/')).kod, 404);
   assert.strictEqual((await zapros(port, '/otchet/')).kod, 404);
 
-  const komp = await zapros(port, '/company/7707083893-pao-sberbank/');
+  const komp = await zapros(port, '/company/7707083893/');
   assert.strictEqual(komp.kod, 302);
   assert.strictEqual(komp.h.location, '/?inn=7707083893');
   assert.strictEqual((await zapros(port, '/company/abc/')).kod, 404);
+  const text = r => (r.h['content-encoding'] === 'gzip' ? require('zlib').gunzipSync(r.telo) : r.telo).toString();
+  const start = prob.length, put = '/company/0000000000-fixture/';
+  assert.strictEqual((await zapros(port, '/company/0250014334-elevator/')).kod, 200);
+  assert.strictEqual((await zapros(port, put.slice(0,-1))).h.location, put);
+  assert.strictEqual((await zapros(port, put, 'POST')).kod, 405);
+  for (const invalid of ['/company/123456789012-ip/', '/company/0000000000-foo/bar/', '/company/0000000000-bad.name/']) {
+    assert.strictEqual((await zapros(port, invalid)).kod, 404, invalid);
+  }
+  assert.strictEqual(prob.length, start, 'статика и неверные адреса не уходят в API');
+  const html = await zapros(port, put + '?utm_source=fixture&n=5', 'GET', null,
+    {Cookie:'fixture=1', Authorization:'fixture', 'X-Forwarded-For':'192.0.2.1', 'X-Real-IP':'192.0.2.1'});
+  assert.strictEqual(html.kod, 200);
+  assert.strictEqual(text(html), '<h1>fixture</h1>');
+  const probe = prob.at(-1);
+  assert.strictEqual(probe.url, '/api/kartochki/stranica/0000000000-fixture');
+  assert.strictEqual(probe.method, 'GET');
+  assert.strictEqual(probe.headers.host, 'api.deloskop.ru');
+  for (const h of ['cookie', 'authorization', 'x-forwarded-for', 'x-real-ip']) assert.ok(!probe.headers[h], h);
+  assert.strictEqual((await zapros(port, put, 'HEAD')).kod, 200);
+  assert.strictEqual(prob.length, start + 1, 'повторный запрос — из кэша');
+  assert.strictEqual((await zapros(port, '/company/0000000000-old/')).h.location, 'https://deloskop.ru' + put);
+  assert.strictEqual((await zapros(port, '/company/0000000000-missing/')).kod, 404);
+  const busy = await zapros(port, '/company/0000000000-busy/');
+  assert.strictEqual(busy.kod, 503);
+  assert.strictEqual(busy.h['set-cookie'], undefined);
+  const sm = await zapros(port, '/sitemap-volna.xml');
+  assert.strictEqual(sm.kod, 200);
+  assert.strictEqual(prob.at(-1).url, '/api/kartochki/sitemap.xml');
+  for (const n of [1,2]) assert.ok(text(sm).includes('https://deloskop.ru/sitemap-volna.xml?n=' + n));
+  await zapros(port, '/sitemap-volna.xml?n=2&utm_source=fixture');
+  assert.strictEqual(prob.at(-1).url, '/api/kartochki/sitemap.xml?n=2');
+  await zapros(port, '/sitemap-volna.xml?n=2oops');
+  assert.strictEqual(prob.at(-1).url, '/api/kartochki/sitemap.xml');
 
   for (const p of ['/tests/nginx.test.js', '/tests/kartochki.py', '/.github/workflows/indexnow.yml', '/.git/config', '/deploy/nginx.conf', '/.gitignore']) {
     assert.strictEqual((await zapros(port, p)).kod, 404, p);
@@ -197,7 +263,7 @@ http { include ${MIME}; default_type application/octet-stream; access_log off;
 
   // www-301-v1: www — не второе зеркало, а один 301 на основной адрес с тем же путём и параметрами
   for (const [put, kuda] of [['/', 'https://deloskop.ru/'], ['/nalogi/', 'https://deloskop.ru/nalogi/'], ['/tarify/?ot=www&x=1', 'https://deloskop.ru/tarify/?ot=www&x=1'],
-    ['/company/7707083893-pao-sberbank/', 'https://deloskop.ru/company/7707083893-pao-sberbank/'], ['/net-takoj-stranicy/', 'https://deloskop.ru/net-takoj-stranicy/']]) {
+    ['/company/7707083893/', 'https://deloskop.ru/company/7707083893/'], ['/net-takoj-stranicy/', 'https://deloskop.ru/net-takoj-stranicy/']]) {
     for (const host of ['www.deloskop.ru', 'WWW.Deloskop.ru', 'www.deloskop.ru:443']) {
       const w = await zapros(port, put, 'GET', host);
       assert.strictEqual(w.kod, 301, `${host}${put} → 301`);
@@ -222,7 +288,7 @@ http { include ${MIME}; default_type application/octet-stream; access_log off;
   // hsts-v1: HSTS (и nosniff) — на каждом виде ответа: страница, пакет с отпечатком, картинка, манифест, отчёт, 404,
   // 301 без слеша, короткий адрес, 302 карточки, закрытое служебное, 301 с www
   const vidy = [['/', 200], [paket, 200], ['/favicon.svg', 200], ['/manifest.webmanifest', 200], ['/404.html', 200],
-    ['/otchet/7707083893/', 200], ['/company/7707083893-pao-sberbank/', 302], ['/net-takoj-stranicy-xyz/', 404],
+    ['/otchet/7707083893/', 200], ['/company/7707083893/', 302], ['/net-takoj-stranicy-xyz/', 404],
     ['/js/b/yadro.0000000000.js', 404], ['/nalogi', 301], ['/cabinet', 301], ['/tests/nginx.test.js', 404], ['/.git/config', 404]];
   for (const [put, kod] of vidy) {
     const r = await zapros(port, put);

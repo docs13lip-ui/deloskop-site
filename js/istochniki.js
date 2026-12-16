@@ -27,13 +27,18 @@
   var EFRSB = 'https://fedresurs.ru/';
   var OGOVORKA_EFRSB = 'сообщения ЕФРСБ не проверяли';
 
-  // дата проверки по Москве → «2026-10-11» (как «Существенные факты»: ЕГРЮЛ — на дату проверки)
+  // Только для отсчёта возраста данных и старых отчётов без отдельного поля egrul_data.
   function dataProverki(r) {
     var x = Date.parse((r && r.checked_at) || '');
     if (!isFinite(x)) return null;
     var q = new Date(x + 3 * 3600 * 1000);
     function z(n) { return (n < 10 ? '0' : '') + n; }
     return q.getUTCFullYear() + '-' + z(q.getUTCMonth() + 1) + '-' + z(q.getUTCDate());
+  }
+
+  function dataEgrul(r) {
+    if (!Object.prototype.hasOwnProperty.call(r, 'egrul_data')) return dataProverki(r);
+    return typeof r.egrul_data === 'string' && dmyIz(r.egrul_data) ? r.egrul_data.slice(0, 10) : null;
   }
 
   function statusSignal(r) {
@@ -53,7 +58,7 @@
     var st = String(c.status || '').toUpperCase(), sg = statusSignal(r);
     var det = sg ? String(sg.detail || '').replace(/ /g, ' ') : '';
     if (!st && !sg) return null;
-    var data = dataProverki(r);
+    var data = dataEgrul(r);
     var b = { nazvanie: 'Банкротство', istochnik: 'ЕГРЮЛ ФНС', data_svedeniy: data, iz_egryul: true,
       ogovorka: OGOVORKA_EFRSB, proverit_samim: EFRSB };
     if (st === 'BANKRUPT' || /банкрот/i.test(det)) {
@@ -143,7 +148,7 @@
   var REESTR = {
     kad: { damia: ['sudy'], ustarelo_dney: 7, sostoyanie: 'podklyuchen' },
     fssp: { damia: ['fssp'], ustarelo_dney: 7, sostoyanie: 'podklyuchen' },
-    eis: { damia: ['rnp', 'kontrakty'], ustarelo_dney: 30, sostoyanie: 'zamorozhen', s: '2026-10-12' },
+    eis: { damia: ['rnp', 'kontrakty'], po_otvetu: ['kontrakty'], ustarelo_dney: 30, sostoyanie: 'zamorozhen', s: '2026-10-12' },
     efrsb: { damia: ['bankrotstvo'], ustarelo_dney: 7, sostoyanie: 'podklyuchen' },
     nalog_bi: { damia: ['priostanovki', 'mery'], ustarelo_dney: 1, sostoyanie: 'zamorozhen', s: '2026-10-12' }
   };
@@ -177,8 +182,9 @@
     if (k === 'stale') return 'Данные устарели: сведения на' + NB + d + ' — могли измениться. Это не значит, что записей нет.';
     if (k === 'not_applicable') return b.prichina || 'Не применяется.';
     if (k === 'user') return 'Со слов пользователя · Делоскоп не проверял.';
+    if (k === 'error' && b.net_otveta) return 'Нет ответа.';
     if (k === 'error') return 'Не удалось проверить: ' + ist + ' не ответил. Повторите позже.';
-    return 'Не проверяли: ' + (b && b.zamorozhen ? 'источник сейчас не обновляется.' : ist + ' пока не подключён.');
+    return 'Не проверено.';
   }
 
   // Сведения из блока DaMIA старше срока источника: «не найдено» перестаёт быть «чисто» (status → stale, в полноту не идёт),
@@ -187,10 +193,17 @@
   function ustarevanie(r) {
     var dm = r && r.damia;
     if (!dm || typeof dm !== 'object') return r;
-    var na = (r.checked_at || '').slice(0, 10), snyato = 0;
+    var na = dataProverki(r), snyato = 0;
     Object.keys(PO_BLOKU).forEach(function (k) {
       var b = dm[k], ist = REESTR[PO_BLOKU[k]];
       if (!b || typeof b !== 'object' || b.iz_egryul) return;
+      // У РНП и контрактов разные каналы. Сбой одного запроса не переносим на всю группу.
+      if ((b.status === 'not_checked' || b.status === 'ne_provereno') &&
+          (b.net_otveta || b.oshibka || (ist.po_otvetu && ist.po_otvetu.indexOf(k) >= 0))) {
+        if (b.net_otveta && !b.oshibka) b.oshibka = true;
+        b.itog_ne_provereno = 'Не проверено.';
+        return;
+      }
       if (ist.sostoyanie === 'zamorozhen' && (b.status === 'not_checked' || b.sostoyanie === 'not_checked')) {
         b.zamorozhen = true;
         if (b.prichina && !b.prichina_api) b.prichina_api = b.prichina;
@@ -203,7 +216,7 @@
         b.oshibka = true;
         return;
       }
-      if (b.status !== 'found' && b.status !== 'not_found') return;
+      if (b.ustarelo || (b.status !== 'found' && b.status !== 'not_found')) return;
       var dn = dniMezhdu(b.data_svedeniy, na);
       if (dn == null || dn <= ist.ustarelo_dney) return;
       b.ustarelo = true; b.ustarelo_dney = dn; snyato++;
@@ -557,6 +570,7 @@
     var dm = r.damia && typeof r.damia === 'object' ? r.damia : null;
     if (dm) { maskaStoron(dm); privestiSlovar(dm); sudyItog(dm.sudy); sudyNol(dm.sudy); ustarevanie(r); }
     var est = dm && dm.bankrotstvo && typeof dm.bankrotstvo === 'object' ? dm.bankrotstvo : null;
+    if (est && est.iz_egryul && r.egrul_data !== undefined) est.data_svedeniy = dataEgrul(r);
     // ЕГРЮЛ говорит «банкротство», а картотека API — «дел, где компания должник, не нашли»: верим ЕГРЮЛ (запись о процедуре
     // вносит налоговая по решению суда; картотека по роли «должник» могла не сопоставиться)
     var bankrotEgryul = String((r.company || {}).status || '').toUpperCase() === 'BANKRUPT';
@@ -565,10 +579,8 @@
       if (b) {
         if (!dm) { dm = {}; r.damia = dm; }
         if (est && est.proverit_samim) b.proverit_samim = est.proverit_samim;
+        // Запись ЕГРЮЛ не засчитываем за ответ ЕФРСБ (как в API indeks_v1.reestr_uchten).
         dm.bankrotstvo = b;
-        if (dm.polnota && typeof dm.polnota === 'object' && isFinite(dm.polnota.provereno) && !(est && OTVETIL[est.status]) && !(est && est.ustarelo)) {
-          dm.polnota = { provereno: Number(dm.polnota.provereno) + 1, iz: dm.polnota.iz };
-        }
       }
     }
     // приставы: один словарь для вывода и Индекса
@@ -586,5 +598,5 @@
     return b.status === 'provereno' || b.status === 'found' || b.status === 'not_found';
   }
 
-  return { dopolnit: dopolnit, ustarevanie: ustarevanie, statusIstochnika: statusIstochnika, statusTekst: statusTekst, STATUSY: STATUSY, REESTR: REESTR, bankrotstvoIzEgryul: bankrotstvoIzEgryul, uchten: uchten, privestiSlovar: privestiSlovar, maskaStoron: maskaStoron, storona: storona, sudyItog: sudyItog, sudyNol: sudyNol, samiTekst: samiTekst, OGOVORKA_EFRSB: OGOVORKA_EFRSB, sverkaDohodov: sverkaDohodov, neSverennye: neSverennye, SVERKA: SVERKA, ODIN_GOD: ODIN_GOD };
+  return { dataProverki: dataProverki, dataEgrul: dataEgrul, dopolnit: dopolnit, ustarevanie: ustarevanie, statusIstochnika: statusIstochnika, statusTekst: statusTekst, STATUSY: STATUSY, REESTR: REESTR, bankrotstvoIzEgryul: bankrotstvoIzEgryul, uchten: uchten, privestiSlovar: privestiSlovar, maskaStoron: maskaStoron, storona: storona, sudyItog: sudyItog, sudyNol: sudyNol, samiTekst: samiTekst, OGOVORKA_EFRSB: OGOVORKA_EFRSB, sverkaDohodov: sverkaDohodov, neSverennye: neSverennye, SVERKA: SVERKA, ODIN_GOD: ODIN_GOD };
 });

@@ -43,7 +43,7 @@ test('действующая компания: «Банкротство» — н
   assert.strictEqual(b.data_svedeniy, '2026-10-12'); // 22:23 UTC = 01:23 МСК следующего дня
   assert.match(bezNb(b.itog), /Отметки о банкротстве в ЕГРЮЛ нет; сообщения ЕФРСБ не проверяли/);
   assert.strictEqual(b.proverit_samim, 'https://example.org/bankrotstvo'); // ссылку API сохраняем
-  assert.deepStrictEqual(r.damia.polnota, { provereno: 1, iz: 7 });
+  assert.deepStrictEqual(r.damia.polnota, { provereno: 0, iz: 7 }, 'ЕГРЮЛ не отвечает за сообщения ЕФРСБ');
 });
 
 test('вывод «Условий сделки»: банкротство уходит из «Не проверяли», суды и приставы — остаются', () => {

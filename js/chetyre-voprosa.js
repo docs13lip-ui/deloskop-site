@@ -61,7 +61,7 @@
   // pdf-kartochka-v1 (аудит 20.11: PDF отчёта против карточки): если istochniki.js не загрузился (обрыв сети), ответ API
   // приходит в своём словаре — status «polucheno» и итог в sostoyanie. Раньше такой блок считался «не подключён», и отчёт
   // писал «Проверено 3 из 8… Источник пока не подключён» о судах и приставах, которые ответили и видны в «Плюсах и минусах».
-  // Теперь словарь API понимаем сами; без ответа — «не проверяли в этот раз», а «не подключён» — только когда блока нет.
+  // Теперь словарь API понимаем сами; без ответа — «не проверяли в этот раз», без блока — «не проверено».
   var BEZ_MODULYA = 'Не' + NB + 'проверяли в' + NB + 'этот раз.';
   function statusBloka(b) {
     var I = modul('DlkIstochniki', './istochniki.js');
@@ -79,11 +79,17 @@
   function gruppy(r) {
     r = r || {};
     var c = r.company || {}, sig = Array.isArray(r.signals) ? r.signals : [], dm = r.damia && typeof r.damia === 'object' ? r.damia : {};
-    var na = dmy(r.checked_at);
+    var I = modul('DlkIstochniki', './istochniki.js');
+    var na = dmy(I && I.dataProverki ? I.dataProverki(r) : r.checked_at);
     return GRUPPY.map(function (g) {
       var o = { id: g.id, nazv: g.nazv, sam: g.sam, status: 'not_connected', data: '', tekst: '' };
       if (g.id === 'egrul') {
-        if (c.inn && (c.status || c.name_full || c.name_short)) { o.status = 'ok'; o.data = na; }
+        if (c.inn && (c.status || c.name_full || c.name_short)) {
+          o.data = I && I.dataEgrul ? dmy(I.dataEgrul(r)) : dmy(r.egrul_data === undefined ? na : r.egrul_data);
+          if (!o.data) o.tekst = 'Дата сведений неизвестна.';
+          else if (dni(o.data, na) > g.ustarelo_dney) { o.status = 'stale'; o.tekst = 'Сведения на' + NB + o.data + '.'; }
+          else o.status = 'ok';
+        }
         else o.tekst = 'Сведений реестра в' + NB + 'ответе нет.';
         return o;
       }
@@ -112,9 +118,9 @@
         } else o.tekst = 'Отчётности в' + NB + 'ответе нет.';
         return o;
       }
-      if (!g.damia) { o.tekst = 'Источник пока не' + NB + 'подключён.'; return o; }
+      if (!g.damia) { o.tekst = 'Не проверено.'; return o; }
       var bloki = g.damia.map(function (k) { return dm[k]; }).filter(function (b) { return b && typeof b === 'object' && !b.iz_egryul; });
-      if (!bloki.length) { o.tekst = 'Источник пока не' + NB + 'подключён.'; return o; }
+      if (!bloki.length) { o.tekst = 'Не проверено.'; return o; }
       var st = bloki.map(statusBloka), bezMod = st.indexOf('ne_v_etot_raz') >= 0;
       st = st.map(function (x) { return x === 'ne_v_etot_raz' ? 'not_connected' : x; });
       var staryj = bloki.filter(function (b, i) { return st[i] === 'stale' || b.ustarelo; });
@@ -127,7 +133,7 @@
       else if (st.indexOf('error') >= 0) o.status = 'error';
       else if (st.indexOf('user') >= 0) o.status = 'user';
       else o.status = 'not_connected';
-      if (o.status !== 'ok' && !o.tekst) o.tekst = bezMod || o.status === 'error' ? BEZ_MODULYA : 'Источник пока не' + NB + 'подключён.';
+      if (o.status !== 'ok' && !o.tekst) o.tekst = bezMod || o.status === 'error' ? BEZ_MODULYA : 'Не проверено.';
       return o;
     });
   }

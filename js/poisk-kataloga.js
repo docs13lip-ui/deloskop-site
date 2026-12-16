@@ -62,8 +62,8 @@
         list.appendChild(row);
       });
       more.hidden = list.children.length >= matches.length;
-      status.textContent = 'Найдено ' + matches.length + ' из ' + items.length +
-        (more.hidden ? ' · Показано ' + list.children.length : '');
+      status.textContent = matches.length ? 'В подборке найдено ' + matches.length +
+        (more.hidden ? '' : ' · Показано ' + list.children.length) : '';
       if (start && list.children[start]) list.children[start].firstChild.focus();
     }
 
@@ -78,7 +78,7 @@
         showBatch();
       } else {
         more.hidden = true;
-        status.textContent = 'Поиск по карточкам на этой странице · Всего ' + items.length;
+        status.textContent = 'Карточек в подборке — ' + items.length;
       }
     }
 

@@ -48,3 +48,14 @@ test('Страница каталога содержит все исходные
   assert.match(page, /<ul id="co-find-results"[^>]+ hidden><\/ul>/);
   assert.match(page, /<script src="\/js\/poisk-kataloga\.js" defer><\/script>/);
 });
+
+test('Размер подборки отделён от общего поиска. Ввод переносится без запуска проверки', () => {
+  const page = fs.readFileSync(require.resolve('../company/index.html'), 'utf8');
+  assert.match(page, /<h1>[^<]+в&nbsp;подборке<\/h1>/);
+  assert.match(page, /<a href="\/#inn">Найти компанию или ИП по всей России<\/a>/);
+  const form = page.match(/<form action="\/#inn" method="get" id="co-find-all">([\s\S]*?)<\/form>/);
+  assert.ok(form);
+  assert.match(form[1], /id="co-find-query" name="q"/);
+  assert.match(form[1], /type="submit"[^>]*>Поиск по России/);
+  assert.doesNotMatch(form[1], /name="inn"|api\/check/);
+});

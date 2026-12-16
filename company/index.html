@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Справочник компаний по ИНН, регионам и отраслям — Делоскоп</title>
-<meta name="description" content="367 компаний из 17 отраслей в справочнике. Поиск по ИНН и названию, карта регионов, выручка и налоговые долги. Сравнение двух поставщиков.">
+<meta name="description" content="367 компаний из 17 отраслей в отраслевой подборке. Поиск компаний и ИП по России, карта регионов, выручка и налоговые долги.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Справочник компаний по ИНН, регионам и отраслям — Делоскоп">
-<meta property="og:description" content="367 компаний из 17 отраслей в справочнике. Поиск по ИНН и названию, карта регионов, выручка и налоговые долги. Сравнение двух поставщиков.">
+<meta property="og:description" content="367 компаний из 17 отраслей в отраслевой подборке. Поиск компаний и ИП по России, карта регионов, выручка и налоговые долги.">
 <meta property="og:url" content="https://deloskop.ru/company/">
 <meta property="og:image" content="https://deloskop.ru/oblozhka.png">
 <meta property="og:image:width" content="1200">
@@ -154,15 +154,18 @@
 <!--beta-polosa--><div class="beta-bar" role="region" aria-label="Условия Делоскопа" data-beta-rezhim="b" data-beta-do="" data-beta-bar><div class="beta-bar__in"><details class="beta-bar__d" data-beta-d><summary class="beta-bar__kr"><span><span class="beta-kr-d">Без входа&nbsp;— 10&nbsp;проверок в&nbsp;день</span><span class="beta-kr-k">Без входа&nbsp;— 10&nbsp;в&nbsp;день</span></span></summary><p class="beta-bar__t"><b>Делоскоп сейчас бесплатный для всех.</b> <span class="beta-bar__dop">О&nbsp;начале тарифов скажем здесь не&nbsp;позже чем за&nbsp;3&nbsp;дня; быстрая проверка останется бесплатной, 10&nbsp;в&nbsp;день. </span><a href="mailto:help@deloskop.ru?subject=%D0%91%D0%B5%D1%82%D0%B0%20%D0%94%D0%B5%D0%BB%D0%BE%D1%81%D0%BA%D0%BE%D0%BF%D0%B0">Нашли ошибку&nbsp;— напишите</a></p></details><button class="beta-bar__x" type="button" aria-label="Скрыть на неделю" data-beta-x><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div><script>try{(function(d){if(d&&!matchMedia("(max-width:640px)").matches)d.open=true})(document.querySelector("[data-beta-bar] [data-beta-d]"))}catch(e){}try{(function(b){var r=b.getAttribute("data-beta-rezhim"),d=b.getAttribute("data-beta-do"),k=d?Date.parse(d+"T00:00:00+03:00")+864e5:0,n=Date.now();if(r==="c"){if(n>=k+6048e5)b.hidden=true;return}if(r==="a"&&n>=k){var t=b.querySelector("template[data-beta-b]");if(t){b.querySelector(".beta-bar__t").innerHTML=t.innerHTML;var q=b.querySelector("template[data-beta-b-kr]"),s=b.querySelector(".beta-bar__kr>span");if(q&&s)s.innerHTML=q.innerHTML;b.setAttribute("data-beta-rezhim","b");var m=b.querySelector(".beta-bar__metka");if(m)m.remove();b.setAttribute("aria-label","Условия Делоскопа")}}if(+localStorage.getItem("dlk_beta_skryt_"+(d||"net"))>n)b.hidden=true})(document.querySelector("[data-beta-bar]"))}catch(e){}</script><!--/beta-polosa-->
 <main id="main" class="wrap co-wrap">
 <nav class="co-krosh caption" aria-label="Навигация"><a href="/">Делоскоп</a> › Компании</nav>
-<header class="co-head"><h1>367&nbsp;компаний в&nbsp;Делоскопе</h1><p class="lead">Карточки компаний с выводами по открытым госреестрам. Каждая цифра — с источником и датой сведений. Нет нужной компании — проверьте её по ИНН на <a href="/">главной</a>: отчёт соберём за минуту. <a href="#kak-chitat">Как читать карточку ›</a></p><!--reyting--><p class="co-reg caption"><a href="/reyting/">Рейтинг по открытой отчётности&nbsp;›</a> — выручка, прибыль и рост компаний из карточек за 2025 год</p><!--/reyting--><p class="co-reg caption">Группы — по основному виду деятельности в ЕГРЮЛ (раздел ОКВЭД&nbsp;2).</p></header>
+<header class="co-head"><h1>367&nbsp;компаний в&nbsp;подборке</h1><p class="lead"><a href="/#inn">Найти компанию или ИП по всей России</a> · <a href="#kak-chitat">Как читать карточку ›</a></p><!--reyting--><p class="co-reg caption"><a href="/reyting/">Рейтинг по открытой отчётности&nbsp;›</a> — выручка, прибыль и рост компаний из карточек за 2025 год</p><!--/reyting--><p class="co-reg caption">Группы — по основному виду деятельности в ЕГРЮЛ (раздел ОКВЭД&nbsp;2).</p></header>
 <div class="co-sec co-find" id="co-find" role="search" aria-label="Поиск по каталогу" hidden>
+<form action="/#inn" method="get" id="co-find-all">
 <label for="co-find-query">Название, ИНН или регион</label>
 <div class="co-find__row">
-<input type="search" id="co-find-query" placeholder="Например, Тандер Краснодар" autocomplete="off" spellcheck="false" maxlength="120" aria-controls="co-find-results" aria-describedby="co-find-status">
+<input type="search" id="co-find-query" name="q" placeholder="Например, Тандер Краснодар" autocomplete="off" spellcheck="false" maxlength="120" aria-controls="co-find-results" aria-describedby="co-find-status">
 <button type="button" class="btn btn--ghost" id="co-find-reset" hidden>Сбросить</button>
 </div>
 <p class="caption" id="co-find-status" role="status" aria-live="polite"></p>
-<p id="co-find-empty" hidden>Попробуйте сократить название или <a href="/">проверьте компанию по ИНН на главной</a>.</p>
+<p id="co-find-empty" hidden>В подборке совпадений нет.</p>
+<button type="submit" class="btn btn--secondary">Поиск по России</button>
+</form>
 <ul id="co-find-results" class="co-find__results" hidden></ul>
 <button type="button" class="btn btn--secondary" id="co-find-more" aria-controls="co-find-results" hidden>Показать ещё</button>
 </div>

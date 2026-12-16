@@ -47,7 +47,32 @@
     win.addEventListener('afterprint', function () { zakryty.forEach(function (d) { d.open = false; }); zakryty = []; });
   }
 
+  // В сводке дата арбитража часто есть только в подсказке ссылки.
+  // На телефоне показываем её так же, как на компьютере и в печатной версии.
+  function dataSudov(title, text) {
+    var m = /·\s*на\s+(\d{2})\.(\d{2})\.(\d{4})\s*$/.exec(title || '');
+    if (!m || /\d{2}\.\d{2}\.\d{4}/.test(text)) return null;
+    var iso = m[3] + '-' + m[2] + '-' + m[1];
+    var d = new Date(iso + 'T00:00:00Z');
+    if (!isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== iso) return null;
+    return iso;
+  }
+
+  function pokazatDatySudov(doc) {
+    var links = doc.querySelectorAll('.co-itog [data-pm="sudy"] > a[title]');
+    Array.prototype.forEach.call(links, function (link) {
+      var iso = dataSudov(link.title, link.parentNode.textContent);
+      if (!iso) return;
+      var stamp = doc.createElement('time');
+      stamp.dateTime = iso;
+      stamp.className = 'co-src';
+      stamp.textContent = 'Арбитраж · сведения на\u00a0' + iso.split('-').reverse().join('.');
+      link.parentNode.appendChild(stamp);
+    });
+  }
+
   function zapusk(doc, win) {
+    pokazatDatySudov(doc);
     svertka(doc, win);
     var nav = doc.querySelector('.co-og') || doc.querySelector('.co-ogm');
     if (!nav) return;
@@ -94,5 +119,5 @@
     else zapusk(document, window);
   }
 
-  return { aktivnyj: aktivnyj, raskryt: raskryt };
+  return { aktivnyj: aktivnyj, raskryt: raskryt, dataSudov: dataSudov };
 });

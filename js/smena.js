@@ -65,11 +65,20 @@
 
   function pusto(r) { return !r || (!r.inn && !r.acc && !r.bik); }
 
+  // Для непустой стороны не хватает максимум двух полей.
+  function dopolnit(r, pole) {
+    var net = [];
+    if (!r.inn) net.push("ИНН");
+    if (!r.bik) net.push("БИК");
+    if (!r.acc) net.push("расчётный счёт");
+    return net.length ? "В поле «" + pole + "» добавьте " + net.join(" и ") + "." : "";
+  }
+
   /* Сравнение. Возвращает {uroven: ok|warn|bad|none, zagolovok, tekst, stroki:[{pole, bylo, stalo, uroven, tekst}]} */
   function sravnit(stRaw, noRaw) {
     var a = razobrat(stRaw), b = razobrat(noRaw);
-    if (pusto(b)) return { uroven: "none", zagolovok: "Не нашли новых реквизитов", tekst: "Вставьте текст письма или счёта с новыми реквизитами: нужен хотя бы расчётный счёт и БИК.", stroki: [], a: a, b: b };
-    if (pusto(a)) return { uroven: "none", zagolovok: "Нужны прежние реквизиты", tekst: "Вставьте реквизиты из договора или прошлого счёта, по которому вы уже платили, — сравним с новыми.", stroki: [], a: a, b: b };
+    if (pusto(b)) return { uroven: "none", zagolovok: "Не нашли новых реквизитов", tekst: "В поле «Стало» вставьте ИНН, БИК и расчётный счёт из письма или нового счёта.", stroki: [], a: a, b: b };
+    if (pusto(a)) return { uroven: "none", zagolovok: "Нужны прежние реквизиты", tekst: "В поле «Было» вставьте ИНН, БИК и расчётный счёт из договора или ранее оплаченного счёта.", stroki: [], a: a, b: b };
     var s = [], hud = 0;
     function add(pole, bylo, stalo, ur, tekst) {
       s.push({ pole: pole, bylo: bylo || "—", stalo: stalo || "—", uroven: ur, tekst: tekst });
@@ -80,6 +89,7 @@
     if (!b.inn) add("ИНН получателя", a.inn, null, "warn", "В новых реквизитах нет ИНН — по одному счёту не понять, чей он. Попросите полные реквизиты.");
     else if (!innOk(b.inn)) add("ИНН получателя", a.inn, b.inn, "bad", "Контрольная цифра ИНН не сходится — в номере ошибка.");
     else if (a.inn && a.inn !== b.inn) add("ИНН получателя", a.inn, b.inn, "bad", "Получатель — другая компания или человек: деньги уйдут не вашему поставщику. Если вам говорят, что платить теперь нужно другому, — получите письменное уведомление от самого поставщика (за подписью руководителя) и подтвердите его звонком по известному номеру. Письмо от новой компании само по себе — не основание платить ей.");
+    else if (!a.inn) add("ИНН получателя", null, b.inn, "warn", "Без прежнего ИНН нельзя сравнить получателей.");
     else add("ИНН получателя", a.inn, b.inn, "ok", "Тот же получатель.");
     // 2. Банк
     if (b.bik && a.bik && a.bik !== b.bik) {
@@ -87,10 +97,12 @@
       add("БИК банка", a.bik, b.bik, "warn", "Банк сменился." + reg + " Само по себе это не ошибка — но повод сверить новые реквизиты голосом.");
     } else if (b.bik && a.bik) add("БИК банка", a.bik, b.bik, "ok", "Банк тот же.");
     else if (!b.bik) add("БИК банка", a.bik, null, "warn", "В новых реквизитах нет БИК — без него платёж не отправить.");
+    else add("БИК банка", null, b.bik, "warn", "Без прежнего БИК нельзя сравнить банки.");
     // 3. Расчётный счёт
     if (!b.acc) add("Расчётный счёт", a.acc, null, "warn", "Не нашли номер расчётного счёта (20 цифр).");
     else if (b.bik && !accOk(b.bik, b.acc)) add("Расчётный счёт", a.acc, b.acc, "bad", "Счёт не сходится с БИК по контрольному ключу — в номере ошибка или изменённая цифра.");
     else if (a.acc && a.acc !== b.acc) add("Расчётный счёт", a.acc, b.acc, "warn", "Счёт новый. Верный ключ не значит, что счёт принадлежит поставщику: чужой счёт тоже пройдёт проверку.");
+    else if (!a.acc) add("Расчётный счёт", null, b.acc, "warn", "Прежний расчётный счёт не найден.");
     else add("Расчётный счёт", a.acc, b.acc, "ok", "Тот же счёт.");
     // 4. Чей счёт
     var vid = vidScheta(b.acc);
@@ -108,6 +120,15 @@
       ["Реквизиты сменились — подтвердите голосом", "Позвоните поставщику по номеру из договора или с его сайта — не по номеру из письма — и продиктуйте новые счёт и БИК. Пока не подтвердили, платите по прежним реквизитам или не платите."],
       ["Не платите по новым реквизитам", "Ниже — что именно не так. Свяжитесь с поставщиком по известному вам номеру; если письмо пришло не от него — сообщите ему: его почту, похоже, используют чужие."]
     ][hud];
+    // Пропуск сам по себе не доказывает смену реквизитов. Ошибки важнее пропусков.
+    if (hud === 1) {
+      var podskazki = [dopolnit(a, "Было"), dopolnit(b, "Стало")].filter(Boolean);
+      if (podskazki.length) {
+        var raznica = (a.bik && b.bik && a.bik !== b.bik) || (a.acc && b.acc && a.acc !== b.acc);
+        if (raznica) podskazki.push("Подтвердите изменения у поставщика по номеру из договора.");
+        V = [raznica ? "Есть различия. Сравнение неполное" : "Сравнение неполное", podskazki.join(" ")];
+      }
+    }
     return { uroven: ["ok", "warn", "bad"][hud], zagolovok: V[0], tekst: V[1], stroki: s, a: a, b: b };
   }
 
@@ -137,10 +158,15 @@
   function podklyuchit(doc) {
     var f = doc.getElementById("smena-forma");
     if (!f) return;
+    var host = doc.getElementById("smena-out");
+    f.addEventListener("input", function () {
+      if (host.hidden) return;
+      host.hidden = true;
+      host.textContent = "";
+    });
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       var res = sravnit(doc.getElementById("smena-bylo").value, doc.getElementById("smena-stalo").value);
-      var host = doc.getElementById("smena-out");
       render(doc, host, res);
       host.hidden = false;
       if (typeof window.dlkGoal === "function") window.dlkGoal("smena_sravnit", { uroven: res.uroven });

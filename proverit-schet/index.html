@@ -67,11 +67,12 @@ footer a{color:var(--muted)}
 .drop.over,.drop:hover{border-color:var(--accent);background:#F3F7FE}
 .drop b{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}.drop input{display:none}
 /* pervyj-ekran-60s-v1: на телефоне счёт не перетаскивают — выбирают */.drop__palec{display:none}@media (hover:none) and (pointer:coarse){.drop__mysh{display:none}.drop__palec{display:inline}.drop{padding:20px 16px}}
-.or{text-align:center;color:var(--muted);font-size:15px;margin:14px 0}
+.or{display:block;text-align:center;color:var(--muted);font-size:15px;margin:14px 0}
 .tool textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:16px;padding:12px 14px;font:inherit;font-size:15px;resize:vertical}
 .tool .go{margin-top:12px;min-height:52px;width:100%;border:0;border-radius:16px;background:var(--accent);color:#fff;font:inherit;font-weight:600;font-size:17px;cursor:pointer}
 .tool .go:hover{background:var(--accent-hover)}
 #msg{min-height:22px;font-size:15px;color:var(--muted);margin-top:10px}
+#vernut{min-height:44px;background:transparent;color:var(--accent);border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer}
 .priv{font-size:15px;color:var(--muted);margin:12px 0 0}
 #out{margin-top:22px}
 .res{border-radius:16px;padding:18px 20px;margin-bottom:14px}.res p{margin:4px 0 0;color:var(--ink2);font-size:17px}
@@ -252,10 +253,11 @@ footer a{color:var(--muted)}
 <p class="meta" style="font-size:17px;color:var(--ink2)">Загрузите счёт&nbsp;— за&nbsp;минуту скажем, можно ли&nbsp;платить: реквизиты, НДС и&nbsp;признаки риска поставщика.</p>
 <section class="tool" aria-label="Проверка счёта">
   <label class="drop" id="drop"><b><span class="drop__mysh">Перетащите счёт в&nbsp;PDF</span><span class="drop__palec">Выберите счёт в&nbsp;PDF</span></b><span class="drop__mysh">или нажмите, чтобы выбрать файл</span><span class="drop__palec">из&nbsp;файлов, почты или мессенджера</span><input type="file" id="file" accept="application/pdf,.pdf,.txt,image/*"></label>
-  <div class="or">или вставьте текст счёта / реквизиты</div>
+  <label class="or" for="txt">или вставьте текст счёта / реквизиты</label>
   <textarea id="txt" placeholder="Например: ООО «Ромашка», ИНН …, КПП …, р/с 40702810…, БИК 04…, Итого к оплате 120 000,00, в т.ч. НДС 22% 21 639,34"></textarea>
   <button type="button" class="go" id="go">Проверить счёт</button>
   <div id="msg" role="status" aria-live="polite"></div>
+  <button type="button" id="vernut" hidden>Вернуть предыдущий текст</button>
   <p class="priv">Файл не&nbsp;уходит с&nbsp;вашего компьютера: реквизиты читаются прямо в&nbsp;браузере. На&nbsp;сервер отправляется только ИНН поставщика.</p>
   <div id="out" hidden></div>
 </section>
@@ -492,24 +494,42 @@ function render(r,sel,local,remote,remoteErr){
   out.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
-function run(r,sel){
+// При замене счёта сбрасываем вывод сразу. Поздний ответ по старому
+// поставщику или результат чтения предыдущего файла уже не относится к форме.
+var versiya=0,vernut=$('vernut'),ruchnoyTekst='';
+function sbrosScheta(){
+  versiya++;
+  vernut.hidden=true;
+  out.hidden=true;
+  out.textContent='';
+  msg.textContent='';
+  go.disabled=false;
+  return versiya;
+}
+function run(r,sel,v){
+  if(v===undefined)v=sbrosScheta();
   var local=localChecks(r,sel);
   if(!sel||!sel.ok||!API){render(r,sel,local,null,API?null:'Проверка поставщика по реестрам работает на deloskop.ru.');return}
+  go.disabled=true;
   msg.textContent='Проверяем поставщика по реестрам…';
   fetch(API+'/api/check?q='+sel.inn,{credentials:'include'})
     .then(function(res){return res.json().then(function(j){return {ok:res.ok,s:res.status,j:j}})})
-    .then(function(x){msg.textContent='';
+    .then(function(x){
+      if(v!==versiya)return;
+      go.disabled=false;msg.textContent='';
       if(x.ok){if(window.DlkImya)DlkImya.ispravitOtvet(x.j);render(r,sel,local,x.j,null);}
       else render(r,sel,local,null,x.s===429?{limit:true}:esc(x.j.detail||'Проверка поставщика не удалась.'));})
-    .catch(function(){msg.textContent='';render(r,sel,local,null,'Нет связи с сервером. Реквизиты проверены, а поставщика проверьте позже.')});
+    .catch(function(){if(v!==versiya)return;go.disabled=false;msg.textContent='';render(r,sel,local,null,'Нет связи с сервером. Реквизиты проверены, а поставщика проверьте позже.')});
 }
 
 function check(text){
+  var v=sbrosScheta();
   if(!text||text.replace(/\s/g,'').length<20){msg.textContent='Вставьте текст счёта или загрузите PDF.';return}
   var r=parse(text);
   if(!r.inns.length&&!r.acc){msg.textContent='Не нашли в тексте ни ИНН, ни номера счёта. Если PDF — это скан-картинка, вставьте реквизиты текстом.';out.hidden=true;return}
   msg.textContent='';
-  run(r,pickSeller(r));
+  run(r,pickSeller(r),v);
+  return true;
 }
 
 /* ---------- PDF ---------- */
@@ -525,14 +545,37 @@ function pdfText(f){
 }
 function takeFile(f){
   if(!f)return;
-  if(/^image\//.test(f.type)){msg.textContent='Фото счёта научимся читать в Телеграм-боте. Пока загрузите PDF или вставьте реквизиты текстом.';return}
+  var v=sbrosScheta();
+  file.value='';
+  txt.value='';
+  function otkaz(text){
+    go.disabled=false;
+    msg.textContent=text;
+    vernut.hidden=!ruchnoyTekst.trim();
+  }
+  if(/^image\//.test(f.type)){otkaz('Фото счёта научимся читать в Телеграм-боте. Пока загрузите PDF или вставьте реквизиты текстом.');return}
+  go.disabled=true;
   msg.textContent='Читаем файл у вас в браузере…';
-  var p=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)?pdfText(f):f.text();
-  p.then(function(t){txt.value=t;
-      if(t.replace(/\s/g,'').length<20){msg.textContent='В PDF нет текста — похоже, это скан. Вставьте реквизиты текстом.';return}
-      check(t)})
-   .catch(function(){msg.textContent='Не получилось прочитать файл. Скопируйте текст счёта и вставьте в поле.'});
+  Promise.resolve().then(function(){
+      return /pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)?pdfText(f):f.text();
+    }).then(function(t){
+      if(v!==versiya)return;
+      go.disabled=false;
+      txt.value=t;
+      if(t.replace(/\s/g,'').length<20){otkaz('В файле мало текста. Если это скан, вставьте реквизиты вручную.');return}
+      if(check(t))ruchnoyTekst='';
+      else vernut.hidden=!ruchnoyTekst.trim();
+    })
+   .catch(function(){if(v!==versiya)return;otkaz('Не получилось прочитать файл. Скопируйте текст счёта и вставьте в поле.')});
 }
+// Сохраняем только ручной ввод в памяти страницы. Возврат не запускает проверку.
+txt.oninput=function(){sbrosScheta();ruchnoyTekst=txt.value};
+vernut.onclick=function(){
+  if(vernut.hidden)return;
+  sbrosScheta();
+  txt.value=ruchnoyTekst;
+  txt.focus();
+};
 file.onchange=function(){takeFile(file.files[0])};
 ['dragenter','dragover'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.add('over')})});
 ['dragleave','drop'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.remove('over')})});

@@ -27,7 +27,11 @@ test("«Кому вы платите»: движок выписки на при�
   const nach = "$('demo').onclick=function(){";
   const a = h.indexOf(nach), b = h.indexOf("state.parsed=[E.parse(t)]", a);
   assert.ok(a > 0 && b > a, "пример выписки не найден в kontragenty-iz-vypiski/index.html");
-  const t = new Function(h.slice(a + nach.length, b) + ";return t;")();
+  // Сброс формы зависит от DOM. Здесь проверяем вызов в деморежиме, сам сброс — в vypiska_smena.test.js.
+  const sbrosy = [];
+  const primer = new Function("novayaVypiska", h.slice(a + nach.length, b) + ";return t;");
+  const t = primer((demo) => sbrosy.push(demo));
+  assert.deepStrictEqual(sbrosy, [true], "перед разбором примера нужен один сброс в деморежиме");
   const r = E.analyze([E.parse(t)], { regime: "osn" }); // режим по умолчанию у продукта — ОСН
   const pl = blok("platite");
   est(pl, "Поставщикам ушло " + rub(r.totals.supplier), "итог");

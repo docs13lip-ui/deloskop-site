@@ -239,16 +239,38 @@
     var d = document, $ = function (id) { return d.getElementById(id); };
     var drop = $('sp-drop'), file = $('sp-file'), pole = $('sp-tekst'), knopka = $('sp-knopka'), msg = $('sp-msg'), out = $('sp-out');
     var API = (o && o.api) != null ? o.api : (/deloskop\.ru$/.test(location.hostname) ? 'https://api.deloskop.ru' : '');
-    var tek = null, it = null;
-    function soobshch(t) { msg.textContent = t || ''; }
+    var tek = null, it = null, t, versiya = 0;
+    var podpis = knopka.textContent;
+    function skrytItog() {
+      it = null;
+      out.hidden = true;
+      out.innerHTML = '';
+    }
+    // С момента ввода другого списка прежний нельзя проверить или выгрузить.
+    // Игнорируем и поздние ответы сервера, и чтение предыдущего файла.
+    function novyjVvod() {
+      clearTimeout(t);
+      tek = null;
+      knopka.disabled = true;
+      knopka.textContent = podpis;
+      skrytItog();
+      soobshch('');
+      return ++versiya;
+    }
+    function soobshch(t) {
+      // Уведомление о лимите — соседний блок, очистка textContent его не уберёт.
+      if (window.dlkLimit && typeof window.dlkLimit.ubrat === 'function') window.dlkLimit.ubrat(msg);
+      msg.textContent = t || '';
+    }
     function prinyat(sp) {
-      tek = sp;
       if (!sp.stolbecNajden || !sp.org.length) {
+        tek = null;
         knopka.disabled = true; out.hidden = true;
         soobshch(sp.ip ? 'В файле только ИНН из 12 цифр — предпринимателей и граждан списком не проверяем. Их можно проверить по одному на главной.' :
           'Не нашли ИНН организаций. Нужен столбец «ИНН» — или вставьте ИНН в поле, по одному в строке.');
-        return;
+        return false;
       }
+      tek = sp;
       var ch = ['Нашли ' + sp.org.length + NB + plural(sp.org.length, 'организацию', 'организации', 'организаций')];
       if (sp.ip) ch.push(sp.ip + NB + plural(sp.ip, 'ИНН', 'ИНН', 'ИНН') + ' из' + NB + '12' + NB + 'цифр (предприниматели и граждане) не' + NB + 'отправляем');
       if (sp.povtor) ch.push(sp.povtor + NB + plural(sp.povtor, 'повтор', 'повтора', 'повторов') + ' убрали');
@@ -256,17 +278,23 @@
       if (sp.lishnie) ch.push('ещё ' + sp.lishnie + ' — сверх 200 за' + NB + 'раз: проверьте следующим файлом');
       soobshch(ch.join('; ') + '.');
       knopka.disabled = false;
+      return true;
     }
     function chitat(f) {
       if (!f) return;
+      var v = novyjVvod();
+      file.value = ''; // можно выбрать тот же файл после исправления
       soobshch('Читаем файл у вас в браузере…');
       f.arrayBuffer().then(function (buf) {
         var b = new Uint8Array(buf.slice(0, 4));
         if (b[0] === 0x50 && b[1] === 0x4b) return xlsx(buf).then(spisok);
         if (b[0] === 0xd0 && b[1] === 0xcf) throw new Error('xls');
         return izTeksta(tekstIzBajtov(buf));
-      }).then(prinyat, function (e) {
-        knopka.disabled = true;
+      }).then(function (sp) {
+        if (v !== versiya) return;
+        if (prinyat(sp)) pole.value = '';
+      }, function (e) {
+        if (v !== versiya) return;
         soobshch(e && e.message === 'xls' ? 'Это файл старого формата Excel (.xls). Сохраните список как «Лист Excel 2007» (.xlsx) или CSV и загрузите снова.' :
           'Не получилось прочитать файл. Сохраните список как .xlsx или .csv — или вставьте столбец ИНН в поле ниже.');
       });
@@ -292,24 +320,37 @@
       if (window.DlkTipo) window.DlkTipo.uzly(out);
     }
     function proverit() {
-      if (!tek || !tek.org.length) return;
+      if (knopka.disabled || !tek || !tek.org.length) return;
       if (!API) { soobshch('Проверка списка работает на deloskop.ru.'); return; }
+      var v = versiya, org = tek.org;
+      skrytItog();
       knopka.disabled = true; knopka.textContent = 'Проверяем…';
       cel('spisok_1s');
-      fetch(API + '/api/spisok', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ inn: tek.org.map(function (x) { return x.inn; }) }) })
+      fetch(API + '/api/spisok', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ inn: org.map(function (x) { return x.inn; }) }) })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { s: r.status, j: j }; }); })
         .then(function (x) {
-          knopka.disabled = false; knopka.textContent = 'Проверить список';
-          if (x.s === 200 && x.j && x.j.stroki) { it = itog(x.j, tek.org); narisovat(); out.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+          if (v !== versiya) return;
+          knopka.disabled = false; knopka.textContent = podpis;
+          if (x.s === 200 && x.j && x.j.stroki) { prinyat(tek); it = itog(x.j, org); narisovat(); out.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
           if (x.s === 429 && window.dlkLimit) { msg.textContent = ''; window.dlkLimit.pokazat(msg, { stranica: 'spisok' }); return; }
           soobshch('Сервер не принял список. Попробуйте ещё раз через минуту — файл читать заново не нужно.');
-        }, function () { knopka.disabled = false; knopka.textContent = 'Проверить список'; soobshch('Нет связи с сервером. Попробуйте ещё раз через минуту.'); });
+        }, function () {
+          if (v !== versiya) return;
+          knopka.disabled = false; knopka.textContent = podpis;
+          soobshch('Нет связи с сервером. Попробуйте ещё раз через минуту.');
+        });
     }
     file.addEventListener('change', function () { chitat(file.files && file.files[0]); });
     ['dragenter', 'dragover'].forEach(function (e) { drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.add('over'); }); });
     ['dragleave', 'drop'].forEach(function (e) { drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.remove('over'); }); });
     drop.addEventListener('drop', function (ev) { chitat(ev.dataTransfer && ev.dataTransfer.files[0]); });
-    var t; pole.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { if (pole.value.trim()) prinyat(izTeksta(pole.value)); }, 300); });
+    pole.addEventListener('input', function () {
+      var v = novyjVvod();
+      if (!pole.value.trim()) return;
+      t = setTimeout(function () {
+        if (v === versiya) prinyat(izTeksta(pole.value));
+      }, 300);
+    });
     knopka.addEventListener('click', proverit);
   }
 

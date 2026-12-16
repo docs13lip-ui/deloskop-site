@@ -7,7 +7,12 @@
   const topics = all('button[data-filter]');
   const search = byId('news-search');
   const clean = s => s.toLowerCase().replace(/ё/g, 'е').replace(/[‐‑–—]/g, '-').replace(/\s+/g, ' ').trim();
-  const texts = articles.map(card => clean(Array.from(card.querySelectorAll(
+  // В текстах и поиске приводим варианты одного термина к общей форме.
+  // Названия и адреса в каталоге источников оставляем без подмен.
+  const storyText = s => clean(s)
+    .replace(/(^|[^а-яa-z0-9])(\d+)\s*-?\s*фз(?=$|[^а-яa-z0-9])/g, '$1$2-фз')
+    .replace(/(^|[^а-яa-z0-9])(?:cny|юан(?:ь|я|ю|ем|е|и|ей|ям|ями|ях))(?=$|[^а-яa-z0-9])/g, '$1юань');
+  const texts = articles.map(card => storyText(Array.from(card.querySelectorAll(
     '.story-meta strong, time, h3, .audience, .fact, .news-comment, .story-bottom'
   ), el => el.textContent).join(' ')));
   const topicSelect = byId('topic-filter');
@@ -42,7 +47,7 @@
   }
   function filter() {
     topicSelect.value = topic;
-    const words = clean(search.value).split(' ');
+    const words = storyText(search.value).split(' ');
     let n = 0;
     savedButton.setAttribute('aria-pressed', String(savedOnly));
     for (const b of topics) b.setAttribute('aria-pressed', String(topic === b.dataset.filter));

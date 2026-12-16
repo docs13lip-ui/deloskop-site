@@ -121,7 +121,10 @@ test('CSS перехода: в источнике шапки, только бе�
 
 test('адрес отчёта: компактная шапка ставится до первой отрисовки и снимается при ошибке и «Назад»', () => {
   const g = chitat('index.html');
-  const s = g.split('\n')[5];
+  // Служебный фрагмент удаляется до любых внешних запросов. Логику шапки проверяем до стилей.
+  const s = g.split('\n')[6];
+  assert.ok(g.split('\n')[4].includes("history.replaceState(null,'',location.pathname)"));
+  assert.ok(g.indexOf(s) < g.indexOf('<link'));
   assert.ok(s.startsWith('<script>/* vizual-v3.1b: страница открыта адресом отчёта'));
   const html = { classList: { s: new Set(), add(c) { this.s.add(c); } } };
   for (const [put, poisk, est] of [['/', '?inn=7707083893', true], ['/', '?inn=770708389312', true], ['/otchet/7707083893/', '', true],
@@ -130,9 +133,12 @@ test('адрес отчёта: компактная шапка ставится 
     vm.runInNewContext(s.replace(/^<script>/, '').replace(/<\/script>$/, ''), { document: { documentElement: html }, location: { pathname: put, search: poisk } });
     assert.strictEqual(html.classList.s.has('rezhim-otcheta'), est, put + poisk);
   }
-  assert.strictEqual((g.match(/bezOtcheta\(\)/g) || []).length, 6, 'объявление + 5 мест: нет API, 429/ошибка, сеть, опечатка ИНН, «Назад»');
+  assert.strictEqual((g.match(/bezOtcheta\(\)/g) || []).length, 7, 'объявление + 6 мест: нет API, 429/ошибка, сеть, опечатка ИНН, «Назад», смена номера');
+  assert.match(g, /if\(zhdyomNomer\(\)&&[^\n]+\{\s*nomerProverki\+\+;[\s\S]{0,250}bezOtcheta\(\);/);
   // по нажатию «Проверить» шапка сжимается сразу (сдвиг — в ответ на действие человека), ответ API меняет только пример на отчёт
-  assert.ok(/function runCheck\(v,o\)\{[\s\S]{0,600}?document\.documentElement\.classList\.add\('rezhim-otcheta'\);/.test(g));
+  const runCheck = g.slice(g.indexOf('function runCheck(v,o){'));
+  const compact = runCheck.indexOf("document.documentElement.classList.add('rezhim-otcheta');");
+  assert.ok(compact > 0 && compact < runCheck.indexOf('zaprosProverki('));
   // стекло примера (backdrop-filter) Chromium считает шире блока — пока ждём ответ, его нет, иначе смена примера на отчёт = CLS 0,17–0,39
   assert.ok(chitat('css/glubina.css').includes(' .report.ex.loading,.rezhim-otcheta .report.ex{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}'));
   assert.ok(chitat('css/tema.css').includes('[data-theme=dark] .report.ex.loading,[data-theme=dark] .rezhim-otcheta .report.ex,[data-theme=dark].rezhim-otcheta .report.ex{background:#102248}'), 'тёмная тема — своим цветом (zhivoj-v2: и когда rezhim-otcheta на самом <html>)');

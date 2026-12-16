@@ -74,7 +74,7 @@ test('окно поиска: сцена — после открытия, по с
   const o = chitat('js/poisk-okno.js');
   assert.match(o, /function otkryt\(otkuda\) \{[\s\S]*?razd\(\);\n    scena\(\);/, 'пакет сцены просят только при открытии окна');
   assert.match(o, /\/\^\\\/js\\\/b\\\/scena\\\.\[0-9a-f\]\+\\\.js\$\/\.test\(src\)/, 'адрес пакета — только свой');
-  assert.match(o, /dlg\.addEventListener\('close', function \(\) \{ clearTimeout\(tmr\); if \(SC\) SC\.vkl\(false\);/, 'закрыли окно — 0 кадров');
+  assert.match(o, /dlg\.addEventListener\('close', function \(\) \{ idSeq\+\+; clearTimeout\(tmr\); if \(SC\) SC\.vkl\(false\);/, 'закрыли окно — 0 кадров');
   assert.match(o, /sost: function \(\) \{ return SOST; \}/);
   assert.match(o, /SOST\.exact = !!PR\.exact; SOST\.err = !!PR\.err; SOST\.focus = PR\.exact \? 1 : \.6;/);
   assert.match(o, /netGL: function \(\) \{ dlg\.classList\.remove\('pso--gl'\); \}/, 'нет WebGL — CSS-кадр');

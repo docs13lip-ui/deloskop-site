@@ -205,7 +205,7 @@ test('runCheck: обработка ответа API (лимит, ошибка, r
   const i = HTML.indexOf('function runCheck(');
   assert.ok(i > 0);
   const kusok = HTML.slice(i, HTML.indexOf('\n  }\n', i));
-  assert.match(kusok, /\.then\(function\(x\)\{kogdaModuli\(function\(\)\{report\.classList\.remove\('loading'\);/);
+  assert.match(kusok, /\.then\(function\(x\)\{kogdaModuli\(function\(\)\{if\(moj!==nomerProverki\)return;report\.classList\.remove\('loading'\);/);
   const vyzovy = HTML.match(/[^\w.]render\(x\.j,o\)/g) || [];
   assert.strictEqual(vyzovy.length, 1);
   assert.ok(kusok.indexOf('kogdaModuli(') < kusok.indexOf('render(x.j,o)'));
@@ -227,5 +227,5 @@ test('главная: модули отчёта не грузятся до пр�
   assert.match(SYROJ, /<script src="\/js\/b\/glavnaya\.[0-9a-f]{10}\.js" defer><\/script>/);
   assert.ok(SYROJ.indexOf('var moduliGotovy=false') > 0 && /<script>\n\(function\(\)\{\n  var form=document\.getElementById\('check'\)/.test(SYROJ));
   // runCheck запрашивает пакет сразу, параллельно с ответом API
-  assert.match(SYROJ, /function runCheck\(v,o\)\{\n[^\n]*\n\s*gruzitModuli\(\);/);
+  assert.match(SYROJ, /function runCheck\(v,o\)\{\n\s*if\(!CAPI\)[^\n]*\n\s*proverkaNomera=o&&o\.registration\?[^\n]+\n\s*gruzitModuli\(\);/);
 });

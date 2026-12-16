@@ -262,6 +262,10 @@ def podval_html(r):
             '<div class="podval__niz"><p>' + stroka + '</p>' + TEMA_PODVAL +
             '<p>Вопросы и отзывы — <a href="mailto:help@deloskop.ru">help@deloskop.ru</a>. Сотрудничество — <a href="mailto:partner@deloskop.ru">partner@deloskop.ru</a>. Принимаем 24/7</p>'
             '<p>Материалы носят информационный характер и не заменяют консультацию юриста</p></div>'
+            '<div class="ot13-dock"><a class="ot13-credit" href="https://odintri.pro/" target="_blank" '
+            'rel="noopener noreferrer" aria-label="Сделано у odintri.pro — мастерская ОдинТри, открыть в новой вкладке">'
+            '<span class="ot13-film" aria-hidden="true"><img src="/img/odintri-13.webp" alt="" '
+            'width="12544" height="64" loading="lazy" decoding="async"></span></a></div>'
             '</div></div>') + '<!--/podval-->')
 
 
@@ -453,6 +457,8 @@ def vstavit_shapku(txt, shapka):
 
 
 def podval_css():
+    with open(put("partials", "odintri.css"), encoding="utf-8") as fh:
+        podpis = fh.read()
     with open(put("css", "ds.css"), encoding="utf-8") as fh:
         ds = fh.read()
     m = re.search(r":root\{(.*?)\n\}", ds, re.S)
@@ -513,7 +519,7 @@ def podval_css():
             "linear-gradient(var(--mat-latun,#B58A32),var(--mat-blik,#E3C778)) 0 12px/100% 1px no-repeat,"
             "repeating-linear-gradient(90deg,var(--mat-latun,#B58A32) 0 7px,transparent 7px 13px) 0 21px/100% 1px no-repeat}\n"
             "html.rezhim-otcheta .podval{border-top:1px solid var(--line)}\n"
-            "@media print{.podval{display:none}}\n")
+            "@media print{.podval{display:none}}\n" + podpis)
 
 
 # ---------- реквизиты в документах ----------

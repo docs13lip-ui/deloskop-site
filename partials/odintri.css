@@ -1,0 +1,30 @@
+/* ОдинТри • Киноварь • 49 ракурсов, один локальный файл */
+@property --ot13-frame{syntax:"<integer>";inherits:false;initial-value:0}
+.ot13-dock a.ot13-credit{
+  display:inline-flex;align-items:center;justify-content:center;position:relative;
+  box-sizing:border-box;width:156px;max-width:100%;height:auto;min-height:44px;flex-shrink:0;
+  padding:0;border:0;border-radius:4px;background:none;color:inherit;
+  text-decoration:none;box-shadow:none;line-height:1;vertical-align:middle;touch-action:manipulation
+}
+a.ot13-credit .ot13-film{
+  display:block;position:relative;overflow:hidden;padding:0;margin:0;
+  width:100%;max-width:100%;height:auto;aspect-ratio:4;pointer-events:none;
+  background:none;border:0;box-shadow:none;line-height:0;box-sizing:border-box
+}
+a.ot13-credit .ot13-film img{
+  --ot13-frame:0;position:absolute;inset:0 auto auto 0;
+  display:block;margin:0;padding:0;border:none;background:none;opacity:1;
+  max-width:none;max-height:none;min-width:0;width:4900%;height:100%;
+  object-fit:fill;object-position:0 0;box-shadow:none;
+  transform-origin:left top;
+  transform:translateX(calc(var(--ot13-frame) * -100% / 49));
+  transition:--ot13-frame .88s linear;
+}
+a.ot13-credit:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+a.ot13-credit:focus-visible .ot13-film img{--ot13-frame:48}
+@media (hover:hover) and (pointer:fine){a.ot13-credit:hover .ot13-film img{--ot13-frame:48}}
+@media (prefers-reduced-motion:reduce){a.ot13-credit .ot13-film img{transition:none}}
+@media print{a.ot13-credit .ot13-film img{--ot13-frame:48!important;transition:none}}
+.ot13-dock{display:flex;align-items:center;justify-content:flex-end;min-height:44px}@media(max-width:640px){.ot13-dock{justify-content:center}}
+.podval .ot13-dock{margin-top:var(--s-3)}
+.podval .ot13-dock a.ot13-credit{display:inline-flex;width:156px;min-height:44px;height:auto;position:relative;padding:0;box-shadow:none;text-decoration:none}

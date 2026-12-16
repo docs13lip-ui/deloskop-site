@@ -631,13 +631,16 @@ def nepolnye_otvety(otchet, opublikovannye):
 
 
 POISK_HABA = """<div class="co-sec co-find" id="co-find" role="search" aria-label="Поиск по каталогу" hidden>
+<form action="/#inn" method="get" id="co-find-all">
 <label for="co-find-query">Название, ИНН или регион</label>
 <div class="co-find__row">
-<input type="search" id="co-find-query" placeholder="Например, Тандер Краснодар" autocomplete="off" spellcheck="false" maxlength="120" aria-controls="co-find-results" aria-describedby="co-find-status">
+<input type="search" id="co-find-query" name="q" placeholder="Например, Тандер Краснодар" autocomplete="off" spellcheck="false" maxlength="120" aria-controls="co-find-results" aria-describedby="co-find-status">
 <button type="button" class="btn btn--ghost" id="co-find-reset" hidden>Сбросить</button>
 </div>
 <p class="caption" id="co-find-status" role="status" aria-live="polite"></p>
-<p id="co-find-empty" hidden>Попробуйте сократить название или <a href="/">проверьте компанию по ИНН на главной</a>.</p>
+<p id="co-find-empty" hidden>В подборке совпадений нет.</p>
+<button type="submit" class="btn btn--secondary">Поиск по России</button>
+</form>
 <ul id="co-find-results" class="co-find__results" hidden></ul>
 <button type="button" class="btn btn--secondary" id="co-find-more" aria-controls="co-find-results" hidden>Показать ещё</button>
 </div>
@@ -677,7 +680,13 @@ def s_poiskom_haba(t, kart):
     # Первая страница включает поиск и карту. Описание и OG используют один и тот же охват.
     t = t.replace("Компании в Делоскопе: проверка по ИНН — Делоскоп", "Справочник компаний по ИНН, регионам и отраслям — Делоскоп")
     t = t.replace("с выводами по открытым реестрам: доходы, штат, налоги и долги — у каждой цифры источник и дата сведений.",
-                  "в справочнике. Поиск по ИНН и названию, карта регионов, выручка и налоговые долги. Сравнение двух поставщиков.")
+                  "в отраслевой подборке. Поиск компаний и ИП по России, карта регионов, выручка и налоговые долги.")
+
+    # Число в H1 и ItemList — только ссылки этой подборки. Серверный каталог пополняется отдельно.
+    t = t.replace(" в&nbsp;Делоскопе</h1>", " в&nbsp;подборке</h1>")
+    t = t.replace('Карточки компаний с выводами по открытым госреестрам. Каждая цифра — с источником и датой сведений. Нет нужной '
+                  'компании — проверьте её по ИНН на <a href="/">главной</a>: отчёт соберём за минуту. ',
+                  '<a href="/#inn">Найти компанию или ИП по всей России</a> · ')
 
     def dopolnit(m):
         region = regiony.get(m.group(1))

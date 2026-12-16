@@ -1476,32 +1476,17 @@ return { smena: smena, mozhno: mozhno, elementy: elementy, PARY: PARY, FAKTOV: F
 (function (W, d) {
 'use strict';
 function tiho() { return !W.matchMedia || !W.matchMedia('(prefers-reduced-motion: no-preference)').matches; }
-function reestry(q) {
-var ip = /^\d{12}$/.test(String(q || '').replace(/\s/g, ''));
-return (ip ? ['ЕГРИП'] : ['ЕГРЮЛ', 'ГИР БО']).concat(['суды', 'ФССП', 'ФНС', 'ЕИС']);
+function zhdu(note) {
+var wave = d.createElement('span');
+wave.className = 'zh-ist__wave';
+wave.setAttribute('aria-hidden', 'true');
+for (var i = 0; i < 5; i++) {
+var bar = d.createElement('span');
+bar.className = 'zh-ist__i';
+bar.style.setProperty('--i', i);
+wave.appendChild(bar);
 }
-function zhdu(note, q) {
-note.className = 'note zh-ist';
-note.textContent = '';
-var p = d.createElement('span');
-p.className = 'zh-ist__p';
-p.textContent = 'Проверяем по реестрам: ';
-note.appendChild(p);
-reestry(q).forEach(function (t, i) {
-if (i) {
-var r = d.createElement('span');
-r.className = 'zh-ist__r';
-r.setAttribute('aria-hidden', 'true');
-r.textContent = '\u00a0· ';
-note.appendChild(r);
-}
-var s = d.createElement('span');
-s.className = 'zh-ist__i';
-s.setAttribute('data-t', t);
-s.style.setProperty('--i', i);
-s.textContent = t;
-note.appendChild(s);
-});
+note.insertBefore(wave, note.firstChild);
 }
 function pojav(report) {
 var vd = report && report.querySelector('.ot-vd');
@@ -1511,7 +1496,7 @@ var i = 0;
 vd.classList.add('ot-vd--pojav');
 setTimeout(function () { vd.classList.remove('ot-vd--pojav'); }, 1400);
 }
-W.DlkZhivoj = { zhdu: zhdu, pojav: pojav, reestry: reestry };
+W.DlkZhivoj = { zhdu: zhdu, pojav: pojav };
 })(window, document);
 ;
 /* --- /js/vitrina.js --- */

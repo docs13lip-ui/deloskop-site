@@ -674,9 +674,9 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
 </style>
 <!-- vizual-v3.0a: стили и скрипты главной — пятью файлами вместо 17 (partials/sborka.json, tests/sobrat_js.py) -->
 <link rel="stylesheet" href="/css/b/ds.40af0caed5.css">
-<link rel="stylesheet" href="/css/b/glavnaya-stil.2b03217099.css">
+<link rel="stylesheet" href="/css/b/glavnaya-stil.02ede0f9a0.css">
 <script src="/js/b/yadro.bacc2dfefb.js" defer></script>
-<script src="/js/b/glavnaya.754f1e14a7.js" defer></script>
+<script src="/js/b/glavnaya.3e462daeb2.js" defer></script>
 <link rel="icon" type="image/png" sizes="120x120" href="/favicon-120.png">
 <link rel="alternate" type="application/rss+xml" title="Разборы дел — Делоскоп" href="/praktika/rss.xml">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1178,6 +1178,7 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
     // golos-klienta-v1/v2: «Что добавить в отчёт?» — вошедшим после 3-й разной компании, гостям после 2-й, не чаще раза в 30 дней (js/golos.js)
     if(window.DlkGolos&&!primer){try{DlkGolos.posleProverki(report,r,{api:CAPI})}catch(e){}}
     // oglavlenie-otcheta-v1 (план 18.11, разд. 3 п. (г)): на телефоне отчёт — ~14 экранов; строка разделов под шапкой сайта, когда шапка листа ушла вверх; разделы, дорисованные позже, добавляются сами; своя компания — без строки (js/oglavlenie-otcheta.js)
+    if(!svoj&&!primer&&window.DlkBrief){try{DlkBrief.mount(report,r)}catch(e){}}
     if(window.DlkOglavlenie){try{if(svoj)DlkOglavlenie.snyat();else DlkOglavlenie.mount(report)}catch(e){}}
   }
   // moduli-do-otveta-v1 [команда]: модули отчёта (Usloviya, Otchet, Dinamika, IndeksOtvet…) подключены с defer и исполняются только
@@ -1193,7 +1194,7 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
   // Оба тега — async=false: исполняются в порядке вставки (как defer), «primer» всегда раньше «otchet».
   // Сбой сети не блокирует отчёт, но следующий вызов повторяет только неудавшийся пакет.
   // Успешный otchet помним отдельно: после сбоя primer его обработчики нельзя подключать повторно.
-  var PRIMER_JS='/js/b/primer.0853a42333.js', OTCHET_JS='/js/b/otchet.a857e18a2d.js', primerP=null, otchetP=null, moduliP=null;
+  var PRIMER_JS='/js/b/primer.0853a42333.js', OTCHET_JS='/js/b/otchet.38cbe53982.js', primerP=null, otchetP=null, moduliP=null;
   function teg(src){return new Promise(function(ok){var s=document.createElement('script');s.src=src;s.async=false;s.onload=function(){ok(true)};s.onerror=function(){ok(false)};document.head.appendChild(s);});}
   function gruzitPrimer(){if(!primerP)primerP=teg(PRIMER_JS).then(function(gotov){if(!gotov)primerP=null;return gotov});return primerP;}
   function gruzitModuli(){if(moduliP)return moduliP;var p=gruzitPrimer();if(!otchetP)otchetP=teg(OTCHET_JS).then(function(gotov){if(!gotov)otchetP=null;return gotov});moduliP=Promise.all([p,otchetP]).then(function(gotovy){if(!gotovy[0]||!gotovy[1])moduliP=null;});return moduliP;}
@@ -1272,7 +1273,7 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
     // vizual-v3.1b: компактная шапка отчёта — сразу по нажатию «Проверить», а не когда придёт ответ: сдвиг вёрстки — в ответ на действие человека (не CLS),
     // а ответ API только меняет пример на отчёт на том же месте. Ошибка — шапка возвращается (bezOtcheta).
     document.documentElement.classList.add('rezhim-otcheta');
-    note.className='note';note.textContent='Проверяем по реестрам…';if(!proverkaNomera&&window.DlkZhivoj)try{DlkZhivoj.zhdu(note,v)}catch(e){}report.classList.add('loading');report.setAttribute('aria-busy','true');if(window.dlkGoal)dlkGoal('check_started');
+    note.className='note';note.textContent='Проверяем по реестрам…';if(window.DlkZhivoj)try{DlkZhivoj.zhdu(note)}catch(e){}report.classList.add('loading');report.setAttribute('aria-busy','true');if(window.dlkGoal)dlkGoal('check_started');
     var moj=++nomerProverki;if(acProverki)try{acProverki.abort()}catch(e){}clearTimeout(dolgoT);
     dolgoT=setTimeout(function(){if(moj===nomerProverki&&report.classList.contains('loading')){note.className='note';note.textContent='Реестры отвечают дольше обычного…';}},DOLGO_MS);
     zaprosProverki(CAPI+'/api/check?q='+encodeURIComponent(v)+(o&&o.primer?'&primer=1':''),moj)

@@ -1,4 +1,4 @@
-/* Поиск только по ссылкам каталога на открытой странице, включая свёрнутые группы. */
+/* Подборка фильтруется в браузере. В общий поиск переходим только по команде пользователя. */
 (function () {
   'use strict';
 
@@ -26,6 +26,16 @@
       item.text.includes(part) || item.inn.startsWith(part)));
   }
 
+  function lookup(query, validator) {
+    const raw = query.trim();
+    if (!raw) return {error: 'Введите ИНН, название компании или город.'};
+    const token = raw.replace(/^(?:инн|inn)[\s:№]*/i, '').replace(/[\s\-‐-―]/g, '');
+    if (!/^\d{10}(?:\d{2})?$/.test(token)) return {text: raw};
+    if (!validator) return {error: 'Проверка номера недоступна. Откройте поиск на главной.'};
+    if (!validator.ok(token) || /^0+$/.test(token)) return {error: 'Сверьте цифры ИНН с документами.'};
+    return {inn: token};
+  }
+
   function init() {
     const box = document.getElementById('co-find');
     if (!box) return;
@@ -37,7 +47,7 @@
       const item = company(link.getAttribute('href'), link.textContent, info.textContent, info.dataset.region);
       if (item) items.push(item);
     });
-    if (!items.length) return;
+
 
     const input = document.getElementById('co-find-query');
     const reset = document.getElementById('co-find-reset');
@@ -45,7 +55,38 @@
     const list = document.getElementById('co-find-results');
     const empty = document.getElementById('co-find-empty');
     const more = document.getElementById('co-find-more');
+    const form = document.getElementById('co-find-all');
+    const submit = form.querySelector('button[type="submit"]');
     let matches = [];
+
+    function searchRussia(event) {
+      event.preventDefault();
+      const request = lookup(input.value, window.DlkInn);
+      if (request.error) {
+        status.textContent = request.error;
+        empty.hidden = true;
+        input.focus();
+        return;
+      }
+      if (request.inn && request.inn.length === 10) {
+        location.assign('/?inn=' + request.inn);
+        return;
+      }
+      // Текст и ИНН ИП передаются только в этой вкладке. В ссылке лишь разовая метка.
+      try {
+        const tag = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+          n => n.toString(16).padStart(2, '0')).join('');
+        sessionStorage.setItem('dlk_catalog_once', JSON.stringify({tag, at: Date.now(), request}));
+        location.assign('/#catalog-' + tag);
+      } catch (_) {
+        empty.hidden = true;
+        status.textContent = 'Не удалось перенести запрос. ';
+        const home = document.createElement('a');
+        home.href = '/#inn';
+        home.textContent = 'Введите его на главной';
+        status.appendChild(home);
+      }
+    }
 
     function showBatch() {
       const start = list.children.length;
@@ -69,13 +110,18 @@
 
     function update() {
       const query = input.value.trim();
+      const request = lookup(query, window.DlkInn);
+      submit.textContent = request.inn ? 'Проверить по ИНН' : 'Поиск по России';
       list.textContent = '';
       reset.hidden = !input.value;
       matches = query ? find(items, query) : [];
       list.hidden = !matches.length;
-      empty.hidden = !query || matches.length > 0;
+      empty.hidden = !query || matches.length > 0 || !!request.inn;
       if (query) {
         showBatch();
+        if (request.inn && !matches.length) {
+          status.textContent = 'Можно получить онлайн-отчёт без готовой карточки.';
+        }
       } else {
         more.hidden = true;
         status.textContent = 'Карточек в подборке — ' + items.length;
@@ -88,6 +134,7 @@
       input.focus();
     }
 
+    form.addEventListener('submit', searchRussia);
     input.addEventListener('input', update);
     input.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !event.isComposing) clear();
@@ -98,6 +145,6 @@
     box.hidden = false;
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = {normalize, company, find};
+  if (typeof module !== 'undefined' && module.exports) module.exports = {normalize, company, find, lookup};
   if (typeof document !== 'undefined') init();
 })();

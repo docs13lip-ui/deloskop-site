@@ -1547,7 +1547,7 @@ nabl = new IntersectionObserver(function (zap) {
 for (var i = 0; i < zap.length; i++) { if (zap[i].isIntersecting) vidny.add(zap[i].target); else vidny.delete(zap[i].target); }
 obnovit();
 }, { rootMargin: '-' + verh + 'px 0px 0px 0px' });
-var s = d.querySelectorAll(KNOPKI);
+var s = d.querySelectorAll(KNOPKI + (W.innerWidth <= 700 ? ', .fasad-links a, .nx-shelf a' : ''));
 for (var i = 0; i < s.length; i++) if (s[i] !== fb) nabl.observe(s[i]);
 };
 sledit();

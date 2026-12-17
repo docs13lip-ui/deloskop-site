@@ -43,3 +43,29 @@ test('Таблицы на статических карточках с граф�
   }
   assert.ok(tested>0);
 });
+
+test('Вместе — общая нулевая линия для выручки и результата в разных единицах', () => {
+  const data = chart.series([['2025','200 млн ₽','убыток 1 млрд ₽'],['2024','1 млрд ₽','500 млн ₽']]);
+  assert.deepEqual(chart.scale(data,'both'),{zero:50,heights:[50,25,10,50]});
+  assert.equal(typeof chart.start, 'function');
+});
+test('Календарные пробелы не становятся нулями и не участвуют в сравнении', () => {
+  const data = chart.series([['2025','14 млрд ₽','0 ₽'],['2022','10 млрд ₽','29 тыс. ₽']]);
+  assert.deepEqual(chart.timeline(data),[
+    {year:'2022',index:0}, {year:'2023',index:-1}, {year:'2024',index:-1}, {year:'2025',index:1}
+  ]);
+  const view = chart.scale(data,'both');
+  assert.equal(view.heights.length,4);
+  assert.ok(view.heights[1]>0);
+  assert.equal(view.heights[3],0);
+  assert.equal(chart.timeline([{year:'1999'},{year:'2025'}]),null);
+});
+test('Общий график без прибыли — нулевой или отрицательный результат', () => {
+  const zero = chart.series([['2025','0 ₽','0 ₽'],['2024','0 ₽','0 ₽']]);
+  assert.deepEqual(chart.scale(zero,'both'),{zero:0,heights:[0,0,0,0]});
+  const losses = chart.series([['2025','0 ₽','убыток 1 ₽'],['2024','0 ₽','убыток 4 ₽']]);
+  assert.deepEqual(chart.scale(losses,'both'),{zero:0,heights:[0,100,0,25]});
+});
+test('Противоречивая подпись убытка при нуле оставляет исходную таблицу', () => {
+  assert.equal(chart.series([['2025','5 млн ₽','убыток 0 ₽'],['2024','1 ₽','0 ₽']]),null);
+});

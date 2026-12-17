@@ -367,3 +367,197 @@ body.co::after{display:none}
    background:hsl(39 100% 87%)
  }
 }
+
+/* Справочник и аналитика. Общие элементы экранных страниц. */
+@media screen{
+ html:root,html:root[data-theme=light]{
+  --bg:hsl(217.50 36.36% 95.69%);--surface:#fff;--surface-2:hsl(210.00 37.50% 96.86%);--card:#fff;--soft:hsl(210.00 37.50% 96.86%);
+  --ink:hsl(212.94 60.00% 16.67%);--ink-2:hsl(210.61 31.61% 30.39%);--ink2:hsl(210.61 31.61% 30.39%);--muted:hsl(210.00 21.90% 41.18%);--line:hsl(213.33 36.00% 90.20%);
+  --accent:hsl(211.53 74.05% 36.27%);--accent-hover:hsl(212.35 83.94% 26.86%);--accent-soft:hsl(216.00 90.91% 95.69%);--on-accent:#fff;
+  --nx-link:hsl(211.53 74.05% 36.27%);--nx-green:hsl(169.04 81.25% 25.10%);--nx-red:hsl(355.85 56.52% 45.10%);
+  --nx-shadow:0 6px 22px #1939570a;--shadow:var(--nx-shadow)
+ }
+ html:root[data-theme=dark]{
+  --bg:hsl(216.00 68.18% 8.63%);--surface:hsl(215.71 56.76% 14.51%);--surface-2:hsl(212.40 52.08% 18.82%);--card:hsl(215.71 56.76% 14.51%);--soft:hsl(214.74 59.38% 12.55%);
+  --ink:hsl(217.50 57.14% 97.25%);--ink-2:hsl(212.73 52.38% 87.65%);--ink2:hsl(212.73 52.38% 87.65%);--muted:hsl(213.00 33.90% 76.86%);--line:hsl(213.46 37.14% 27.45%);
+  --accent:hsl(211.05 100.00% 77.65%);--accent-hover:hsl(209.09 100.00% 87.06%);--accent-soft:hsl(212.50 58.06% 24.31%);--on-accent:hsl(213.68 62.64% 17.84%);
+  --nx-link:hsl(210.00 100.00% 79.22%);--nx-green:hsl(165.12 64.71% 63.33%);--nx-red:hsl(6.53 100.00% 80.20%);--nx-shadow:0 9px 22px #020d1b25
+ }
+ html:root body{background-color:var(--bg)}
+ html:root body :is(.shapka,dialog.mnav,.podval,.beta-bar,.wn-bar){
+   --bg:hsl(212.57 68.63% 10.00%);--surface:hsl(213.91 58.97% 15.29%);--surface-2:hsl(210.00 46.94% 19.22%);--accent-soft:hsl(209.23 49.37% 15.49%);
+   --accent:hsl(40.00 100.00% 78.24%);--accent-hover:hsl(40.00 100.00% 84.12%);--on-accent:hsl(212.57 68.63% 10.00%);--line:hsl(211.25 33.33% 28.24%)
+ }
+ html body header.shapka .shapka__btn,html body dialog.mnav .shapka__btn{
+   background:var(--accent);border-radius:10px;color:var(--on-accent);font-weight:600
+ }
+ html body header.shapka .shapka__btn:hover{background:hsl(42.86 100.00% 86.27%)}
+ html body header.shapka,html body header.shapka.is-scrolled{border-bottom-color:#38507063}
+ html body .shapka .shapka__link{letter-spacing:-.01em}
+ html body .shapka .shapka__pan{border-radius:16px;box-shadow:0 16px 38px #03122536}
+ html body .beta-bar{background:hsl(213.91 58.97% 15.29%)}
+ main#main:is(.pr,.zh,.desk,.sv,.sp,.doc,.vv,.wrap),main#main:not([class]){
+   --r-l:16px;--r-m:10px;--shadow:var(--nx-shadow)
+ }
+ main#main :is(h1,h2,.co-head,.cover,.zh-cover){overflow-wrap:anywhere}
+ main#main :is(h1,h2){text-wrap:balance}
+ main#main :is(.desk-title,.zh-title,#login)>h1::before,main#main:not(.co-wrap,.sv)>.crumbs+h1::before,
+ .co-wrap .co-head h1::before,main.sv h1::before,main #landing h1::before{background:hsl(36.00 70.09% 58.04%);border-radius:4px}
+ main#main:is(.desk,.zh) :is(.cover,.zh-cover){border-radius:16px;overflow:hidden}
+ main#main:is(.desk,.zh) :is(.cover-more,.zh-btn){border-radius:10px}
+ html main#main.zh header.zh-cover{background-image:linear-gradient(90deg,#06172ef5 0%,#091e38cf 52%,#091b3275 100%),url(/img/delovoy-gorod.webp);background-size:cover;background-position:center}
+ html main#main.zh header.zh-cover::after{content:none}
+ main#main:is(.desk,.zh) :is(.headline,.story,.zh-sp a),main#main :is(.sv-forma,.card#login,.panel,.tool,.sp-forma,.report.ot,.co-sec){border-radius:16px}
+ main#main :is(.sv-forma,.card#login,.tool,.sp-forma,.panel,.co-sec){border-color:var(--line);box-shadow:var(--nx-shadow)}
+ main#main :is(.sv-forma,.card#login,.tool,.sp-forma) :is(input[type=text],input[type=email],input[type=search],button:not(.icon)){border-radius:10px}
+ main#main :is(.sv-forma,.card#login,.sp-forma) button[type=submit]:not(:disabled),main#main #co-find-all [type=submit]:not(:disabled){
+   color:hsl(212.94 60.00% 16.67%);background:linear-gradient(110deg,hsl(38.90 100.00% 82.16%),hsl(38.70 100.00% 72.94%));border:1px solid hsl(38.67 74.59% 64.51%);box-shadow:none;border-radius:10px;font-weight:600
+ }
+ main#main :is(.sv-forma,.card#login,.sp-forma,#co-find-all) button[type=submit]:not(:disabled):hover{background:hsl(41.86 100.00% 83.14%)}
+ main#main :is(.sv-forma,.card#login,.sp-forma,#co-find-all) button[type=submit]:focus-visible{outline:3px solid var(--nx-link);outline-offset:3px}
+ .co #main.co-wrap:has(#co-find)>.co-head:not(:has(.co-sub)){
+    position:relative;isolation:isolate;padding:clamp(23px,3vw,42px);border:0;border-radius:16px;overflow:hidden;
+    color:#fff;background:linear-gradient(95deg,#07172df5 0%,#0d2845cc 50%,#06142d38 100%),url(/img/delovoy-gorod.webp) 62% 48%/cover,hsl(214.12 71.83% 13.92%);
+    --ink:#fff;--ink-2:hsl(210.00 66.67% 92.94%);--muted:hsl(213.33 44.26% 88.04%);--accent:hsl(39.13 100.00% 81.96%);--accent-hover:hsl(38.92 100.00% 92.75%)
+ }
+ .co #main.co-wrap:has(#co-find)>.co-head:not(:has(.co-sub)) h1{font-size:clamp(26px,3vw,44px);color:#fff;text-wrap:balance}
+ .co #main.co-wrap:has(#co-find)>.co-head:not(:has(.co-sub)) h1::before{display:none}
+ .co #main.co-wrap:has(#co-find)>.co-head:not(:has(.co-sub)) a{color:hsl(39.13 100.00% 81.96%)}
+ .co #main.co-wrap:has(#co-find)>.co-head:not(:has(.co-sub)) p{color:hsl(212.31 81.25% 93.73%)}
+ .co #main .co-find#co-find{border:1px solid var(--line);background:var(--surface);box-shadow:var(--nx-shadow);border-radius:16px}
+ .co #co-find-all .co-find__row input{border-radius:10px;min-height:50px;min-width:0;font-size:15px}
+ .co #co-find-all button{min-height:44px}
+ main#main .co-find__results li{padding-block:7px}
+}
+@media screen and (max-width:640px){
+ .co #main.co-wrap:has(#co-find)>.co-head:not(:has(.co-sub)){border-radius:16px;padding:22px 18px;background-position:0,70% center}
+ .co #main #co-find-all .co-find__row{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+ .co #main #co-find-all input{width:100%;flex:auto}
+ .co #main #co-find-all button[type=submit]{width:100%}
+ main#main :is(.sv-forma,.card#login,.tool,.sp-forma) :is(input[type=text],input[type=email],input[type=search]){font-size:15px}
+ main#main:is(.desk,.zh) :is(.cover,.zh-cover){border-radius:16px}
+}
+@media screen and (prefers-reduced-motion:no-preference) and (hover:hover){
+ main#main :is(.story,.zh-sp a,.delo,a.pk){transition:transform .18s ease,box-shadow .18s ease}
+ main#main :is(.story,.zh-sp a,.delo,a.pk):hover{transform:translateY(-2px);box-shadow:0 12px 30px #0413281f}
+}
+/* Карточка отдельной компании. Заголовок занимает высоту своего текста,
+   независимо от длины названия и наличия ОКВЭД. */
+@media screen {
+ body.co:has(.co-head>.co-sub){
+  --bg:hsl(217.50 36.36% 95.69%);--surface:#fff;--surface-2:hsl(210.00 37.50% 96.86%);--line:hsl(213.33 36.00% 90.20%);
+  --ink:hsl(212.94 60.00% 16.67%);--ink-2:hsl(210.61 31.61% 30.39%);--muted:hsl(210.00 21.90% 41.18%);--accent:hsl(211.53 74.05% 36.27%);
+  --accent-hover:hsl(212.35 83.94% 26.86%);--accent-soft:hsl(216.00 90.91% 95.69%);--on-accent:#fff;
+  background:var(--bg);color:var(--ink)
+ }
+ html[data-theme=dark] body.co:has(.co-head>.co-sub){
+  --bg:hsl(216.00 68.18% 8.63%);--surface:hsl(215.71 56.76% 14.51%);--surface-2:hsl(212.40 52.08% 18.82%);--line:hsl(213.46 37.14% 27.45%);
+  --ink:hsl(217.50 57.14% 97.25%);--ink-2:hsl(212.73 52.38% 87.65%);--muted:hsl(213.00 33.90% 76.86%);--accent:hsl(211.05 100.00% 77.65%);
+  --accent-hover:hsl(209.09 100.00% 87.06%);--accent-soft:hsl(212.50 58.06% 24.31%);--on-accent:hsl(213.68 62.64% 17.84%)
+ }
+ .co .co-wrap:has(.co-head>.co-sub){
+  --edge:max(var(--gutter), (100% - var(--wide)) / 2);
+  --card-radius:16px;
+  max-width:none;padding:0 0 var(--s-8);font-size:15px;line-height:1.55
+ }
+ .co-wrap:has(.co-sub)>.co-krosh{
+  margin:0;padding:19px var(--edge) 0;background:hsl(211.30 74.19% 12.16%);color:hsl(212.00 45.45% 87.06%)
+ }
+ .co-wrap:has(.co-sub)>.co-krosh a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+ .co-wrap:has(.co-sub)>.co-krosh a:is(:hover,:focus-visible){color:hsl(39.61 100.00% 79.80%);outline-color:currentColor}
+ .co .co-head:has(>.co-sub){
+  display:grid;grid-template-columns:var(--edge) minmax(0,1fr) var(--edge);
+  padding:0;border:0
+ }
+ .co-head:has(>.co-sub)>*{grid-column:2;min-width:0;overflow-wrap:anywhere}
+ .co-head:has(>.co-sub)::before{
+  content:"";grid-area:1/1/4/-1;
+  background:linear-gradient(180deg,hsl(211.30 74.19% 12.16%),transparent 38%),
+    linear-gradient(90deg,rgba(6,23,43,.98),rgba(7,25,48,.81) 54%,rgba(5,15,34,.18)),
+    hsl(211.30 74.19% 12.16%) url(/img/delovoy-gorod.webp) center 46%/cover no-repeat
+ }
+ .co .co-head:has(>.co-sub)>h1{
+  grid-row:1;max-width:35ch;margin:16px 0 0;letter-spacing:-.04em;
+  color:#fff;font-size:clamp(29px,3.8vw,48px);line-height:1.12
+ }
+ .co-wrap .co-head:has(>.co-sub)>h1::before{display:none}
+ .co .co-head .co-h1-inn{margin-top:12px;color:hsl(39.61 100.00% 79.80%);font-size:15px;font-weight:500;letter-spacing:.015em}
+ .co .co-head>.co-sub{grid-row:2;margin:5px 0 0;color:hsl(212.73 64.71% 96.67%);max-width:84ch;line-height:1.5}
+ .co .co-head:has(>.co-sub)>.co-okved{grid-row:3;max-width:92ch;margin:5px 0 24px;color:hsl(211.76 65.38% 89.80%);line-height:1.5}
+ .co .co-head:not(:has(>.co-okved))>.co-sub{margin-bottom:24px}
+ .co .co-head:has(>.co-sub) :is(.co-sub,.co-okved) :is(a,span){color:inherit}
+ .co .co-head:has(>.co-sub) .co-list{gap:9px}
+ .co-head:has(>.co-sub) .co-list :is(button,.co-jump),.co-head:has(>.co-sub) .co-act .btn{
+  border-radius:10px;font-weight:500;min-height:44px;line-height:1.35;
+  padding:9px 16px;max-width:100%;white-space:normal
+ }
+ .co-head:has(>.co-sub) .co-list :is(button,.co-jump){
+  display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+  color:var(--ink);border:1px solid var(--line);background:var(--surface)
+ }
+ .co-head:has(>.co-sub) .co-list :is(button,.co-jump):is(:hover,[aria-expanded=true],.co-list-btn--added){
+  background:var(--accent-soft);border-color:var(--accent);color:var(--accent)
+ }
+ .co-head:has(>.co-sub) .co-list .co-jump[href="#pered"],
+ .co-head:has(>.co-sub) .co-act .btn--primary{
+  background:linear-gradient(105deg,hsl(38.90 100.00% 82.16%),hsl(38.22 100.00% 73.53%));border:1px solid transparent;color:hsl(212.94 60.00% 16.67%)
+ }
+ .co-head:has(>.co-sub) .co-act .btn--primary:hover{background:hsl(40.40 100.00% 80.20%)}
+ .co-head:has(>.co-sub) .co-list-note{font-size:13px;margin-left:auto}
+ .co .co-wrap:has(.co-sub) .co-list-link{min-height:44px}
+ .co .co-wrap:has(.co-sub) :is(.co-sec,.co-itog,.co-side.card,.co-og){
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--card-radius);
+  box-shadow:0 6px 22px rgba(19,54,94,.045);overflow-wrap:anywhere
+ }
+ .co .co-head:has(>.co-sub) .co-itog{max-width:none;min-width:0;margin-top:16px}
+ .co-head:has(>.co-sub) .co-itog__d{margin-top:4px}
+ .co-head:has(>.co-sub) .co-itog__l{padding-left:26px}
+ .co-head:has(>.co-sub) .co-itog__l::before{display:grid;place-items:center;top:11px;left:0;width:18px;height:18px;font-size:15px;line-height:1;border-radius:50%}
+ .co .co-itog__l--plus::before{color:var(--ok);background:var(--ok-bg)}
+ .co .co-itog__l--minus::before{color:var(--bad);background:var(--bad-bg)}
+ .co-head:has(>.co-sub) :is(.co-itog__n,.co-itog__p,.co-itog__m){padding-left:0;font-size:13px}
+ .co-head:has(>.co-sub) .co-itog__i{font-size:13px}
+ .co .co-wrap:has(.co-sub) .co-act{margin-top:16px}
+ .co .co-wrap:has(.co-sub) .co-grid{margin:20px var(--edge) 0;gap:20px}
+ .co .co-wrap:has(.co-sub) .co-ogm{margin-inline:0}
+ .co .co-wrap:has(.co-sub) .co-og__l a[aria-current]{color:var(--accent)}
+ .co .co-wrap:has(.co-sub) .co-sec h2{font-size:clamp(19px,2vw,22px);text-wrap:pretty}
+ .co-wrap:has(.co-sub) .co-years__values{align-items:stretch}
+ .co-wrap:has(.co-sub) .co-years__item{grid-template-rows:1fr auto}
+ .co .co-wrap:has(.co-sub) .co-dal__s{width:100%;justify-content:space-between}
+ .co .co-wrap:has(.co-sub) .co-dal__s::after{flex:none;margin-right:5px}
+ .co .co-wrap:has(.co-sub) .co-pered ul.co-steps{list-style:none;padding:0}
+ .co-pered .co-steps li{
+  margin:0;border-top:1px solid var(--line);display:grid;grid-template-columns:auto minmax(0,1fr);
+  align-items:baseline;gap:10px;padding-block:12px
+ }
+ .co-steps input{align-self:start;margin:3px 0 0;width:20px;height:20px;accent-color:var(--accent)}
+ .co-steps :is(label,input){cursor:pointer}
+ .co-steps-note{color:var(--muted);font-size:13px}
+ .co-steps input:checked+span label{color:var(--ink-2)}
+}
+@media screen and (min-width:900px){
+ .co-head:has(>.co-sub) .co-itog:has(.co-itog__f:not(:empty)){
+  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  column-gap:32px;align-content:start;align-items:start
+ }
+ .co-head:has(>.co-sub) .co-itog__s,.co-head:has(>.co-sub) .co-itog__f{grid-column:1}
+ .co-head:has(>.co-sub) .co-itog:has(.co-itog__f:not(:empty)) .co-itog__f{grid-row:2/span 7}
+ .co-head:has(>.co-sub) .co-itog:has(.co-itog__f:not(:empty))>p{grid-column:2}
+ .co-head:has(>.co-sub) .co-itog:has(.co-itog__f:not(:empty))>p:first-of-type{grid-row:1;margin-top:0}
+}
+@media screen and (max-width:740px){
+ .co .co-wrap:has(.co-head>.co-sub){--card-radius:16px;--gutter:16px}
+ .co-head:has(>.co-sub)::before{
+  background-image:linear-gradient(180deg,hsl(211.30 74.19% 12.16%),transparent 38%),linear-gradient(90deg,rgba(6,23,43,.93),rgba(5,17,35,.68)),url(/img/delovoy-gorod.webp);
+  background-position:0 0,0 0,74% 40%
+ }
+ .co .co-head:has(>.co-sub) .co-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:13px}
+ .co-head:has(>.co-sub) .co-list :is(button,.co-jump){align-self:stretch;padding:8px}
+ .co-head:has(>.co-sub) .co-list :is(.co-list-note,.co-list-link){grid-column:1/-1;margin-left:0}
+ .co .co-head:has(>.co-sub) .co-itog{padding:16px}
+ .co .co-wrap:has(.co-sub) .co-grid{margin-top:14px}
+}
+@media screen and (max-width:360px){
+ .co .co-wrap:has(.co-head>.co-sub){--gutter:12px}
+}

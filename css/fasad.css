@@ -12,10 +12,7 @@ html:not(.rezhim-otcheta) #top .hero>.wrap>.hero-text{
 html:not(.rezhim-otcheta) #top .hero .hero-text>*{order:0;min-width:0}
 html:not(.rezhim-otcheta) #top .hero .hero-text::before{
  content:"";display:block;position:relative;grid-area:1/1/5/2;align-self:stretch;width:100vw;left:50%;transform:translateX(-50%);
- z-index:-1;pointer-events:none;margin-bottom:-40px;
- background:linear-gradient(90deg,#07152495 0%,#07152450 41%,transparent 58%) 50% 0/100% calc(100% - 85px) no-repeat,
- linear-gradient(0deg,#07131f 0%,transparent 24%) 50% 0/100% calc(100% - 85px) no-repeat,
- url('/img/fasad.webp') 46% 0/100% calc(100% - 85px) no-repeat,#07131f
+ z-index:-1;pointer-events:none
 }
 html:not(.rezhim-otcheta) #top .hero .hero-h1{
  grid-area:1/1;display:block;padding:clamp(44px,4.2vw,80px) 0 0;margin:0;max-width:none;color:#fffefa;text-align:left;text-shadow:none
@@ -82,60 +79,111 @@ html:not(.rezhim-otcheta) #top .directory-entry{
 #top .directory-entry__text{display:none}
 html:not(.rezhim-otcheta) #top .hero .hero-text>.doverie-str{margin:12px 0 0;justify-self:start}
 html:not(.rezhim-otcheta) #top .hero .hero-text>.start-grid{margin:16px 0 0}
-#top .start-grid a:is([href="/sravnit/"],[href="/skoraya-115-fz/"],[href="/proverit-schet/"]){display:none}
-@media (min-width:1700px){html:not(.rezhim-otcheta) #top .hero .hero-text::before{background-size:100% calc(100% - 85px),100% calc(100% - 85px),cover;background-position:center top,center top,50% 41%}}
-@media (max-width:1199px){
- html:not(.rezhim-otcheta) #top .hero>.wrap{grid-template-columns:minmax(0,1fr);padding-inline:5%}
- html:not(.rezhim-otcheta) #top .hero .hero-text::before{background-size:100% calc(100% - 85px),100% calc(100% - 85px),auto calc(100% - 85px);background-position:50% 0,50% 0,47% 0}
+#top .start-grid a:is([href="/sravnit/"],[href="/proverit-schet/"]){display:none}
 }
-@media (max-width:1060px){
- #top .fasad-links{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:24px}
- #top .fasad-links a:nth-child(3){border-left:0}
- #top .fasad-links a{padding:0 22px}
- #top .fasad-links b{font-size:15px}
-}
-@media (max-width:780px){
- html:not(.rezhim-otcheta) #top .hero .hero-text::before{background-position:50% 0,50% 0,53% 0}
- html:not(.rezhim-otcheta) #top .hero .glavnaya-display{font-size:6.25vw}
- html:not(.rezhim-otcheta) #top .hero .hero-text>.lead{max-width:49%;text-wrap:balance}
- html:not(.rezhim-otcheta) #top .hero .h1-kicker{font-size:12px;letter-spacing:.11em}
- #top .fasad-links a{padding:0 15px}
-}
-@media (max-width:600px){
- html:not(.rezhim-otcheta) #top .hero>.wrap{padding-inline:clamp(12px,4.6vw,24px);gap:18px}
+
+/* Реальные ссылки на карточки и архив. В режиме отчёта сохраняется рабочее место проверки. */
+.rezhim-otcheta .nx-shelf{display:none}
+@media screen{
  html:not(.rezhim-otcheta) #top .hero .hero-text::before{
-  margin-bottom:-22px;background:linear-gradient(90deg,#07152499,transparent 58%),linear-gradient(0deg,#07131f,transparent 28%),url('/img/fasad-m.webp') 40% 42%/cover,#07131f}
- html:not(.rezhim-otcheta) #top .hero .hero-h1{padding-top:34px}
- html:not(.rezhim-otcheta) #top .hero .h1-kicker{gap:8px;font-size:clamp(8px,2.3vw,11px);letter-spacing:.11em}
- html:not(.rezhim-otcheta) #top .h1-kicker::before{width:19px}
- html:not(.rezhim-otcheta) #top .hero .glavnaya-display{margin-top:14px;font-size:8.15vw;line-height:1.06}
- html:not(.rezhim-otcheta) #top .hero .hero-text>.lead{max-width:60%;font-size:15px;margin-top:15px}
- #top .hero .lead>span{display:none}
- html:not(.rezhim-otcheta) #top #check{margin-top:27px;padding:5px;gap:3px;border-radius:10px;box-shadow:0 0 0 3px #f4d3964d}
- html:not(.rezhim-otcheta) #top #check button[type=submit]{padding:0 11px;font-size:15px;min-height:46px;border-radius:7px}
- html:not(.rezhim-otcheta) #top #inn{padding:0 6px;font-size:15px;background-image:none;min-height:46px}
- html:not(.rezhim-otcheta) #top #note{font-size:13px;margin:17px 0 30px}
- #top .fasad-links{padding:14px 0 18px;row-gap:14px;margin-bottom:17px;border-radius:10px}
- #top .fasad-links a{grid-template-rows:auto auto 1fr;grid-template-columns:minmax(0,1fr) auto;padding:0 clamp(10px,4vw,18px);gap:0}
- #top .fasad-links a::before{grid-area:1/1;justify-self:start;width:clamp(40px,12vw,55px);margin-bottom:5px}
- #top .fasad-links a::after{grid-area:1/2;align-self:start;margin:5px 4px 0 0}
- #top .fasad-links b,#top .fasad-links small{grid-column:1/-1}
- #top .fasad-links b{font-size:clamp(13px,3.8vw,16px)}
- #top .fasad-links small{font-size:clamp(11px,3vw,14px);margin-top:4px}
- #top .fasad-links a:nth-child(n+3){padding-top:12px;border-top:1px solid #dfe3e6}
- #top .directory-entry__links{gap:0 14px}
- #top .directory-entry__links a{font-size:13px}
+   grid-area:1/1/5/2;margin-bottom:-48px;background:linear-gradient(90deg,#06162cea 0%,#071c36ad 47%,#091d3412 87%),linear-gradient(0deg,#091e3770,transparent 58%),url(/img/delovoy-gorod.webp) 62% 44%/cover no-repeat,#091d34
+ }
+ html:not(.rezhim-otcheta) #top .hero>.wrap{max-width:1296px;padding-inline:var(--gutter,5vw)}
+ html:not(.rezhim-otcheta) #top .hero .hero-h1{padding-top:clamp(38px,3.8vw,68px)}
+ html:not(.rezhim-otcheta) #top .hero .glavnaya-display{font-size:clamp(44px,4.7vw,72px);line-height:1.04;margin-top:15px;letter-spacing:-.052em}
+ html:not(.rezhim-otcheta) #top .hero .glavnaya-display br{display:none}
+ html:not(.rezhim-otcheta) #top .hero .hero-text>.lead{max-width:none;margin-top:14px;letter-spacing:-.012em}
+ html:not(.rezhim-otcheta) #top #check{margin-top:30px;border-radius:16px;box-shadow:0 12px 32px #05142a38;padding:7px}
+ html:not(.rezhim-otcheta) #top #check button[type=submit]{border:0;border-radius:10px;background:linear-gradient(110deg,#ffdfa4,#ffce75);min-height:54px}
+ html:not(.rezhim-otcheta) #top #note{margin:14px 0 42px;color:#e3edf8}
+ html:not(.rezhim-otcheta) #top #note.err{color:#ffd7ca}
+ #top .fasad-links{background:none;box-shadow:none;padding:0;gap:14px;border:0;margin:0 0 35px;grid-area:5/1}
+ #top .fasad-links a,#top .fasad-links a+a{position:relative;background:#fff;border:1px solid #e1e9f4;border-radius:16px;padding:22px 18px;gap:0 12px;min-height:116px;box-shadow:0 9px 28px #081c3814;grid-template-columns:auto minmax(0,1fr)}
+ #top .fasad-links a:after{position:absolute;inset:auto;right:17px;top:17px;border-color:#58749c;transform:none;width:8px;height:8px;grid-area:auto;margin:0}
+ #top .fasad-links a:before{width:clamp(50px,4.75vw,73px);grid-row:1/3}
+ #top .fasad-links a b{font-size:clamp(15px,1.22vw,19px);color:#112844}
+ #top .fasad-links a small{font-size:13px;letter-spacing:-.005em;color:#45617e;margin-top:5px}
+ #top .fasad-links a:hover b{color:#15599d}
+ html:not(.rezhim-otcheta) #top .directory-entry{grid-area:7/1}
+ #top .hero .nx-shelf{grid-area:6/1;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(18px,2vw,34px);margin:0 0 35px;font-size:15px;line-height:1.45;font-weight:400;letter-spacing:-.012em;color:var(--ink);text-align:left}
+ #top .nx-shelf a{text-decoration:none}
+ #top .nx-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+ #top .nx-heading h2{color:inherit;font-size:clamp(21px,2vw,30px);line-height:1.16;font-weight:600;letter-spacing:-.038em;margin:0}
+ #top .nx-heading a{color:var(--nx-link);white-space:nowrap;display:inline-flex;align-items:center;min-height:40px;font-size:15px;font-weight:500}
+ #top .nx-heading a:hover{text-decoration:underline;text-underline-offset:.2em}
+ #top .nx-companies,#top .nx-brief{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--nx-shadow);color:var(--ink)}
+ #top .nx-companies{padding:0 20px}
+ #top .nx-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.25fr) minmax(0,1.32fr) minmax(0,1fr) 18px;align-items:center;gap:10px;font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink);min-height:72px}
+ #top .nx-row+.nx-row{border-top:1px solid var(--line)}
+ #top .nx-row strong,#top .nx-row b{font-weight:600;letter-spacing:-.018em}
+ #top .nx-row:hover strong,#top .nx-brief:hover{color:var(--nx-link)}
+ #top .nx-row small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+ #top .nx-labels{font-size:13px;min-height:44px;color:var(--muted)}
+ #top .nx-row>span[aria-hidden]{text-align:right;color:var(--nx-link);font-size:17px}
+ #top .nx-row .nx-plus{color:var(--nx-green)}
+ #top .nx-row .nx-minus{color:var(--nx-red)}
+ #top .nx-bars{display:flex;align-items:end;gap:3px;width:78px;max-width:100%;height:28px}
+ #top .nx-bars i{border-radius:2px 2px 0 0;background:var(--nx-link);opacity:.6;flex:1}
+ #top .nx-bars i:last-child{opacity:1}
+ #top .nx-bars i.nx-break{height:100%;background:repeating-linear-gradient(135deg,var(--muted) 0 1px,transparent 1px 4px)}
+ #top .nx-reading{display:grid;grid-template-rows:auto 1fr auto}
+ #top .nx-cover{display:flex;gap:11px;flex-direction:column;justify-content:end;align-items:flex-start;min-height:214px;padding:25px;border-radius:16px;color:#fff;background:linear-gradient(0deg,#05172ff5 0%,#05172f96 52%,#0415290a 100%),url(/img/fasad.webp) 56% 50%/cover no-repeat,#0a1f37}
+ #top .nx-cover strong{font-size:clamp(21px,1.65vw,27px);line-height:1.2;letter-spacing:-.025em;font-weight:600;text-wrap:balance}
+ #top .nx-cover span{color:#ffe1a8;font-size:13px;font-weight:500}
+ #top .nx-brief{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:73px;padding:16px 22px;margin-top:14px;font-size:17px;font-weight:600;letter-spacing:-.02em}
+ #top .nx-brief span{color:var(--nx-link)}
 }
+@media screen and (prefers-reduced-motion:no-preference) and (hover:hover){
+ #top .fasad-links a,#top .nx-cover,#top .nx-brief{transition:transform .19s ease-out,box-shadow .19s ease-out}
+ #top .fasad-links a:hover,#top .nx-cover:hover,#top .nx-brief:hover{transform:translateY(-3px);box-shadow:0 14px 34px #081c3821}
 }
-@media screen and (max-width:1060px) {
- html:not(.rezhim-otcheta) #top .directory-entry{display:contents}
- html:not(.rezhim-otcheta) #top .directory-entry__title{grid-area:5/1;text-align:left;font-size:15px;margin:0 0 15px}
- html:not(.rezhim-otcheta) #top .directory-entry__title :is(a,span){color:#ffe0a6}
- html:not(.rezhim-otcheta) #top #note{margin-bottom:0}
- html:not(.rezhim-otcheta) #top .hero .hero-text::before{grid-row-end:6;margin-bottom:-24px}
- #top .fasad-links{grid-area:6/1;margin-bottom:14px}
- #top .directory-entry__links{grid-area:7/1}
+@media screen and (max-width:1060px){
+ #top .fasad-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #top .fasad-links a,#top .fasad-links a+a{min-height:95px;padding:16px 24px}
+ html:not(.rezhim-otcheta) #top .directory-entry{display:flex}
+ html:not(.rezhim-otcheta) #top .directory-entry__title{font-size:20px;margin:0}
+ html:not(.rezhim-otcheta) #top .directory-entry__title :is(a,span){color:var(--ink)}
+ #top .hero .nx-shelf{grid-template-columns:minmax(0,1fr);gap:25px}
+ #top .nx-cover strong{max-width:410px;font-size:24px}
 }
-@media screen and (min-width:601px) and (max-width:1060px) {
- html:not(.rezhim-otcheta) #top .hero .hero-text::before{background-size:100% calc(100% - 108px),100% calc(100% - 108px),auto calc(100% - 108px)}
+@media screen and (max-width:700px){
+ html:not(.rezhim-otcheta) #top .hero>.wrap{padding-inline:16px}
+ html:not(.rezhim-otcheta) #top .hero .hero-text::before{background-image:linear-gradient(90deg,#05172be6,#071a3466),linear-gradient(0deg,#061b3399,transparent),url(/img/delovoy-gorod.webp);background-position:0,0,74% 44%;margin-bottom:-28px}
+ html:not(.rezhim-otcheta) #top .hero .hero-h1{padding-top:32px}
+ html:not(.rezhim-otcheta) #top .hero .glavnaya-display{font-size:clamp(32px,8.5vw,47px);max-width:460px;margin-top:12px}
+ html:not(.rezhim-otcheta) #top .hero .hero-text>.lead{font-size:15px;max-width:375px}
+ #top .hero .hero-text>.lead>span{display:inline}
+ html:not(.rezhim-otcheta) #top #check{margin-top:20px;padding:5px;border-radius:16px;gap:4px}
+ html:not(.rezhim-otcheta) #top #inn{font-size:17px;min-height:46px;padding:0 8px;background-image:none}
+ html:not(.rezhim-otcheta) #top #check button[type=submit]{min-height:46px;font-size:13px;padding:0 11px;border-radius:10px}
+ html:not(.rezhim-otcheta) #top #note{font-size:13px;margin:12px 0 25px}
+ #top .fasad-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:20px}
+ #top .fasad-links a,#top .fasad-links a+a{border-radius:16px;padding:10px 12px 15px;grid-template-columns:minmax(0,1fr);gap:0;grid-template-rows:auto auto 1fr}
+ #top .fasad-links a:before{width:51px;grid-area:1/1;margin-bottom:6px;justify-self:start}
+ #top .fasad-links a:after{top:14px;right:14px}
+ #top .fasad-links a b{font-size:15px}
+ #top .fasad-links a small{font-size:12px;margin-top:2px}
+ #top .nx-heading h2{font-size:20px}
+ #top .nx-heading a{font-size:13px}
+ #top .nx-heading{margin-bottom:6px}
+ #top .nx-companies{padding:0 12px}
+ #top .nx-row{grid-template-columns:minmax(0,1fr) auto 18px;gap:6px;font-size:13px;min-height:66px}
+ #top .nx-row small{font-size:12px}
+ #top .nx-row>:is(:nth-child(3),:nth-child(4)){display:none}
+ #top .nx-labels{font-size:12px;min-height:40px}
+ #top .nx-cover{padding:20px;min-height:200px}
+ #top .nx-cover strong{font-size:20px}
+ #top .nx-brief{min-height:60px;font-size:15px}
+ #top .hero .nx-shelf{margin-bottom:21px;gap:17px}
 }
+@media screen and (max-width:380px){
+ html:not(.rezhim-otcheta) #top .hero>.wrap{padding-inline:12px}
+ #top .fasad-links a b{font-size:13px}
+ #top .fasad-links a small{font-size:12px}
+ #top .nx-heading h2{font-size:17px}
+ #top .nx-heading a{font-size:12px}
+ #top .nx-row{font-size:13px;grid-template-columns:minmax(0,1fr) auto}
+ #top .nx-row>span[aria-hidden]{display:none}
+ #top .nx-labels{font-size:12px}
+}
+@media print{.nx-shelf{display:none}}

@@ -328,3 +328,50 @@
 
   return { tekst: tekst, forColleague: forColleague, cardItem: cardItem, readList: readList, saveList: saveList };
 });
+
+/* Ссылки только на имеющиеся разделы. Отметки покупателя живут на странице. */
+(function () {
+  'use strict';
+  function steps() {
+    var bar = document.querySelector('.co-head .co-list');
+    if (!bar || bar.querySelector('.co-jump')) return;
+    [['fin', 'Финансы'], ['pered', 'Перед оплатой']].forEach(function (item) {
+      if (!document.getElementById(item[0])) return;
+      var link = document.createElement('a');
+      link.className = 'co-jump';
+      link.href = '#' + item[0];
+      link.textContent = item[1];
+      bar.insertBefore(link, bar.querySelector('.co-list-link'));
+    });
+    var list = document.querySelector('.co-pered > ul');
+    if (!list || !list.children.length || list.querySelector('input, button, label')) return;
+    var status = document.createElement('p');
+    status.className = 'co-steps-note';
+    status.setAttribute('role','status');
+    list.classList.add('co-steps');
+    function update() {
+      status.textContent = 'Отмечено ' + list.querySelectorAll('input:checked').length + ' из ' +
+        list.children.length + '. Отметки действуют до обновления страницы.';
+    }
+    Array.from(list.children).forEach(function (row, index) {
+      var box = document.createElement('input'), label = document.createElement('label');
+      box.type = 'checkbox';
+      box.autocomplete = 'off';
+      box.id = 'co-step-' + index;
+      label.htmlFor = box.id;
+      var text = document.createElement('span');
+      while (row.firstChild && row.firstChild.nodeType === 3) label.appendChild(row.firstChild);
+      if (label.textContent.trim()) text.appendChild(label);
+      else box.setAttribute('aria-label', row.textContent.trim());
+      while (row.firstChild) text.appendChild(row.firstChild);
+      row.appendChild(box);
+      row.appendChild(text);
+    });
+    list.addEventListener('change', update);
+    list.parentNode.appendChild(status);
+    update();
+  }
+  if (typeof document === 'undefined') return;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', steps);
+  else steps();
+})();

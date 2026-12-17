@@ -632,18 +632,19 @@ def nepolnye_otvety(otchet, opublikovannye):
 
 POISK_HABA = """<div class="co-sec co-find" id="co-find" role="search" aria-label="Поиск по каталогу" hidden>
 <form action="/#inn" method="get" id="co-find-all">
-<label for="co-find-query">Название, ИНН или регион</label>
+<label for="co-find-query">Поиск по России · ИНН, название или город</label>
 <div class="co-find__row">
 <input type="search" id="co-find-query" name="q" placeholder="Например, Тандер Краснодар" autocomplete="off" spellcheck="false" maxlength="120" aria-controls="co-find-results" aria-describedby="co-find-status">
 <button type="button" class="btn btn--ghost" id="co-find-reset" hidden>Сбросить</button>
 </div>
 <p class="caption" id="co-find-status" role="status" aria-live="polite"></p>
-<p id="co-find-empty" hidden>В подборке совпадений нет.</p>
+<p id="co-find-empty" hidden>В подборке нет совпадений. Продолжите поиск по России.</p>
 <button type="submit" class="btn btn--secondary">Поиск по России</button>
 </form>
 <ul id="co-find-results" class="co-find__results" hidden></ul>
 <button type="button" class="btn btn--secondary" id="co-find-more" aria-controls="co-find-results" hidden>Показать ещё</button>
 </div>
+<script src="/js/inn.js" defer></script>
 <script src="/js/poisk-kataloga.js" defer></script>
 <link rel="stylesheet" href="/css/karta-regionov.css">
 <section class="co-sec kr" id="karta" hidden aria-labelledby="kr-title">
@@ -682,8 +683,8 @@ def s_poiskom_haba(t, kart):
     t = t.replace("с выводами по открытым реестрам: доходы, штат, налоги и долги — у каждой цифры источник и дата сведений.",
                   "в отраслевой подборке. Поиск компаний и ИП по России, карта регионов, выручка и налоговые долги.")
 
-    # Число в H1 и ItemList — только ссылки этой подборки. Серверный каталог пополняется отдельно.
-    t = t.replace(" в&nbsp;Делоскопе</h1>", " в&nbsp;подборке</h1>")
+    # Размер подборки уже указан под поиском и в ItemList. Общий поиск ею не ограничен.
+    t = re.sub(r"<h1>[^<]+ в&nbsp;Делоскопе</h1>", "<h1>Справочник компаний и&nbsp;ИП России</h1>", t, count=1)
     t = t.replace('Карточки компаний с выводами по открытым госреестрам. Каждая цифра — с источником и датой сведений. Нет нужной '
                   'компании — проверьте её по ИНН на <a href="/">главной</a>: отчёт соберём за минуту. ',
                   '<a href="/#inn">Найти компанию или ИП по всей России</a> · ')

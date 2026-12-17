@@ -674,9 +674,9 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
 </style>
 <!-- vizual-v3.0a: стили и скрипты главной — пятью файлами вместо 17 (partials/sborka.json, tests/sobrat_js.py) -->
 <link rel="stylesheet" href="/css/b/ds.40af0caed5.css">
-<link rel="stylesheet" href="/css/b/glavnaya-stil.c989823bbd.css">
+<link rel="stylesheet" href="/css/b/glavnaya-stil.0a5477a3c1.css">
 <script src="/js/b/yadro.bacc2dfefb.js" defer></script>
-<script src="/js/b/glavnaya.89a37b9c08.js" defer></script>
+<script src="/js/b/glavnaya.22bb7bf7ca.js" defer></script>
 <link rel="icon" type="image/png" sizes="120x120" href="/favicon-120.png">
 <link rel="alternate" type="application/rss+xml" title="Разборы дел — Делоскоп" href="/praktika/rss.xml">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -812,7 +812,7 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
         <div class="lp" data-sost="zhdet" data-lp-src="/js/b/linza-poisk.01e9d944e9.js" aria-hidden="true"><svg class="lp__z" viewBox="4 10 116 104" focusable="false"><g class="lp__l"><circle class="lp__st" cx="83" cy="43" r="19"/><path class="lp__lz" d="M46.79 98.77A7.5 7.5 0 0 1 35.21 89.23L60.36 58.69A7.5 7.5 0 0 1 71.94 68.22ZM54 43a29 29 0 1 1 58 0a29 29 0 1 1 -58 0ZM64 43a19 19 0 1 0 38 0a19 19 0 1 0 -38 0ZM36.6 94a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0 -8.8 0Z"/><path class="lp__bl" d="M70.8 38.6A13 13 0 0 1 78.6 30.8"/><circle class="lp__v" cx="83" cy="43" r="29"/></g><path class="lp__f" d="M49.86 85.91A12 12 0 0 1 32.14 102.09L11.14 79.09A12 12 0 0 1 28.86 62.91ZM29 94a12 12 0 1 1 24 0a12 12 0 1 1 -24 0ZM36.6 94a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0 -8.8 0ZM36.6 94a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0 -8.8 0Z"/></svg></div><script>/* znak-glavnaya-v1: скрипт знака — только когда блок виден и браузер свободен; рисунок и раскрытие линзы — в разметке и стилях, без скрипта */!function(d,w){var e=d.currentScript.previousElementSibling,s;if(!e||!("IntersectionObserver"in w))return;var o=new IntersectionObserver(function(z){if(!z[0].isIntersecting||s)return;o.disconnect();(w.requestIdleCallback||function(f){setTimeout(f,300)})(function(){s=d.createElement("script");s.src=e.getAttribute("data-lp-src");s.async=!0;d.head.appendChild(s)},{timeout:2500})});o.observe(e)}(document,window)</script>
         <div class="z3" aria-hidden="true" data-z3-src="/js/b/znak3d.e51e5169c5.js" data-z3-kadry="/img/znak3d-kadry.webp"><img class="z3__k" src="/img/znak3d.webp" width="168" height="168" alt="" decoding="async"></div><script>/* geroj-3d-v1: модуль живого знака — только когда блок виден и браузер свободен; сама картинка знака — в разметке, без скрипта */!function(d,w){var e=d.currentScript.previousElementSibling,s;if(!e||!("IntersectionObserver"in w))return;var o=new IntersectionObserver(function(z){if(!z[0].isIntersecting||s)return;o.disconnect();(w.requestIdleCallback||function(f){setTimeout(f,300)})(function(){s=d.createElement("script");s.src=e.getAttribute("data-z3-src");s.async=!0;d.head.appendChild(s)},{timeout:3000})});o.observe(e)}(document,window)</script>
         <h1 class="hero-h1"><span class="h1-kicker">Деловой справочник России</span> <span class="glavnaya-display">Проверка <br>контрагентов</span></h1>
-        <p class="lead">Оцените финансы<span> компании</span> и&nbsp;соберите досье.</p>
+        <p class="lead">Найдите компанию, оцените её&nbsp;финансы и&nbsp;узнайте, что проверить до&nbsp;сделки.</p>
         <form class="check" id="check" novalidate>
           <label for="inn" class="sr-only">ИНН, ОГРН, ОГРНИП, название или реквизиты из&nbsp;счёта</label>
           <input id="inn" name="inn" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="ИНН или название">
@@ -821,10 +821,27 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
         <p class="note" id="note" role="status" aria-live="polite">10&nbsp;проверок в&nbsp;день&nbsp;— бесплатно, без&nbsp;регистрации.</p><script>/* zagruzka-v1: открыто адресом отчёта (/?inn=…) — проверка начнётся сразу, поэтому строка под полем с первого кадра «Проверяем по реестрам…». Иначе на телефоне в первый кадр попадала двухстрочная «10 проверок в день…», а через 100–200 мс — однострочная, и всё ниже прыгало на 22 px (CLS). Прежний текст — в data-def: его возвращает «Назад». */(function(n){if(n&&document.documentElement.classList.contains('rezhim-otcheta')){n.setAttribute('data-def',n.textContent);n.textContent='Проверяем по реестрам…'}})(document.getElementById('note'))</script>
         <nav class="fasad-links" aria-label="Инструменты проверки">
           <a href="/pasport/kontragent/"><b>Паспорт компании</b><small>Факты и&nbsp;документы</small></a>
-          <a href="/proverit-schet/"><b>Сверка счёта</b><small>Реквизиты сторон</small></a>
+          <a href="/company/"><b>Справочник</b><small>Компании и&nbsp;отрасли</small></a>
           <a href="/sravnit/"><b>Сравнение</b><small>Финансы компаний</small></a>
-          <a href="/skoraya-115-fz/"><b>Помощь по&nbsp;115‑ФЗ</b><small>Запросы банка</small></a>
+          <a href="/proverit-schet/"><b>Сверка счёта</b><small>Перед оплатой</small></a>
         </nav>
+        <div class="nx-shelf">
+          <div class="nx-table">
+            <div class="nx-heading"><h2>Компании в&nbsp;цифрах</h2><a href="/company/">Справочник →</a></div>
+            <div class="nx-companies">
+              <div class="nx-row nx-labels"><span>Компания</span><span>Выручка · 2025</span><span>Результат · 2025</span><span>Выручка по&nbsp;годам</span></div>
+              <a class="nx-row" href="/company/3800000220-irkutskenergo/"><span><strong>АО&nbsp;«Иркутскэнерго»</strong><small>3800000220 · Иркутск</small></span><b>15,1&nbsp;млрд&nbsp;₽</b><b class="nx-minus">−28,9&nbsp;млрд&nbsp;₽</b><span role="img" aria-label="Выручка по годам. 2020 г. — 42,5 млрд ₽, 2021 г. — 15,9 млрд ₽, 2022 г. — 15,2 млрд ₽, 2023 г. — 15,1 млрд ₽, 2024 г. — 15,1 млрд ₽, 2025 г. — 15,1 млрд ₽" class="nx-bars"><i style="height:100%"></i><i style="height:37%"></i><i style="height:36%"></i><i style="height:36%"></i><i style="height:36%"></i><i style="height:36%"></i></span><span aria-hidden="true">→</span></a>
+              <a class="nx-row" href="/company/7825706086-agrotorg/"><span><strong>ООО&nbsp;«Агроторг»</strong><small>7825706086 · Санкт-Петербург</small></span><b>3,4&nbsp;трлн&nbsp;₽</b><b class="nx-plus">23,9&nbsp;млрд&nbsp;₽</b><span role="img" aria-label="Выручка по годам. 2020 г. — 1,5 трлн ₽, 2021 г. — 1,7 трлн ₽, 2022 г. — 2 трлн ₽, 2023 г. — 2,4 трлн ₽, 2024 г. — 2,9 трлн ₽, 2025 г. — 3,4 трлн ₽" class="nx-bars"><i style="height:44%"></i><i style="height:50%"></i><i style="height:59%"></i><i style="height:71%"></i><i style="height:85%"></i><i style="height:100%"></i></span><span aria-hidden="true">→</span></a>
+              <a class="nx-row" href="/company/2310031475-tander/"><span><strong>АО&nbsp;«Тандер»</strong><small>2310031475 · Краснодар</small></span><b>3,1&nbsp;трлн&nbsp;₽</b><b class="nx-minus">−22,5&nbsp;млрд&nbsp;₽</b><span role="img" aria-label="Выручка по годам. 2020 г. — 1,6 трлн ₽, 2021 г. — 1,8 трлн ₽, 2022 г. — 2,1 трлн ₽, 2023 г. — 2,3 трлн ₽, 2024 г. — 2,7 трлн ₽, 2025 г. — 3,1 трлн ₽" class="nx-bars"><i style="height:52%"></i><i style="height:58%"></i><i style="height:68%"></i><i style="height:74%"></i><i style="height:87%"></i><i style="height:100%"></i></span><span aria-hidden="true">→</span></a>
+              <a class="nx-row" href="/company/2301051034-tpk/"><span><strong>ООО&nbsp;«ТПК»</strong><small>2301051034 · Абинск</small></span><b>13,8&nbsp;млрд&nbsp;₽</b><b class="nx-plus">2,7&nbsp;млн&nbsp;₽</b><span role="img" aria-label="Выручка по годам. 2020 г. — 11,6 млрд ₽, 2021 г. — 16,3 млрд ₽, 2022 г. — 13,8 млрд ₽, 2023 г. — нет данных, 2024 г. — 15,2 млрд ₽, 2025 г. — 13,8 млрд ₽" class="nx-bars"><i style="height:71%"></i><i style="height:100%"></i><i style="height:85%"></i><i class="nx-break"></i><i style="height:93%"></i><i style="height:85%"></i></span><span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+          <div class="nx-reading">
+            <div class="nx-heading"><h2>Журнал</h2><a href="/zhurnal/">Все выпуски →</a></div>
+            <a class="nx-cover" href="/zhurnal/2026-50/"><span>7–13&nbsp;декабря&nbsp;2026</span><strong>Сколько на&nbsp;самом деле стоит поставка</strong><span>Читать выпуск →</span></a>
+            <a class="nx-brief" href="/novosti/">Новости бизнеса <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
         <nav class="start-grid" aria-label="Быстрый доступ">
           <a href="/proverit-schet/"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 14l2 2 4-5"/></svg>Проверить счёт</a>
           <a href="/sravnit/"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6v15H4z M14 5h6v15h-6z M7 9v1 M17 9v1"/></svg>Сравнить</a>
@@ -1499,6 +1516,23 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
   var qvs=new URLSearchParams(location.search).get('vs')||'', svs=/^\d{10}$/.test(qvs)&&/^\d{10}$/.test(innIzAdresa());
   if(svs)location.replace('/sravnit/?a='+innIzAdresa()+'&b='+qvs);
   var qp=new URLSearchParams(location.search).get('q');
+  // Одноразовый переход из каталога. Текст и ИНН ИП не попадают в адрес страницы.
+  function izKataloga(){
+    if(location.pathname!=='/'||location.search||!/^#catalog-[a-f0-9]{32}$/.test(location.hash))return null;
+    var tag=location.hash.slice(9);
+    try{
+      history.replaceState(null,'','/');
+      var item=JSON.parse(sessionStorage.getItem('dlk_catalog_once'));
+      if(!item||item.tag!==tag)return {};
+      sessionStorage.removeItem('dlk_catalog_once');
+      var age=Date.now()-item.at, r=item.request;
+      if(!(age>=0&&age<60000)||!r)return {};
+      if(typeof r.inn==='string'&&/^\d{12}$/.test(r.inn)&&!/^0+$/.test(r.inn)&&window.DlkInn&&DlkInn.ok(r.inn))return {inn:r.inn};
+      if(typeof r.text==='string'&&r.text.trim()&&r.text.length<=120)return {text:r.text};
+    }catch(e){}
+    return {};
+  }
+  var katalog=izKataloga();
   var qi=svs?'':innIzAdresa()||new URLSearchParams(location.search).get('inn');
   if(typeof regId==='string'&&regId){var one=regId;regId='';runCheck(one,{registration:true});}
   else if(qi&&/^\d{10}(\d{2})?$/.test(qi)){input.value=qi;
@@ -1506,6 +1540,16 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
   // не ИНН (поиск по сайту из выдачи, SearchAction) — подставляем запрос в поле, проверку человек запускает сам
   // poisk-v2-b: пришли из окна поиска («Проверить «название»» → /?inn=<текст>#poisk) — сразу подсказки ЕГРЮЛ под строкой
   else if(qi&&qi.trim()){input.value=qi.trim().slice(0,120);if(location.hash==='#poisk'){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}input.focus();input.dispatchEvent(new Event('input'))}}
+  else if(katalog){
+    if(katalog.inn){input.value=katalog.inn;runCheck(katalog.inn);}
+    else if(katalog.text){
+      input.value=katalog.text;
+      // Пакет с подсказками подключён с defer. Не заменяем новый ввод запоздалым ответом.
+      document.addEventListener('DOMContentLoaded',function(){
+        if(input.value===katalog.text){input.focus();input.dispatchEvent(new Event('input'));}
+      },{once:true});
+    }else{note.className='note err';note.textContent='Повторите ввод в строке поиска.';}
+  }
   // Возврат после входа без сохранённого отчёта: ?q= только заполняет поле, не тратит проверку.
   else if(qp&&qp.trim()){input.value=qp.trim().slice(0,120);}
   // вчера упёрлись в лимит — ИНН сохранён на устройстве: «Вчера не успели проверить: … ›» (js/limit.js, только ИНН организаций)

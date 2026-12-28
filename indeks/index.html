@@ -151,6 +151,43 @@ footer a{color:var(--muted)}
  .k-f input{scroll-margin-top:330px}
 }
 [data-theme=dark] #kalk .k-pre button[aria-pressed=true]{color:var(--on-accent,#081229);background:var(--accent);border-color:var(--accent)}
+/* Вопросы поставщику и расшифровка результата */
+@media screen{
+ main .meta a{display:inline-block;max-width:100%;text-decoration:underline;text-underline-offset:.2em;text-decoration-color:var(--line)}
+ main .lead{border:1px solid var(--line);box-shadow:var(--shadow)}
+ main .lead>blockquote{padding:14px 18px;background:var(--accent-soft);border-radius:0 12px 12px 0;line-height:1.45;text-wrap:pretty}
+ main .lead .kak-chitat{margin:18px 0;padding:8px 0;border-block:1px solid var(--line);border-radius:0}
+ main .lead summary{display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:6px;line-height:1.4}
+ main .lead summary::after{flex:none;font-size:1.3em;line-height:1}
+ main .lead #bally-fns{font-size:19px;line-height:1.35;margin:0 0 6px}
+ main .sovety th{color:var(--ink2);background:var(--surface-2)}
+ main .sovety th:nth-child(2){white-space:nowrap}
+ main .sovety td:nth-child(2){font-variant-numeric:tabular-nums}
+ main .sovety .ur{border-radius:8px;line-height:1.4;padding:5px 10px;color:var(--ink)}
+ [data-theme=dark] main .sovety .ur{background:var(--surface-2)}
+ main .sovety .ur::before{content:"";display:inline-block;width:.52em;height:.52em;border-radius:50%;vertical-align:.09em;margin-right:.45em;background:var(--t)}
+ #kalk .k-pre button{min-height:44px;background:var(--surface-2);white-space:normal;line-height:1.35}
+ #kalk .k-pre button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+ #kalk .k-pre button:hover{border-color:var(--accent)}
+ #kalk .k-itog{background:var(--surface-2)}
+ #kalk .k-itog .t{font-size:16px;line-height:1.5;color:var(--ink2);margin-top:8px}
+ #kalk .k-itog .u{color:var(--ink);line-height:1.4}
+ @media(min-width:721px){
+  main .sovety td:first-child{width:33%}
+  main .sovety td{padding-block:18px}
+ }
+ @media(max-width:720px){
+  main{padding-top:18px}
+  main .ver{margin-top:12px}
+  main .sub{font-size:19px;line-height:1.48}
+  main .lead{margin-top:20px}
+  main .lead>blockquote{font-size:18px;padding:12px 14px;letter-spacing:-.01em}
+  #kalk .k-itog .n{grid-row:auto}
+  #kalk .k-itog[data-bez-balla=true] .u{margin-top:6px}
+  main .sovety .ur{padding-inline:8px}
+  #kalk .k-itog .meter{grid-column:1/-1;margin:14px 0 6px}
+ }
+}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 </style>
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "image": {"@type": "ImageObject", "url": "https://deloskop.ru/oblozhka.png", "width": 1200, "height": 630}, "headline": "Индекс Делоскопа 1–99: 35 признаков риска компании, открытая методика", "description": "Открытая методика Индекса Делоскопа: 35 факторов из ЕГРЮЛ, ФНС, бухотчётности, судов и приставов, веса каждого фактора, стоп-факторы и калькулятор.", "datePublished": "2026-09-25", "dateModified": "2026-10-05", "inLanguage": "ru", "version": "1.0.1", "author": {"@type": "Organization", "@id": "https://deloskop.ru/o-proekte/#komanda", "name": "Команда Делоскопа", "url": "https://deloskop.ru/o-proekte/"}, "publisher": {"@type": "Organization", "name": "Делоскоп", "sameAs": ["https://vk.com/deloskop_ru", "https://t.me/deloskop", "https://ok.ru/group/70000060184759", "https://dzen.ru/deloskop"], "logo": {"@type": "ImageObject", "url": "https://deloskop.ru/ikonka-512.png"}}, "mainEntityOfPage": "https://deloskop.ru/indeks/"}, {"@context": "https://schema.org", "@type": "Dataset", "name": "Методика Индекса Делоскопа", "description": "Факторы, веса, потолки и правила расчёта Индекса Делоскопа в машиночитаемом виде.", "url": "https://deloskop.ru/indeks/", "version": "1.0.1", "license": "https://creativecommons.org/licenses/by/4.0/", "creator": {"@type": "Organization", "name": "Делоскоп", "sameAs": ["https://vk.com/deloskop_ru", "https://t.me/deloskop", "https://ok.ru/group/70000060184759", "https://dzen.ru/deloskop"]}, "distribution": {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://deloskop.ru/indeks/metodika-v1.json"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Чем Индекс Делоскопа отличается от индексов других сервисов?", "acceptedAnswer": {"@type": "Answer", "text": "Методика открыта целиком: каждый фактор, его вес и источник опубликованы на этой странице. Индекс нельзя поднять контактами, описанием или оплатой — только фактами из государственных реестров. И он учится: раз в месяц веса сверяются с тем, что реально случилось с компаниями через год."}}, {"@type": "Question", "name": "Индекс Делоскопа — это баллы ФНС?", "acceptedAnswer": {"@type": "Answer", "text": "Нет. Индекс Делоскопа считается по открытым данным и опубликованной методике, а выписку ФНС формирует налоговая по своим сведениям — в том числе по декларациям, которых в открытом доступе нет. Совпадение не обещаем: Индекс — наша оценка, баллы — оценка налоговой."}}, {"@type": "Question", "name": "Почему группа риска ЦБ не входит в индекс?", "acceptedAnswer": {"@type": "Answer", "text": "Группу риска присваивает Банк России, и узнать её можно только у него — проверкой по ИНН на платформе «Знай своего клиента». Мы эту группу не получаем и не подменяем. Рядом с индексом показываем свой прогноз по открытым данным, с пометкой «прогноз Делоскопа, не уровень Банка России» и ссылкой на проверку ЦБ."}}, {"@type": "Question", "name": "Почему вы не показываете вероятность в процентах?", "acceptedAnswer": {"@type": "Answer", "text": "Проценты честны только после калибровки на реальных исходах. Покажем их, когда индекс будет уверенно отделять компании с бедой от остальных (AUC не ниже 0,75, где 0,5 — подбрасывание монетки, а 1 — идеал) и прогноз в каждой из десяти групп компаний разойдётся с фактом не больше чем на 20%. До этого — число индекса и уровень."}}, {"@type": "Question", "name": "Что делать, если индекс моей компании несправедлив?", "acceptedAnswer": {"@type": "Answer", "text": "Напишите на help@deloskop.ru и приложите документ, который опровергает факт. Рассматриваем за 5 рабочих дней; если ошибка в данных — исправляем, а история спора остаётся видна."}}, {"@type": "Question", "name": "Как часто пересчитывается индекс?", "acceptedAnswer": {"@type": "Answer", "text": "При каждом изменении данных о компании: новая запись в ЕГРЮЛ, новая отчётность, новые сведения подключённых источников. Веса факторов пересматриваются раз в месяц и только с проверкой качества."}}, {"@type": "Question", "name": "Сколько можно заплатить вперёд новому поставщику?", "acceptedAnswer": {"@type": "Answer", "text": "Рядом с выводом отчёт показывает предел предоплаты — сумму, которую разумно отдать компании до поставки. Есть выручка за год — не больше двух недель выручки: выручка ÷ 26."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Делоскоп", "item": "https://deloskop.ru/"}, {"@type": "ListItem", "position": 2, "name": "Индекс Делоскопа", "item": "https://deloskop.ru/indeks/"}]}]</script>

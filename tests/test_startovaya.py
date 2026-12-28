@@ -39,6 +39,12 @@ def kartochka_starta(pg):
 D = json.loads(rd(R, 'tarify/tarify.json'))
 T = STV.start(D)
 ST = T['startovaya']
+# Решение владельца на 2027 год. Новые подключения после беты идут по обычной цене.
+# Сведения об уже действовавшем предложении нужны для продлений по п. 3.9.
+OBYCHNAYA = (490, 4700)
+RESHENO = (ST.get('primenena') == '2026-10-12' and ST.get('vklyuchit') is False
+           and (T['mesyac'], T['god']) == OBYCHNAYA
+           and ST.get('obychnaya') == dict(mesyac=490, god=4700))
 
 # ---------- данные ----------
 ok('данные: стартовая цена — 390 ₽ в месяц', ST['mesyac'] == 390)
@@ -49,13 +55,26 @@ ok('данные: окно первой оплаты — 12.10…31.12.2026 (о�
 ok('данные: обычная цена «Старта» до включения — 490 / 4 700 ₽', STV.aktivna(D) or (T['mesyac'], T['god']) == (490, 4700))
 ok('данные: Про, Бизнес, разовый Паспорт — без изменений', [(t['mesyac'], t['god']) for t in D['tarify'] if t['id'] in ('pro', 'biznes')] == [(1490, 14300), (4990, 47900)]
    and D['pasport_razovyj']['cena_rub'] == 490)
-ok(f'срок: до {STV.SROK_RESHENIYA:%d.%m.%Y} владелец решает цену «Старта» с 2027 года (снять поле startovaya или новое решение)',
-   STV.segodnya_msk() < STV.SROK_RESHENIYA)
+ok(f'решение на 2027 год к {STV.SROK_RESHENIYA:%d.%m.%Y} — после беты 490 / 4 700 ₽, без повторного запуска предложения',
+   RESHENO or STV.segodnya_msk() < STV.SROK_RESHENIYA)
 
 # ---------- сейчас ----------
 pg = rd(R, 'tarify/index.html')
 of = rd(R, 'oferta/index.html')
-if not STV.aktivna(D):
+if RESHENO:
+    ok('бета остаётся бесплатной до отдельного решения', D.get('beta') is True)
+    kb = kartochka_starta(pg).replace(STV.NB, '&nbsp;')
+    ok('обычная цена месяца и года, экономия 1 180 ₽',
+       '<b data-m="490&nbsp;₽"' in kb and '4&nbsp;700&nbsp;₽ одним платежом — экономия 1&nbsp;180&nbsp;₽' in kb
+       and STV.god_po_pravilu(T['mesyac'], D['skidka_god_procent']) == T['god'])
+    ok('предложение 2026 года не рекламируется',
+       'class="startovaya' not in kb and '390&nbsp;₽' not in kb and '<!--start-gl-->' not in rd(R, 'index.html'))
+    ok('условия продлений в п. 3.9 сохранены',
+       '<li id="start">' in of and 'продлений «Старта»' in of and '12&nbsp;месяцев' in of.replace(STV.NB, '&nbsp;'))
+    for day in [datetime.date(2026, 12, 31), datetime.date(2027, 1, 1)]:
+        ok(f'цена 2026 года не вернётся при окончании беты, проверка на {day}',
+           not STV.pora(dict(D, beta=False), day) and not STV.stroka_glavnaya_beta(D, day))
+elif not STV.aktivna(D):
     ok('сейчас: стартовая цена не включена — на /tarify/ строки нет, «Старт» 490 ₽', 'class="startovaya"' not in pg and '<b data-m="490&nbsp;₽"' in kartochka_starta(pg).replace(STV.NB, '&nbsp;'))  # oplata-schet-v1: крупно — месяц или «за год», цена месяца — в data-m
     ok('сейчас: в оферте п. 3.9 ещё нет — появится вместе с ценой', 'id="start"' not in of)
     # start390-beta-v1 ([Тестировщик] 10.10): в бете — та же стартовая цена, что в отчёте (js/pasport-cta.js), строкой «После беты»
@@ -92,7 +111,24 @@ def zapis(d):
 
 sobrat = lambda: subprocess.run([sys.executable, 'tests/sobrat_tarify.py', '.'], cwd=K, capture_output=True, text=True)
 try:
-    if not STV.aktivna(D):
+    if RESHENO:
+        # Меняем только автономную копию для сборщика. Никаких запросов к платёжной системе.
+        zapis(ST['god_soglasovan'])
+        r = sobrat()
+        ok('репетиция окончания беты на копии проходит', r.returncode == 0)
+        D2 = json.loads(rd(K, 'tarify/tarify.json'))
+        ok('в копии цена и архив предложения не изменились',
+           D2['beta'] is False and STV.start(D2) == T and not STV.aktivna(D2))
+        ok('в копии осталось условие продлений без новой акции',
+           '<li id="start">' in rd(K, 'oferta/index.html') and 'class="startovaya' not in kartochka_starta(rd(K, 'tarify/index.html')))
+        js = ("const T=require('./tarify/tarify.json'), P=require('./js/pasport-cta.js'), L=require('./js/limit.js');"
+              "for (const beta of [true,false]) { const d={...T,beta}, p=P.iz(d);"
+              "if(p.startMes!==490 || P.startVygodnee(p) || L.iz(d).start.mesyac!==490)process.exit(1) }")
+        ok('Паспорт и экран лимита показывают одну цену и не обещают скидку',
+           subprocess.run(['node', '-e', js], cwd=K, capture_output=True).returncode == 0)
+        snimok = {p: rd(K, p) for p in ('tarify/tarify.json', 'tarify/index.html', 'oferta/index.html', 'index.html')}
+        ok('репетиция: повторная сборка стабильна', sobrat().returncode == 0 and all(rd(K, p) == s for p, s in snimok.items()))
+    elif not STV.aktivna(D):
         zapis(False)
         r = sobrat()
         ok('репетиция: без «да» на годовую цену сборка останавливается и говорит, что делать',

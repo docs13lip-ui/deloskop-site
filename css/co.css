@@ -469,7 +469,22 @@
 /* Карточка компании. Сведения, дата источника и следующий шаг. */
 @media screen{
  .co .co-itog:has(.co-shag)>*{min-width:0;overflow-wrap:anywhere}
- .co .co-itog .co-itog__l a[data-co-source]{display:block;min-height:44px}
+ /* Знак, ссылка на факт и его источник читаются вместе, в том числе при крупном тексте. */
+ .co .co-itog .co-itog__l:has(>.co-fact-date){
+  font-size:1rem;padding:10px 0 10px min(2em,40px);line-height:1.45;hyphens:auto
+ }
+ .co .co-itog .co-itog__l:has(>.co-fact-date)::before{
+  display:grid;place-items:center;top:calc(14px + .725em);left:0;transform:translateY(-50%);
+  width:min(1.375em,32px);height:min(1.375em,32px);border-radius:50%;font-size:1em;line-height:1
+ }
+ .co .co-itog .co-itog__l.co-unverified::before{background:var(--surface-2);color:var(--ink-2)}
+ .co .co-itog .co-itog__l a[data-co-source]{
+  display:block;min-height:44px;font-weight:500;
+  text-decoration-color:var(--muted);text-decoration-thickness:1px;text-underline-offset:.18em
+ }
+ .co .co-itog .co-itog__l a[data-co-source]:is(:hover,:focus-visible){
+  color:var(--accent);text-decoration-color:currentColor;text-decoration-thickness:2px
+ }
  .co .co-itog .co-itog__l:not(:has(.co-fact-date)) a[data-co-source]::after{
   content:attr(data-co-source);display:inline-block;width:100%;margin-top:3px;
   color:var(--muted);font-size:.875rem;line-height:1.5;font-weight:400;
@@ -493,6 +508,7 @@
 @media screen and (max-width:400px){
  .co .co-itog>.co-shag{padding:12px}
  .co .co-itog>.co-shag h3{font-size:1.0625rem}
+ .co .co-itog .co-itog__s{font-size:clamp(1.125rem,5.25vw,1.25rem);hyphens:auto}
 }
 
 .co .pm__k li.co-unverified::before,.co .co-itog li.co-unverified::before{content:"?";color:var(--ink-2)}

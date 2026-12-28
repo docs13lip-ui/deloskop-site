@@ -110,10 +110,11 @@
     return html + '</svg>';
   }
   function gauge(m) {
-    var scored = m.n != null;
+    var io = typeof module === 'object' && module.exports && typeof require === 'function' ? require('./indeks-otvet.js') : root.IndeksOtvet;
+    var pct = !m.stop && io && io.dolyaShkaly ? io.dolyaShkaly(m.n) : null, scored = pct != null;
     var coverage = m.p == null ? 'Нет оценки' : m.p + ' %';
-    return '<div class="brief__meter"><div class="brief__dial">' + arc(m.n) +
-      '<div class="brief__score">' + (scored ? m.n + '<small> / 99</small>' : m.stop ? 'Стоп' : '—') + '</div></div>' +
+    return '<div class="brief__meter"><div class="brief__dial">' + arc(scored ? m.n : null) +
+      '<div class="brief__score">' + (scored ? pct + '<small>%</small>' : m.stop ? 'Стоп' : '—') + '</div></div>' +
       '<div class="brief__scale"><b>Индекс Делоскопа</b><span>' + (scored ? 'Чем выше, тем меньше признаков риска' : esc(m.why)) + '</span></div></div>' +
       '<div class="brief__coverage"><span>Полнота данных</span><strong>' + coverage + '</strong>' +
       (m.p == null ? '' : '<div class="brief__track" aria-hidden="true"><i style="width:' + m.p + '%"></i></div>') + '</div>';
@@ -154,7 +155,7 @@
       '<div class="brief__links">' +
       (docs ? '<button type="button" class="brief__docs" data-go=".usl details">' + icon('file') + 'Что запросить</button>' : '') +
       '<button type="button" data-go=".ot-vt">Условия оплаты ' + icon('more') + '</button>' +
-      '<button type="button" data-go=".ot-ix">Как рассчитан индекс ' + icon('more') + '</button></div></div>';
+      '<button type="button" data-go=".ot-ix">Что повлияло на Индекс ' + icon('more') + '</button></div></div>';
     var toggle = box.querySelector('.brief__toggle');
     function update() {
       var m = model(r,root.Otchet,root.IndeksOtvet,root.PlyusyMinusy,root.DlkGlavnoe);
@@ -162,7 +163,7 @@
       box.querySelector('.brief__summary').innerHTML = '<h3><span></span>' + esc(m.title) + '</h3>' + facts(m);
       box.querySelector('.brief__index').innerHTML = gauge(m);
       var btn = box.querySelector('[data-go=".ot-ix"]');
-      btn.textContent = m.n == null ? 'Подробнее об оценке' : 'Как рассчитан индекс';
+      btn.textContent = m.n == null ? 'Подробнее об оценке' : 'Что повлияло на Индекс';
       btn.insertAdjacentHTML('beforeend',icon('more'));
     }
     function switchView(open, target) {

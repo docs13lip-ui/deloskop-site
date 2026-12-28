@@ -15,7 +15,7 @@ const NB = ' ';
 // «чистая компания» — та же форма, что фикстура tests/sushchestvennoe.test.js (поля и тексты — как у API; компания вымышленная)
 function otvet(over) {
   return Object.assign({
-    company: { inn: '7700000001', kind: 'LEGAL', status: 'ACTIVE', reg_date: '2015-03-10', invalid: false, address_invalid: false },
+    company: { inn: '0000000001', kind: 'LEGAL', status: 'ACTIVE', reg_date: '2015-03-10', invalid: false, address_invalid: false },
     risk_level: 'low', checked_at: '2026-10-01T22:30:00Z',
     signals: [
       { id: 'status', title: 'Статус', status: 'ok', detail: 'Действующая', source: 'ЕГРЮЛ/ЕГРИП', as_of: null },
@@ -127,7 +127,7 @@ test('(г) полнота < 60 % → ни числа, ни уровня: «Со�
   assert.strictEqual(v.uroven, undefined);
   const h = IO.htmlKolonka(v);
   assert.ok(h.includes('Индекс — данных пока' + NB + 'мало'));
-  assert.ok(h.includes('Собрано 50' + NB + '% данных — число и' + NB + 'уровень покажем, когда наберётся 60' + NB + '%.'));
+  assert.ok(h.includes('Собрано 50' + NB + '% данных. Пока ориентируйтесь на подтверждённые факты.'));
   assert.ok(h.includes('Не хватает: налоги и штат — свежего набора ФНС'));
   assert.ok(!/ot-ix__big/.test(h));
   assert.ok(!/ot-ix__lv--/.test(h));
@@ -147,16 +147,17 @@ test('бухотчётность: «не раскрыта» — не источ�
   assert.ok(x.fakty.net_buhotchetnosti);
 });
 
-test('(д) серверное число главнее: r.indeks есть — браузер не считает; лист показывает 40', () => {
+test('(д) серверное число главнее: r.indeks есть — браузер не считает; лист показывает 40%', () => {
   const r = otvet({ indeks: 40, polnota: 80 });
   assert.strictEqual(IO.vid(r).rezhim, 'server');
   const O = require('../js/otchet.js');
   const h = O.htmlIndeksIz(r, IO);
-  assert.ok(/ot-ix__big n">40</.test(h));
+  assert.ok(/ot-ix__big n">40<small>%</.test(h));
   assert.ok(!h.includes('По открытой методике'));
   // нет серверного числа — колонку даёт браузер
   const h2 = O.htmlIndeksIz(otvet(), IO);
-  assert.ok(/ot-ix__big n">75</.test(h2) && h2.includes('Почему 75') && h2.includes('<a href="/indeks/">методика</a>'));
+  assert.ok(/ot-ix__big n">76<small>%</.test(h2) && h2.includes('Какие факты учтены') && h2.includes('<a href="/indeks/">Как читать Индекс</a>'));
+  assert.doesNotMatch(h2, /Потолок|База|Почему 75|[+−][0-9]+<\/b>/);
   // dostovernost-v1: суды, приставы, ЕФРСБ подключены — в образце они не ответили, ЕИС заморожен; не «источник не подключён»
   assert.ok(!h2.includes('не' + NB + 'подключён'));
   assert.ok(h2.includes('Не учитывали в этот раз: суды, приставы, банкротство — реестры не' + NB + 'ответили; закупки — сведения ЕИС на' + NB + '12.10.2026, источник сейчас не' + NB + 'обновляется'), h2);
@@ -188,7 +189,7 @@ test('(е) двусмысленный «Статус» → не «Стоп», п
 });
 
 test('ИП — числа нет; ряды ГИР БО: убыток 2 года, капитал меньше нуля, выручка упала вдвое', () => {
-  assert.strictEqual(IO.vid(otvet({ company: { inn: '770000000012', kind: 'INDIVIDUAL' } })).rezhim, 'ip');
+  assert.strictEqual(IO.vid(otvet({ company: { inn: '000000000001', kind: 'INDIVIDUAL' } })).rezhim, 'ip');
   const r = otvet();
   r.dossier.charts = { revenue: [{ year: 2024, value: 100e6 }, { year: 2025, value: 40e6 }], profit: [{ year: 2024, value: -1 }, { year: 2025, value: -2 }], balance: { year: 2025, equity: -5e6 } };
   const f = IO.izOtveta(r).fakty;
@@ -197,27 +198,28 @@ test('ИП — числа нет; ряды ГИР БО: убыток 2 года,
   assert.strictEqual(IO.rubli('410 000 ₽'), 410000);
 });
 
-test('«Что изменилось»: «Индекс: 75 → 59 с проверки 30.09» (снимок только в браузере)', () => {
+test('«Что изменилось»: «Индекс: 76% → 60% с проверки 30.09» (снимок только в браузере)', () => {
   const D = require('../js/dinamika.js');
   const a = D.snimok(otvet({ checked_at: '2026-09-30T09:00:00Z' }));
   const b = D.snimok(s_(otvet(), s('Массовый руководитель', '12 компаний', 'warn'), s('Адрес', 'массовый адрес: 54 компании', 'warn')));
   assert.strictEqual(a.ix, 75);
   assert.strictEqual(b.ix, 59);
   const izm = D.sravnit(a, b);
-  assert.ok(izm.some((x) => x.ton === 'huzhe' && x.t === 'Индекс: 75 → 59 с' + NB + 'проверки 30.09'), JSON.stringify(izm));
+  assert.ok(izm.some((x) => x.ton === 'huzhe' && x.t === 'Индекс: 76% → 60% с' + NB + 'проверки 30.09'), JSON.stringify(izm));
   assert.strictEqual(D.snimok(otvet({ indeks: 40, polnota: 80 })).ix, 40, 'серверное число — в снимок');
   assert.strictEqual(D.snimok(s_(otvet(), s('Красная группа ЗСК Банка России', '', 'bad'))).ix, undefined, 'без числа — без строки');
 });
 
-test('Паспорт: без серверного числа — балл по открытой методике и «Как считали»; серверное с малой полнотой — «считаем»', () => {
+test('Паспорт: без серверного числа — процент и основание без весов; серверное с малой полнотой — «считаем»', () => {
   const P = require('../js/pasport-kontragenta.js');
   const U = require('../js/usloviya.js');
   const IV = require('../js/indeks-vorota.js');
   const p = P.sobrat(otvet(), { usloviya: U, indeksVorota: IV, indeksOtvet: IO });
   const ix = p.razdely.find((x) => x.id === 'indeks');
   assert.strictEqual(p.meta.indeks.ball, 75);
-  assert.ok(ix.fakty.some((f) => f.tekst === 'Балл' && f.znachenie === '75 из 99 — Без серьёзных сигналов'));
-  assert.ok(ix.fakty.some((f) => f.tekst === 'Как считали' && new RegExp('^По открытой методике v' + M.versiya.replace(/\./g, '\\.') + ' · 3.из.7 источников: база 72, компании больше 10 лет \\+3\\.$').test(f.znachenie)));
+  assert.ok(ix.fakty.some((f) => f.tekst === 'Индекс Делоскопа' && f.znachenie === '76% — Без серьёзных сигналов'));
+  assert.ok(ix.fakty.some((f) => f.tekst === 'Основание' && f.znachenie.includes(M.versiya) && /3.из.7 источников/.test(f.znachenie)));
+  assert.doesNotMatch(JSON.stringify(ix.fakty), /Как считали|база 72|из 99|балл/i);
   const p2 = P.sobrat(otvet({ indeks: 72, polnota: 40 }), { usloviya: U, indeksVorota: IV, indeksOtvet: IO });
   assert.strictEqual(p2.meta.indeks.ball, null);
   const p3 = P.sobrat(otvet(), { usloviya: U, indeksVorota: IV });

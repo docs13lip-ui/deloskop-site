@@ -1,5 +1,5 @@
 // indeks-vozrast-v1 ([Ночные запуски] 28.10.2026; п. 408 Очереди, идея [Маркетинг] 27.10): на /indeks/ в «Соберите компанию сами»
-// ползунок возраста ставит ровно одну галочку возраста и пишет, когда компания перейдёт на следующую ступень и каким станет
+// ползунок возраста выбирает одну ступень. Прогноз проверяется отдельно, на экране остаётся только текущий
 // Индекс при тех же остальных фактах. Сторож: ступени — как в js/indeks-otvet.js, счёт — тем же rasschitat, тексты честные.
 'use strict';
 const test = require('node:test');
@@ -42,10 +42,12 @@ test('пятимесячная компания без других сигнал
   assert.strictEqual(p.dnej, 31);
   assert.strictEqual(p.potom.indeks, 64);
   const t = V.tekst(p);
-  assert.strictEqual(t, 'Через 31' + NB + 'день, 28' + NB + 'ноября 2026, компании исполнится полгода — при тех же остальных фактах Индекс станет 64.');
+  assert.strictEqual(p.data, Date.UTC(2026, 10, 28));
+  assert.strictEqual(t, 'Возраст влияет на Индекс, но сам по себе не подтверждает опыт поставок.');
   const p2 = V.prognoz(M, {}, 11, DEN, I.rasschitat);
   assert.strictEqual(p2.potom.indeks, 70);
-  assert.ok(V.tekst(p2).endsWith('Индекс станет 70, «Без серьёзных сигналов».'), V.tekst(p2));
+  assert.strictEqual(p2.potom.uroven.nazvanie, 'Без серьёзных сигналов');
+  assert.strictEqual(V.tekst(p2), t);
 });
 
 test('календарь не снимает потолок: с отметкой о недостоверном адресе Индекс остаётся прежним', () => {
@@ -53,21 +55,27 @@ test('календарь не снимает потолок: с отметкой
   const p = V.prognoz(M, f, 30, DEN, I.rasschitat);
   assert.strictEqual(p.porog, 36);
   assert.strictEqual(p.sejchas.indeks, p.potom.indeks);
-  assert.ok(/но Индекс останется \d+: его держат другие сигналы/.test(V.tekst(p)), V.tekst(p));
+  assert.strictEqual(V.tekst(p), 'Возраст компании не меняет вывода. Проверьте остальные сведения.');
 });
 
 test('больше 10 лет — ступеней дальше нет; стоп-фактор — строки нет', () => {
   const p = V.prognoz(M, {}, 132, DEN, I.rasschitat);
   assert.strictEqual(p.porog, null);
-  assert.ok(V.tekst(p).startsWith('Больше 10' + NB + 'лет — время уже засчитано (+3).'));
+  assert.strictEqual(V.tekst(p), 'Для проверки опыта запросите примеры выполненных заказов.');
   assert.strictEqual(V.tekst(V.prognoz(M, { bankrotstvo: true }, 5, DEN, I.rasschitat)), '');
 });
 
-test('дальний порог — годами, а не тысячей дней', () => {
-  const t = V.tekst(V.prognoz(M, {}, 60, DEN, I.rasschitat));
-  assert.strictEqual(t, 'Через 5' + NB + 'лет, 28' + NB + 'октября 2031, компании исполнится 10' + NB + 'лет — при тех же остальных фактах Индекс станет 75.');
-  assert.ok(V.tekst(V.prognoz(M, {}, 15, DEN, I.rasschitat)).startsWith('Через 1' + NB + 'год 9' + NB + 'мес., '));
-  assert.ok(V.tekst(V.prognoz(M, {}, 0, DEN, I.rasschitat)).startsWith('Через 182' + NB + 'дня, '), 'полгода — ещё днями');
+test('будущий возраст и расчёт сохраняются, дата смены ступени и прогноз числа не выводятся', () => {
+  const p = V.prognoz(M, {}, 60, DEN, I.rasschitat);
+  assert.strictEqual(p.data, Date.UTC(2031, 9, 28));
+  assert.strictEqual(p.potom.indeks, 75);
+  assert.strictEqual(V.prognoz(M, {}, 15, DEN, I.rasschitat).data, Date.UTC(2028, 6, 28));
+  assert.strictEqual(V.prognoz(M, {}, 0, DEN, I.rasschitat).dnej, 182);
+  for (const age of V.SHKALA) {
+    const text = V.tekst(V.prognoz(M, {}, age, DEN, I.rasschitat));
+    assert.ok(text.length > 10);
+    assert.doesNotMatch(text, /[0-9%]|балл/);
+  }
 });
 
 test('даты: конец месяца, склонения, возраст словами', () => {
@@ -79,8 +87,10 @@ test('даты: конец месяца, склонения, возраст сл
   assert.strictEqual(V.vozrastTekst(24), '2' + NB + 'года');
   assert.strictEqual(V.vozrastTekst(60), '5' + NB + 'лет');
   assert.strictEqual(V.vozrastTekst(132), 'больше 10' + NB + 'лет');
-  const t = V.tekst(V.prognoz(M, {}, 34, DEN, I.rasschitat));
-  assert.ok(t.startsWith('Через 61' + NB + 'день, 28' + NB + 'декабря 2026, компании исполнится 3' + NB + 'года'), t);
+  const near = V.prognoz(M, {}, 34, DEN, I.rasschitat);
+  assert.strictEqual(near.dnej, 61);
+  assert.strictEqual(near.data, Date.UTC(2026, 11, 28));
+  assert.strictEqual(near.porog, 36);
 });
 
 test('файл не в пакете отчёта и без внешних запросов', () => {

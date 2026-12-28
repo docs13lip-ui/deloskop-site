@@ -39,14 +39,19 @@
     var ip = c.kind === 'INDIVIDUAL' || String(c.inn || '').length === 12;
     var ind = r.indeks;
     var obj = ind && typeof ind === 'object' ? ind : null;
-    var ball = chislo(obj ? (obj.ball != null ? obj.ball : obj.znachenie) : ind);
-    var polnota = chislo(obj && obj.polnota != null ? obj.polnota : r.polnota);
+    var ball = chislo(obj ? (obj.znachenie != null ? obj.znachenie : obj.ball != null ? obj.ball : obj.value) : ind);
+    var p = obj && obj.polnota != null ? obj.polnota : r.polnota;
+    var polnota = chislo(p && typeof p === 'object' ? p.procent : p);
+    if (polnota > 0 && polnota <= 1 && (!obj || obj.polnota == null)) polnota *= 100;
+    if (polnota < 0 || polnota > 100) polnota = null;
+    var hvataet = polnota != null && polnota >= POROG;
     var status = String((obj && obj.status) || r.indeks_status || '');
     if (polnota != null) polnota = Math.max(0, Math.min(100, Math.round(polnota)));
 
     if (ip) return { rezhim: 'ip', polnota: null };
     var mozhno = ball != null && ball >= 1 && ball <= 99 && Math.round(ball) === ball &&
-      polnota != null && polnota >= POROG && status !== 'schitaem';
+      hvataet && !(/^(schitaem|stop|sokr|neizv|ip)$/i.test(status) || /^(stop|schitaem)$/i.test(r.indeks_status) || (obj && (obj.stop || /^(stop|schitaem|sokr|neizv|ip)$/i.test(obj.rezhim))) || r.indeks_stop ||
+        /^(LIQUIDATED|LIQUIDATING|BANKRUPT)$/.test(c.status));
     if (!mozhno) return { rezhim: 'schitaem', polnota: polnota, porog: POROG };
     var z = zona(ball);
     return { rezhim: 'chislo', ball: ball, polnota: polnota, zona: z.nazvanie, ton: z.ton,
@@ -55,9 +60,8 @@
 
   // Текст строки «считаем» — одной фразой, без обещаний срока.
   function tekstSchitaem(v) {
-    if (v.polnota != null)
-      return 'Для этой компании собрано ' + v.polnota + '% данных, для балла нужно ' + POROG + '%. Пока смотрите вердикт по\u00a0фактам ниже.';
-    return 'Собираем данные из\u00a0источников. Балл покажем, когда их будет не\u00a0меньше ' + POROG + '%. Пока смотрите вердикт по\u00a0фактам ниже.';
+    return (v.polnota != null ? 'Для этой компании собрано ' + v.polnota + '% данных. ' : '') +
+      'Пока ориентируйтесь на факты ниже. Проверьте даты сведений перед оплатой.';
   }
 
   // Три даты (аудит 27.09, А3): обновление продукта, сведения источников, пересчёт оценки.

@@ -967,9 +967,12 @@ return o ? o.tekst : '';
 function imya(r) { var c = (r && r.company) || {}; return c.name_short || c.name_full || ('ИНН ' + (c.inn || '')); }
 function yIndeks(r) {
 var IO = m('IndeksOtvet');
-if (r && r.indeks != null && r.indeks !== '') return { t: r.indeks + NB + '/' + NB + '99', ton: 'neutral', ball: +r.indeks };
+if (!IO && typeof module === 'object' && module.exports && typeof require === 'function') IO = require('./indeks-otvet.js');
 var v = IO && IO.vid ? IO.vid(r) : { rezhim: 'net' };
-if (v.rezhim === 'chislo') return { t: v.ball + NB + '/' + NB + '99', pod: v.uroven, ton: v.ton || 'neutral', ball: v.ball };
+var n = v.rezhim === 'chislo' ? v.ball : v.rezhim === 'server' && IO.serverBall ? IO.serverBall(r) : null;
+var pct = IO && IO.dolyaShkaly ? IO.dolyaShkaly(n) : null;
+if (pct != null) return { t: pct + '%', pod: v.uroven, ton: v.ton || 'neutral', ball: n };
+if (v.rezhim === 'server') return { t: 'Индекс не рассчитан', ton: 'neutral' };
 if (v.rezhim === 'stop') return { t: 'Стоп-признак', pod: v.stop, ton: 'bad' };
 if (v.rezhim === 'sokr') return { t: 'Данных пока мало', pod: v.polnota != null ? 'собрано ' + v.polnota + NB + '% данных' : '', ton: 'neutral' };
 if (v.rezhim === 'neizv') return { t: 'Не считаем', pod: 'есть сигнал, который методика пока не оценивает', ton: 'neutral' };

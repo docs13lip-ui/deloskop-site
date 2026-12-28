@@ -89,12 +89,30 @@ test('Т: словарь сам по себе работает (ловит «×2
   assert.ok(!kuskiRisunkov(horoshij).some((k) => ZAPRETY.some(([re]) => re.test(k))));
 });
 
-test('Г: шкала на /indeks/ — зоны и отметки 1…99, без дуг «×2»', () => {
+test('Г: в примере Индекса только процент и объяснение, без обещаний и второй шкалы', () => {
   const t = chitat('indeks/index.html');
-  const svg = t.match(/<svg class="lineyka"[\s\S]*?<\/svg>/)[0];
-  assert.ok(!/class="x2"/.test(t), 'остался класс .x2');
-  for (const z of ['Много признаков риска', 'Есть серьёзные', 'Есть вопросы', 'Без серьёзных сигналов']) assert.ok(svg.includes(z), z);
-  assert.match(svg, /class="tk">1</);
-  assert.match(svg, /class="tk">99</);
+  const body = t.match(/<article>([\s\S]*?)<\/article>/)[1].replace(/&nbsp;/g, ' ');
+  assert.doesNotMatch(body, /class="(?:x2|lineyka|rasklad|formula)"|методика в JSON|1–99|из 99|от 1 до 99|<i>[−+]\d+/i);
+  assert.match(body, /data-k="chislo"/);
+  assert.match(body, /Это не вероятность исполнения договора/);
+  assert.match(body, /Чем выше процент, тем меньше серьёзных признаков риска/);
   assert.ok(!/компания закроет текущие долги вдвое/.test(t));
+  const m = JSON.parse(chitat('indeks/metodika-v1.json'));
+  const api = require('../indeks/indeks.js');
+  const sources = Object.fromEntries(Object.keys(m.istochniki).map((key) => [key, true]));
+  assert.deepStrictEqual([m.shkala.min, m.shkala.max], [1, 99]);
+  for (const [name, expected, level] of [
+    ['zavod', 83, 'Без серьёзных сигналов'], ['startap', 51, 'Есть вопросы'],
+    ['ustalaya', 46, 'Есть серьёзные сигналы'], ['tehnicheskaya', 14, 'Много признаков риска'],
+  ]) {
+    const facts = Object.fromEntries(api.PRESETY[name].map((id) => [id, true]));
+    const r = api.rasschitat(m, facts, sources);
+    assert.strictEqual(api.dolyaShkaly(r.indeks), expected);
+    assert.strictEqual(r.uroven.nazvanie, level);
+    assert.ok(r.uroven.tekst.length > 10);
+  }
+  for (const [score, percent] of [[1, 1], [49, 49], [74, 75], [99, 100]]) assert.strictEqual(api.dolyaShkaly(score), percent);
+  for (const bad of [0, -1, 100, 1.5, '74', NaN, null, undefined]) assert.strictEqual(api.dolyaShkaly(bad), null);
+  for (const stop of m.stop) assert.strictEqual(api.dolyaShkaly(api.rasschitat(m, { [stop.id]: true }, sources).indeks), null);
+  assert.strictEqual(api.dolyaShkaly(api.rasschitat(m, {}, {}).indeks), null);
 });

@@ -31,8 +31,10 @@
              plyusy: plyusy, plyusy_uchteno: pu, potolok: potolok, vklady: vklady };
   }
 
-  function minus(n) { return (n > 0 ? '+' : '−') + Math.abs(n); }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // Только подпись к уже рассчитанному баллу. Границы уровней остаются в баллах.
+  function dolyaShkaly(n) {
+    return Number.isInteger(n) && n >= 1 && n <= 99 ? Math.round(100 * n / 99) : null;
+  }
 
   var PRESETY = {
     zavod: ['vozrast_10g', 'shtat_10', 'likvidnost_vysokaya', 'goskontrakty', 'iski_est'],
@@ -56,8 +58,8 @@
     var vse = {}; for (var k in m.istochniki) vse[k] = true;
     var box = el.querySelectorAll('input[type=checkbox]');
     var chislo = el.querySelector('[data-k=chislo]'), nazv = el.querySelector('[data-k=uroven]'),
-        tekst = el.querySelector('[data-k=tekst]'), ukaz = el.querySelector('[data-k=ukazatel]'),
-        raskl = el.querySelector('[data-k=rasklad]'), kart = el.querySelector('.k-itog');
+        tekst = el.querySelector('[data-k=tekst]'), info = el.querySelector('[data-k=dolya-info]'),
+        kart = el.querySelector('.k-itog');
 
     // Закрепляем подсказку на телефоне, только если остаётся место для формы.
     if (typeof ResizeObserver === 'function') {
@@ -70,21 +72,19 @@
       var f = {};
       box.forEach(function (b) { f[b.value] = b.checked; });
       var r = rasschitat(m, f, vse);
-      kart.setAttribute('data-ton', r.uroven.ton);
-      kart.setAttribute('data-bez-balla', r.indeks == null ? 'true' : 'false');
-      if (r.indeks == null) {
-        chislo.textContent = 'Индекс не рассчитан'; nazv.textContent = r.stop.tekst;
-        tekst.textContent = doOplaty(r.stop.id);
-        ukaz.style.left = '0%'; raskl.innerHTML = ''; return;
+      var procent = r.stop || !r.uroven ? null : dolyaShkaly(r.indeks);
+      if (info) info.hidden = procent == null;
+      kart.setAttribute('data-ton', r.uroven ? r.uroven.ton : '');
+      kart.setAttribute('data-bez-balla', procent == null ? 'true' : 'false');
+      if (procent == null) {
+        chislo.textContent = 'Индекс не рассчитан';
+        nazv.textContent = r.stop ? r.stop.tekst : 'Данных для расчёта недостаточно';
+        tekst.textContent = r.stop ? doOplaty(r.stop.id) : 'Сверьте сведения о компании с первоисточниками.';
+        return;
       }
-      chislo.textContent = r.indeks; nazv.textContent = r.uroven.nazvanie; tekst.textContent = r.uroven.tekst;
-      ukaz.style.left = ((r.indeks - 1) / 98 * 100) + '%';
-      var h = '<li><span>База</span><b>' + m.shkala.baza + '</b></li>';
-      r.vklady.forEach(function (v) { h += '<li class="' + (v.vklad < 0 ? 'm' : 'p') + '"><span>' + esc(v.tekst) + '</span><b>' + minus(v.vklad) + '</b></li>'; });
-      if (r.plyusy > r.plyusy_uchteno) h += '<li class="n"><span>Плюсов больше +' + m.plyusy_maksimum + ' не засчитываем</span><b>' + minus(r.plyusy_uchteno - r.plyusy) + '</b></li>';
-      if (r.potolok) h += '<li class="n"><span>Потолок: ' + esc(r.potolok.prichina.toLowerCase()) + '</span><b>≤ ' + r.potolok.znachenie + '</b></li>';
-      h += '<li class="i"><span>Индекс</span><b>' + r.indeks + '</b></li>';
-      raskl.innerHTML = h;
+      chislo.textContent = procent + '%';
+      nazv.textContent = r.uroven.nazvanie;
+      tekst.textContent = r.uroven.tekst;
     }
     box.forEach(function (b) { b.addEventListener('change', obnovit); });
     el.querySelectorAll('[data-preset]').forEach(function (btn) {
@@ -98,7 +98,7 @@
     obnovit();
   }
 
-  var api = { rasschitat: rasschitat, PRESETY: PRESETY, doOplaty: doOplaty };
+  var api = { rasschitat: rasschitat, dolyaShkaly: dolyaShkaly, PRESETY: PRESETY, doOplaty: doOplaty };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.DeloskopIndeks = api; if (root.document) { if (document.readyState !== 'loading') zapustit(document); else document.addEventListener('DOMContentLoaded', function () { zapustit(document); }); } }
 })(typeof window !== 'undefined' ? window : this);

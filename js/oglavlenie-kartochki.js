@@ -255,7 +255,43 @@
     }
   }
 
+  // Доля шкалы только для опубликованного балла. Полнота данных остаётся отдельной величиной.
+  function dolyaShkaly(doc) {
+    var box = doc.querySelector('section.co-ind[aria-label="Индекс Делоскопа"]');
+    if (!box || box.className !== 'co-ind' ||
+        box.querySelector('[hidden], [aria-hidden="true"]') || box.closest('[hidden], [aria-hidden="true"]')) return;
+    var score = box.querySelector('p.co-ind__n.num');
+    var level = box.querySelector('.co-ind__z'), completeness = box.querySelector('.caption');
+    if (!score || !level || !completeness || score.children.length !== 1 || !score.querySelector('small')) return;
+    var status = box.getAttribute('data-status') || box.getAttribute('data-indeks-status');
+    if (status && !/^(?:ok|chislo)$/.test(status)) return;
+    if (box.matches('[data-stop], [data-bez-balla]') || box.querySelector('[data-stop], [data-bez-balla]')) return;
+    var number = /^([1-9]\d?)\s+из\s+99$/.exec(score.textContent.trim());
+    if (!number || !/^Собрано\s+(?:[6-9]\d|100)\s*%\s+данных(?:\s+·\s+как считаем)?$/.test(completeness.textContent.trim())) return;
+    if (!/^Индекс Делоскопа · (?:Без серьёзных сигналов|Есть вопросы|Есть серьёзные сигналы|Много признаков риска)$/.test(level.textContent.replace(/\s+/g, ' ').trim())) return;
+    box.classList.add('co-ind--percent');
+    score.textContent = Math.round(100 * Number(number[1]) / 99) + '%';
+    var note = doc.createElement('p');
+    note.className = 'co-ind__note';
+    note.textContent = 'Процент на шкале Делоскопа не предсказывает, выполнит ли компания договор.';
+    var data = doc.createElement('details'), summary = doc.createElement('summary');
+    summary.textContent = 'Полнота данных';
+    var link = completeness.querySelector('a[href="/indeks/"]');
+    if (link) link.textContent = 'Как читать Индекс';
+    completeness.parentNode.insertBefore(note, completeness);
+    completeness.parentNode.insertBefore(data, completeness);
+    data.appendChild(summary);
+    data.appendChild(completeness);
+
+    // Убираем только прежний балл из стандартного заголовка карточки.
+    var suffix = new RegExp(': Индекс ' + number[1] + '(?=(?:, проверка и риски)? — Делоскоп$)');
+    if (suffix.test(doc.title)) doc.title = doc.title.replace(suffix, ': Индекс');
+    var og = doc.querySelector('meta[property="og:title"]');
+    if (og && suffix.test(og.content)) og.content = og.content.replace(suffix, ': Индекс');
+  }
+
   function zapusk(doc, win) {
+    dolyaShkaly(doc);
     peredOplatoj(doc);
     if (!doc.querySelector('.co-itog .co-fact-date, .co-itog [data-co-source]')) pokazatDatySudov(doc);
     svertka(doc, win);

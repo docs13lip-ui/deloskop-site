@@ -81,15 +81,12 @@
 
   function tekst(p) {
     if (!p || p.sejchas.indeks == null) return '';
-    if (p.porog == null)
-      return 'Больше 10' + NB + 'лет — время уже засчитано (+3). Дальше Индекс меняют только поступки компании: отчётность, налоги, люди, долги.';
-    var raz = p.porog - (p.mesSejchas == null ? p.porog : p.mesSejchas);
-    var kogda = 'Через ' + (raz > 12 ? vozrastTekst(raz) : chislo(p.dnej, 'день', 'дня', 'дней')) + ', ' + dataTekst(p.data) + ', компании исполнится ' + IMYA[p.porog];
-    if (p.potom.indeks == null || p.potom.indeks === p.sejchas.indeks)
-      return kogda + ', но Индекс останется ' + p.sejchas.indeks + ': его держат другие сигналы, календарь их не снимет.';
-    var s = kogda + ' — при тех же остальных фактах Индекс станет ' + p.potom.indeks;
-    if (p.potom.uroven && p.sejchas.uroven && p.potom.uroven.id !== p.sejchas.uroven.id) s += ', «' + p.potom.uroven.nazvanie + '»';
-    return s + '.';
+    if (p.porog == null) return 'Для проверки опыта запросите примеры выполненных заказов.';
+    if (!p.potom || p.potom.indeks == null) return '';
+    if (p.potom.indeks === p.sejchas.indeks)
+      return 'Возраст компании не меняет вывода. Проверьте остальные сведения.';
+    return 'Возраст влияет на Индекс, но сам по себе не подтверждает опыт поставок.';
+
   }
 
   function zapustit(w) {

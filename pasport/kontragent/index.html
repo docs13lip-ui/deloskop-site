@@ -472,10 +472,7 @@ td b{font-weight:600}
 .vd-ix{padding-right:22px;border-right:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;gap:4px;min-width:0}
 .vd-ix__l{font-size:13px;color:var(--ink2)}
 .vd-ix__b{font-size:48px;line-height:1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.vd-ix__b small{font-size:17px;font-weight:500;color:var(--muted);letter-spacing:0;margin-left:4px}
 .vd-ix__s{font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
-.vd-ix__z{font-size:13px;font-weight:600}
-.vd-ix__p{font-size:13px;color:var(--ink2)}
 .itog li.vd .t{font-size:20px;line-height:1.3;letter-spacing:-.01em}
 .itog li.vd .tk{width:10px;height:10px}
 .rz h2 .zn,.ogl .st{background:none;padding:0;border-radius:0;font-weight:500;font-size:13px;white-space:nowrap}
@@ -524,6 +521,10 @@ td b{font-weight:600}
 #pk .pk-date{display:block;font-size:13px;font-weight:400;line-height:1.4;margin-top:3px}
 #pk .itog li.pk-brief-print,#pk .itog li.pk-tax{grid-template-columns:74px minmax(0,1fr)}
 #pk .rs-print{display:none}
+#pk .vd-ix__note{font-size:13px;line-height:1.45;color:var(--ink2)}
+@media screen and (max-width:740px){
+  #pk .vd .vd-ix__note{grid-column:1/-1}
+}
 @media screen{
   #pk .pk-top .pk-date{color:#dce6f2}
   #pk .vd .vd-ix{min-width:0}
@@ -559,7 +560,9 @@ td b{font-weight:600}
   #pk .itog .vd .s a{color:var(--ink2)}
   #pk .itog .vd-ix{padding-right:10pt;border-right:1pt solid var(--line)}
   #pk .vd-ix__s{font-size:14pt}
-  #pk .itog .s,#pk .itog .nn,#pk .vd-ix__p,#pk .vd-ix__l{color:var(--ink2);font-size:9pt;line-height:1.3}
+  #pk .vd-ix__b{font-size:19pt}
+  #pk .vd-ix__note{font-size:9pt;line-height:1.28}
+  #pk .itog .s,#pk .itog .nn,#pk .vd-ix__l{color:var(--ink2);font-size:9pt;line-height:1.3}
   #pk .itog .s,#pk .itog .pk-action{margin-top:4pt}
   #pk .ogl{margin-top:10pt;column-gap:18pt;font-size:9pt;line-height:1.28}
   #pk .ogl li{max-width:none;gap:3pt;padding:3pt 0}
@@ -877,10 +880,14 @@ td b{font-weight:600}
     }
     return false;
   }
+  function prichinaIndeksa(t){
+    // Прежняя версия расчёта могла остаться в кеше вместе с пояснением порога.
+    return /балл|\d+\s*%/i.test(t||'')?'Индекс не рассчитан. Сверьте статус компании и даты сведений.':t;
+  }
   function razdelHtml(x,link,hash){
     var z=znachok(x), h='<section class="rz'+(x.status==='locked'?' noprint':'')+'" id="r'+x.n+'"><h2><span class="no">'+x.n+'.</span>'+esc(x.title)+'<span class="zn '+z[0]+'">'+esc(z[1])+'</span></h2>';
     if(x.id==='ne_znaem'){
-      h+='<ul class="nz">'+x.fakty.map(function(f){return '<li>'+(f.znachenie?'<b>'+esc(f.tekst)+'</b> — '+esc(f.znachenie):esc(f.tekst))+'</li>'}).join('')+'</ul>';
+      h+='<ul class="nz">'+x.fakty.map(function(f){return '<li>'+(f.znachenie?'<b>'+esc(f.tekst)+'</b> — '+esc(/^13[.] /.test(f.tekst)?prichinaIndeksa(f.znachenie):f.znachenie):esc(f.tekst))+'</li>'}).join('')+'</ul>';
       h+='<div class="stroka">Недостаточно данных для вывода. Проверьте эти сведения отдельно.</div>';
       return h+'</section>';
     }
@@ -891,8 +898,11 @@ td b{font-weight:600}
         '<p class="vyvod">QR-код ведёт на открытую страницу проверки: там видны номер, дата и начало отпечатка — сверьте их с этой страницей. Сведения закрытых разделов по QR не открываются. Свежие сведения о компании — новой проверкой на deloskop.ru.</p>';
       return h+'</section>';
     }
-    if(x.status==='not_checked'||x.status==='not_applicable'||x.status==='locked'){
-      h+='<p class="net">'+esc(x.prichina||'Не проверяли.')+'</p>'+samHtml(x);
+    // Значение уже есть в итоге. В разделе 13 оставляем пояснение, источник и дату.
+    if(x.id==='indeks'&&x.status==='found'){
+      h+='<p class="vyvod">Сравните реквизиты в счёте и договоре. Если они отличаются, уточните причину у поставщика по знакомому номеру.</p>';
+    } else if(x.status==='not_checked'||x.status==='not_applicable'||x.status==='locked'){
+      h+='<p class="net">'+esc((x.id==='indeks'?prichinaIndeksa(x.prichina):x.prichina)||'Не проверяли.')+'</p>'+samHtml(x);
     } else {
       h+='<table>'+x.fakty.map(function(f,i){
         var dt=dataZapisi(f.data);
@@ -1033,13 +1043,13 @@ td b{font-weight:600}
   function tonPolosy(p){var f=fakt1(p,'predel','Предел аванса');return f&&(f.ton==='ok'||f.ton==='bad')?f.ton:'warn';}
   function indeksBlok(m){
     var ix=m.indeks||{}, V=window.IndeksVorota;
-    if(ix.ball!=null){var z=V&&V.zona?V.zona(ix.ball):null;
-      return '<div class="vd-ix"><span class="vd-ix__l">Индекс Делоскопа</span><span class="vd-ix__b">'+esc(ix.ball)+'<small>из&nbsp;99</small></span>'+(z?'<span class="vd-ix__z">'+esc(z.nazvanie)+'</span>':'')+(ix.sobrano!=null?'<span class="vd-ix__p">собрано '+esc(ix.sobrano)+'% данных</span>':'')+'</div>';}
-    var porog=V&&V.POROG||60, malo=ix.sobrano!=null&&ix.sobrano<porog;
-    var podpis=malo?'Пока не считаем':'Без балла';
-    var dannye=malo?'собрано '+esc(ix.sobrano)+'% данных, для балла нужно '+esc(porog)+'%. ':
-      (ix.sobrano!=null?'Собрано '+esc(ix.sobrano)+'% данных. ':'');
-    return '<div class="vd-ix"><span class="vd-ix__l">Индекс Делоскопа</span><span class="vd-ix__s">'+podpis+'</span><span class="vd-ix__p">'+dannye+'Причина в разделе 13</span></div>';
+    var stop=ix.stop||m.indeks_stop||[ix.status,ix.rezhim,m.indeks_status].some(function(s){return /^(stop|schitaem|sokr|neizv|ip)$/i.test(s);});
+    var dostatochno=Number.isFinite(ix.sobrano)&&ix.sobrano>=(V&&V.POROG||60)&&ix.sobrano<=100;
+    var est=Number.isInteger(ix.ball)&&ix.ball>=1&&ix.ball<=99&&!stop&&dostatochno;
+    return '<div class="vd-ix"><span class="vd-ix__l">Индекс Делоскопа</span>'+
+      (est?'<span class="vd-ix__b">'+Math.round(100*ix.ball/99)+'%</span>'+
+        '<span class="vd-ix__note">По Индексу нельзя предсказать, выполнит ли поставщик договор.</span>':
+        '<span class="vd-ix__s">Нет оценки</span><span class="vd-ix__note">Сверьте факты и даты в разделах Паспорта.</span>')+'</div>';
   }
   function render(r,opts){
     if(!SD.zagr){SD.zagr=true;sdVosstanovit(r,opts);}
@@ -1054,7 +1064,7 @@ td b{font-weight:600}
     if(osh.length&&window.console)console.warn('Паспорт: правила солидности',osh);
     P.vypustit(p).then(function(hash){
       var qr=P.qrSsylka(p,hash,location.hostname.endsWith('deloskop.ru')?'https://deloskop.ru':location.origin);
-      var it=p.itog||{}, gl=it.glavnoe||[];
+      var it=p.itog||{}, gl=(it.glavnoe||[]).filter(function(t){return !/^(?:Балл|Индекс Делоскопа):/.test(t);});
       var st=fakt1(p,'rekvizity','Статус'), statusDate=st&&dataZapisi(st.data);
       var action=(!st||!st.znachenie||!statusDate||st.ton==='bad')?
           'До оплаты проверьте статус компании в свежей выписке из ЕГРЮЛ по её ИНН.':
@@ -1272,7 +1282,13 @@ td b{font-weight:600}
   function obzorObnovit(d){
     if(!window.PasportObzor||!TEK)return;
     var state=d&&{pr:d.pr,ned:d.ned,v:d.v,savedText:SD.sohraneno?('Сохранено в этом браузере '+SDK.mskVremya(SD.sohraneno.t)+(d.izm?(' · изменений при сравнении: '+d.izm.length):'')):''};
-    PasportObzor.refresh(pk,TEK.p,state,P.dataRu);
+    // В обзор вопросов попадают также предупреждения. Не дублируем здесь значение с обложки.
+    var obzor=Object.assign({},TEK.p,{razdely:TEK.p.razdely.map(function(x){
+      if(x.id!=='indeks'||x.status!=='found')return x;
+      var vopros=x.ton==='warn'||x.ton==='bad';
+      return Object.assign({},x,{fakty:vopros?[{tekst:'Уточните реквизиты до оплаты',ton:x.ton}]:[]});
+    })});
+    PasportObzor.refresh(pk,obzor,state,P.dataRu);
   }
   function sdObnovit(fokus){
     var mesto=document.getElementById('sd')||document.getElementById('sd-mesto');if(!mesto||!SDK)return;

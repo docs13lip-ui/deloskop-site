@@ -37,10 +37,8 @@
   }
   // Число Индекса — только целое 1–99 из ответа API; иначе null («считаем»).
   function indeks(r) {
-    var v = r && r.indeks;
-    if (v && typeof v === 'object') v = v.znachenie != null ? v.znachenie : v.value;
-    var n = typeof v === 'number' ? v : (typeof v === 'string' && /^\d{1,2}$/.test(v) ? +v : NaN);
-    return isFinite(n) && n >= 1 && n <= 99 ? Math.round(n) : null;
+    var IO = modulIO();
+    return IO && IO.serverBall ? IO.serverBall(r) : null;
   }
   function polnota(r) {
     var v = r && r.polnota;
@@ -94,9 +92,9 @@
     var n = indeks(r), p = polnota(r);
     var h = '<div class="ot-ix__lab">Индекс Делоскопа</div>';
     if (n != null) {
-      var u = uroven(n);
-      h += '<div class="ot-ix__big n">' + n + '<small>' + NB + '/' + NB + '99</small></div>' +
-        '<div class="ot-ix__sh" aria-hidden="true"><i style="left:' + n + '%"></i></div>' +
+      var u = uroven(n), pct = modulIO().dolyaShkaly(n);
+      h += '<div class="ot-ix__big n">' + pct + '<small>%</small></div>' +
+        '<div class="ot-ix__sh" aria-hidden="true"><i style="left:' + pct + '%"></i></div>' +
         '<div class="ot-ix__lv">' + esc(u.t) + ' · <a href="/indeks/">методика</a></div>';
     } else {
       h += '<div class="ot-ix__ne">Индекс — считаем</div>' +
@@ -113,7 +111,10 @@
     }
     return htmlIndeks(r);
   }
-  function modulIO() { return typeof self !== 'undefined' && self.IndeksOtvet ? self.IndeksOtvet : null; }
+  function modulIO() {
+    if (typeof module === 'object' && module.exports && typeof require === 'function') return require('./indeks-otvet.js');
+    return typeof self !== 'undefined' && self.IndeksOtvet ? self.IndeksOtvet : null;
+  }
 
   function summaVSsylku(a, report) {
     var h = a.getAttribute('href') || '';

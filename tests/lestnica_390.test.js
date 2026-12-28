@@ -10,7 +10,7 @@ const KOREN = path.join(__dirname, '..');
 const chitat = (f) => fs.readFileSync(path.join(KOREN, f), 'utf8');
 const TJ = JSON.parse(chitat('tarify/tarify.json'));
 const NB = '\u00a0';
-const INN = '7736050003';
+const INN = '0000000018'; // Учебный ИНН
 
 // копия tarify.json, где «Старт» стоит mesyac рублей в месяц (как после снятия беты — сборщик пишет цену в сам файл)
 function sTsenoj(mesyac, izm) {
@@ -55,19 +55,24 @@ test('гость: «Старт» не дешевле Паспорта — пре
 });
 
 test('бета: строка с ценой «Старта» — только если стартовая цена точно включится («да» на годовую)', () => {
-  // сейчас god_soglasovan не дан → прежняя строка ТЗ 02.10
+  // У архивной цены согласование сохраняется, но повторное включение запрещено.
   const DO = { betaDo: '2026-10-13' }, DO_T = Date.parse('2026-10-10T12:00:00+03:00'); // beta-data-v1: дата и момент фиксированы
   const sejchas = P.sostoyanie({ tarify: Object.assign(P.iz(TJ), DO), beta: true, inn: INN, sejchas: DO_T });
-  if (start.startovaya.god_soglasovan !== true) {
+  if (start.startovaya.vklyuchit !== true || start.startovaya.god_soglasovan !== true) {
+    assert.strictEqual(P.iz(TJ).startMes, 490);
+    assert.ok(!sejchas.ssylka);
     assert.strictEqual(sejchas.stroka, 'Сейчас — бесплатно. После 13.10 — ' + cena + NB + '₽ или в тарифе «' + start.nazvanie + '».');
   }
   // обычная цена «Старта» (после снятия беты сборщик хранит её в startovaya.obychnaya)
   const obych = (start.startovaya.obychnaya || {}).mesyac || start.mesyac;
-  const D = sTsenoj(obych, (D, st) => { D.beta = true; st.startovaya.god_soglasovan = true; });
+  const D = sTsenoj(obych, (D, st) => { D.beta = true; st.startovaya.vklyuchit = true; st.startovaya.god_soglasovan = true; });
   const s = P.sostoyanie({ tarify: Object.assign(P.iz(D), DO), beta: true, inn: INN, sejchas: DO_T });
   assert.strictEqual(s.stroka, 'Сейчас — бесплатно. После 13.10 — ' + cena + NB + '₽ или в тарифе «' + start.nazvanie + '»: '
     + start.startovaya.mesyac + NB + '₽ в месяц, ' + start.otchetov + NB + 'Паспорта включены.');
   assert.ok(!s.ssylka, 'в бете ссылки на оплату нет');
+  D.tarify.find((t) => t.id === 'start').startovaya.god_soglasovan = false;
+  assert.strictEqual(P.iz(D).startMes, obych);
+  D.tarify.find((t) => t.id === 'start').startovaya.god_soglasovan = true;
   // vklyuchit: false — «Старт» по обычной цене, подсказки нет
   D.tarify.find((t) => t.id === 'start').startovaya.vklyuchit = false;
   assert.doesNotMatch(P.sostoyanie({ tarify: P.iz(D), beta: true, inn: INN }).stroka, /в месяц/);

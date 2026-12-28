@@ -534,7 +534,7 @@ td b{font-weight:600}
   @media(max-width:740px){
     #pk .vd .vd-ix{grid-template-columns:minmax(0,1fr);gap:4px}
     #pk .vd .vd-ix__s,#pk .vd .vd-ix__b{grid-area:auto;line-height:1.18}
-    #pk .vd .vd-ix__s{font-size:18px}
+    #pk .vd .vd-ix__s{font-size:17px}
     #pk .rs-r label{overflow-wrap:anywhere}
   }
 }
@@ -1021,9 +1021,8 @@ td b{font-weight:600}
   // pasport-list-v2 ([команда] 02.10): реквизиты 2 × 2 и полоса «Индекс · вердикт» — на токенах листа отчёта (css/otchet.css).
   // Только вид: сведения, отпечаток SHA-256 и номер Паспорта считаются как раньше (P.sobrat, P.vypustit).
   function fakt1(p,id,tekst){var x=(p.razdely||[]).filter(function(z){return z.id===id})[0];return x?(x.fakty||[]).filter(function(f){return f.tekst===tekst})[0]||null:null;}
-  function rekvizity22(p,m){
+  function rekvizity22(p,m,date){
     var st=fakt1(p,'rekvizity','Статус'), dr=fakt1(p,'rekvizity','Дата регистрации');
-    var date=st&&dataZapisi(st.data);
     var status=st&&st.znachenie?'<span class="tk '+esc(st.ton)+'" aria-hidden="true"></span>'+esc(st.znachenie)+
       '<small class="pk-date">'+(date?'Сведения на '+esc(date):'Дата сведений не указана')+'</small>':'Статус не указан';
     var pole=[['ИНН',esc(m.inn||'—')],['ОГРН',esc(m.ogrn||'—')],['Дата регистрации',esc(dr?dr.znachenie:'—')],
@@ -1036,7 +1035,11 @@ td b{font-weight:600}
     var ix=m.indeks||{}, V=window.IndeksVorota;
     if(ix.ball!=null){var z=V&&V.zona?V.zona(ix.ball):null;
       return '<div class="vd-ix"><span class="vd-ix__l">Индекс Делоскопа</span><span class="vd-ix__b">'+esc(ix.ball)+'<small>из&nbsp;99</small></span>'+(z?'<span class="vd-ix__z">'+esc(z.nazvanie)+'</span>':'')+(ix.sobrano!=null?'<span class="vd-ix__p">собрано '+esc(ix.sobrano)+'% данных</span>':'')+'</div>';}
-    return '<div class="vd-ix"><span class="vd-ix__l">Индекс Делоскопа</span><span class="vd-ix__s">Без балла</span><span class="vd-ix__p">'+(ix.sobrano!=null?'Собрано '+esc(ix.sobrano)+'% данных. ':'')+'Причина в разделе 13</span></div>';
+    var porog=V&&V.POROG||60, malo=ix.sobrano!=null&&ix.sobrano<porog;
+    var podpis=malo?'Пока не считаем':'Без балла';
+    var dannye=malo?'собрано '+esc(ix.sobrano)+'% данных, для балла нужно '+esc(porog)+'%. ':
+      (ix.sobrano!=null?'Собрано '+esc(ix.sobrano)+'% данных. ':'');
+    return '<div class="vd-ix"><span class="vd-ix__l">Индекс Делоскопа</span><span class="vd-ix__s">'+podpis+'</span><span class="vd-ix__p">'+dannye+'Причина в разделе 13</span></div>';
   }
   function render(r,opts){
     if(!SD.zagr){SD.zagr=true;sdVosstanovit(r,opts);}
@@ -1052,8 +1055,8 @@ td b{font-weight:600}
     P.vypustit(p).then(function(hash){
       var qr=P.qrSsylka(p,hash,location.hostname.endsWith('deloskop.ru')?'https://deloskop.ru':location.origin);
       var it=p.itog||{}, gl=it.glavnoe||[];
-      var st=fakt1(p,'rekvizity','Статус');
-      var action=(!st||!st.znachenie||!dataZapisi(st.data)||st.ton==='bad')?
+      var st=fakt1(p,'rekvizity','Статус'), statusDate=st&&dataZapisi(st.data);
+      var action=(!st||!st.znachenie||!statusDate||st.ton==='bad')?
           'До оплаты проверьте статус компании в свежей выписке из ЕГРЮЛ по её ИНН.':
           'Сверьте ИНН получателя в счёте с ИНН поставщика в договоре.';
       var s1=it.vyvod||'Сверьте условия сделки',
@@ -1062,7 +1065,7 @@ td b{font-weight:600}
       var pol=m.provereno.chto==='istochnikov'?'Проверено по '+m.provereno.n+' из '+m.provereno.m+' источников':'Сведения получены по '+m.provereno.n+' из '+m.provereno.m+' разделов';
       var h='<div class="pk-top" id="pk-top"><div class="kol"><div class="brand">'+LOGO+'Делоскоп</div><div class="pr"><b>Паспорт контрагента</b>№ '+esc(m.nomer)+'<br>'+(vremya(m.sformirovan)==='дата не указана'?'Дата формирования не указана':'Сформирован '+esc(vremya(m.sformirovan)))+'</div></div>'+
         (m.demo?'<span class="obrazec">Образец: компания вымышленная, данные для примера</span>':'')+
-        '<h1>'+esc(m.nazvanie)+'</h1>'+rekvizity22(p,m)+'</div>'+
+        '<h1>'+esc(m.nazvanie)+'</h1>'+rekvizity22(p,m,statusDate)+'</div>'+
         '<nav class="pk-nav noprint" aria-label="Быстрые переходы по паспорту"><a href="#pk-top">Обзор</a><a href="#pk-obzor">Вопросы и документы</a>'+
           '<a href="#summa">Расчёт</a>'+(SDK&&!m.demo?'<a href="#sd">Досье сделки</a><a href="#sd-hran">Сохранение</a>':'')+
           '<a href="#pk-sections">Факты и даты</a><a href="#rs">Решение</a>'+(K?'<a href="#papka-r">Опись</a>':'')+'</nav>'+

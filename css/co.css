@@ -492,7 +492,7 @@
  }
  .co .co-itog>.co-shag{
   background:var(--accent-soft);color:var(--ink);border-inline-start:4px solid var(--accent);
-  padding:16px 18px;margin:12px 0 16px;border-radius:4px 14px 14px 4px;line-height:1.5
+  padding:16px 18px;margin:12px 0 16px;border-radius:4px var(--r-inner,16px) var(--r-inner,16px) 4px;line-height:1.5
  }
  .co .co-itog>.co-shag h3{margin:0;color:var(--accent);font-size:1.125rem;font-weight:600;line-height:1.3}
  .co .co-itog>.co-shag p{margin:8px 0 0;font-size:1rem;color:var(--ink-2)}

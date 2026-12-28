@@ -21,15 +21,19 @@ test('«Проверь счёт»: при 20% не называем счёт о�
 
 test('статья «Как проверить счёт»: правило даты отгрузки, источник и свежая дата', () => {
   const s = chitat('nalogi/kak-proverit-schet-pered-oplatoj/index.html');
-  assert.match(s, /Ставка зависит от даты отгрузки, а не от даты счёта/);
+  const article = s.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/&nbsp;|\s+/g, ' ');
+  assert.match(article, /Найдите дату отгрузки в накладной или УПД/);
+  assert.match(article, /Для товаров, отгруженных с 1 января 2026 года, общая ставка НДС составляет 22%/);
+  assert.match(article, /в 2025 году по общей ставке, сохраняются 20%, даже если покупатель платит позже/);
+  assert.match(article, /Для работ и услуг проверьте дату выполнения работ или оказания услуг/);
   assert.match(s, /buh\.ru\/articles\/perekhod-na-stavku-nds-22-s-2026-goda\.html/);
   const dm = (s.match(/"dateModified": "(\d{4})-(\d{2})-(\d{2})"/) || []).slice(1).map(Number);
-  assert.deepStrictEqual(dm, [2026, 10, 1]);
-  assert.match(s, /Обновлено 1(?:&nbsp;| )октября(?:&nbsp;| )2026\./);
+  assert.deepStrictEqual(dm, [2026, 12, 28]);
+  assert.match(s, /Обновлено 28(?:&nbsp;| )декабря(?:&nbsp;| )2026(?:&nbsp;| )года\./);
 });
 
 test('sitemap: lastmod статьи не раньше dateModified', () => {
   const sm = chitat('sitemap.xml');
   const m = sm.match(/kak-proverit-schet-pered-oplatoj\/<\/loc><lastmod>([\d-]+)</);
-  assert.ok(m && m[1] >= '2026-10-01');
+  assert.ok(m && m[1] >= '2026-12-28');
 });

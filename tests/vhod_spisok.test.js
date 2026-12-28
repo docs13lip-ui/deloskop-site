@@ -30,7 +30,7 @@ test('витрина: экспонат «Проверка справочника
 
 test('витрина: слова экспоната опираются на страницу списка', () => {
   const sp = tekst(main(chitat('proverka-spiska/index.html')));
-  for (const f of ['До 200 организаций за раз', 'Проблемные — первыми', 'На сервер уходят только ИНН организаций',
+  for (const f of ['До 200 организаций за раз', 'Сначала покажем, что стоит уточнить у контрагентов', 'На сервер уходят только ИНН организаций',
     'за последние 30 дней, с датой у каждой строки', '.xlsx или .csv', 'Отчёт ›']) assert.ok(sp.includes(f), 'на /proverka-spiska/ нет: ' + f);
   assert.ok(chitat('js/spisok.js').includes('csv'), 'итог файлом CSV');
   const x = JSON.stringify(V.eksponaty.find((e) => e.id === 'spisok'));
@@ -45,4 +45,16 @@ test('входы: главная, «Кому вы платите», подвал
   const more = v.slice(v.indexOf('<section class="more">'));
   assert.ok(/^<section class="more"><h2>[^<]*<\/h2><div class="cards">\n<a class="card" href="\/proverka-spiska\/">/.test(more), 'первая карточка');
   assert.ok(chitat('tests/sobrat_shapku.py').includes('("Проверка списка", "/proverka-spiska/")'), 'подвал: «Перед оплатой»');
+});
+
+test('список начинает со статуса и датированной записи, неизвестность не смешивается с отсутствием замечаний', () => {
+  const S = require('../js/spisok.js');
+  const r = S.itog({ stroki: [
+    { inn: '0000000018', status: 'active' },
+    { inn: '0000000025', itog: 'ne_provereno' },
+    { inn: '0000000032', status: 'active', fakty: ['Задолженность по налогам: 850 ₽ на 20.12.2026'] },
+    { inn: '0000000040', status: 'liquidating' }
+  ] });
+  assert.deepStrictEqual(r.stroki.map(x => x.gruppa), ['stop', 'minus', 'ne', 'chisto']);
+  assert.ok(r.stroki[1].fakty[0].includes('20.12.2026'));
 });

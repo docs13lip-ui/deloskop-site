@@ -44,11 +44,19 @@ test('Одно значение в отчёте и сравнении. Внут�
 test('Нет результата при остановке, неполных или ошибочных данных', () => {
   for (const n of [null,undefined,0,1.1,100,NaN,Infinity,-5,'74',true]) assert.equal(K.dolyaShkaly(n),null);
   for (const extra of [{indeks:0},{indeks:100},{indeks:74.2},{indeks_status:'stop'},{indeks_status:'schitaem'},
-    {indeks:{ball:74,status:'stop'}},{polnota:40},{polnota:null},{polnota:59.6},{polnota:105},{indeks:{rezhim:'stop',ball:74}},{company:{kind:'INDIVIDUAL'}},{company:{status:'LIQUIDATED'}}]) {
+    {indeks:{ball:74,status:'stop'}},{polnota:40},{polnota:null},{polnota:59.6},{polnota:105},{indeks:{ball:74,polnota:70},polnota:5},{polnota:{procent:1}},
+    {indeks:{ball:74,status:'ok'},indeks_status:'sokr'},{damia:{sudy:{sostoyanie:'not_checked'}}},{damia:{fssp:{sostoyanie:'not_checked'}}},{indeks:{rezhim:'stop',ball:74}},{company:{kind:'INDIVIDUAL'}},{company:{status:'LIQUIDATED'}}]) {
     const r = {...simple,indeks:74,...extra};
     assert.equal(IO.serverBall(r),null);
     assert.notEqual(V.vid(r).rezhim,'chislo');
     assert.doesNotMatch(O.htmlIndeks(r),/ot-ix__big/);
     assert.doesNotMatch(C.stroki(r,r)[0].a.t,/%/);
+  }
+});
+
+test('Единицы полноты и приоритет вложенного значения', () => {
+  for (const [r,p] of [[{indeks:{ball:74,polnota:70},polnota:80},70],[{polnota:.8},80],[{polnota:{procent:1}},1]]) {
+    assert.equal(O.polnota(r),p);
+    assert.equal(V.vid(r).polnota,p);
   }
 });

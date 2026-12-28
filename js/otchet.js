@@ -41,12 +41,8 @@
     return IO && IO.serverBall ? IO.serverBall(r) : null;
   }
   function polnota(r) {
-    var v = r && r.polnota;
-    if (v && typeof v === 'object') v = v.procent;
-    var n = typeof v === 'number' ? v : NaN;
-    if (!isFinite(n)) return null;
-    if (n > 0 && n <= 1) n = n * 100;
-    return n >= 0 && n <= 100 ? Math.round(n) : null;
+    var IO = modulIO();
+    return IO && IO.izServera ? IO.izServera(r).polnota : null;
   }
   // Цвет полосы вывода — по risk_level ответа (low/medium/high); неизвестное — нейтральный «есть вопросы».
   // chestnyj-nol-v1: суды или приставы сегодня не ответили (sostoyanie not_checked) — зелёной полосы нет, «есть вопросы»

@@ -92,7 +92,10 @@ test('Т: словарь сам по себе работает (ловит «×2
 test('Г: в примере Индекса только процент и объяснение, без обещаний и второй шкалы', () => {
   const t = chitat('indeks/index.html');
   const body = t.match(/<article>([\s\S]*?)<\/article>/)[1].replace(/&nbsp;/g, ' ');
-  assert.doesNotMatch(body, /class="(?:x2|lineyka|rasklad|formula)"|методика в JSON|1–99|из 99|от 1 до 99|<i>[−+]\d+/i);
+  const advance = body.match(/<h2 id="predoplata">[\s\S]+?<h2>Как считается<\/h2>/)[0];
+  assert.match(advance, /<div class="formula"><ol>[\s\S]*выручка ÷ 26/);
+  assert.strictEqual((body.match(/class="formula"/g) || []).length, 1, 'открытая формула только для предоплаты');
+  assert.doesNotMatch(body, /class="(?:x2|lineyka|rasklad)"|методика в JSON|1–99|из 99|от 1 до 99|<i>[−+]\d+/i);
   assert.match(body, /data-k="chislo"/);
   assert.match(body, /Это не вероятность исполнения договора/);
   assert.match(body, /Чем выше процент, тем меньше серьёзных признаков риска/);

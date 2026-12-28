@@ -246,6 +246,8 @@
     var c = r.company || {};
     if (chisloServera(r)) return { rezhim: 'server' };
     if (c.kind === 'INDIVIDUAL' || String(c.inn || '').replace(/\D/g, '').length === 12) return { rezhim: 'ip' };
+    var server = izServera(r);
+    if (server.blocked) return { rezhim: 'net' };
     if (!gotov()) return { rezhim: 'net' };
     var x = izOtveta(r);
     var rez = KALK.rasschitat(M, x.fakty, x.dostupno);
@@ -253,6 +255,10 @@
     for (k in M.istochniki) if (x.dostupno[k]) n++;
     var out = { polnota: rez.polnota, istochnikov: n, vsego: Object.keys(M.istochniki).length, versiya: M.versiya, neUchityvali: neUchityvali(x, c, r) };
     if (rez.stop) { out.rezhim = 'stop'; out.stop = rez.stop.tekst; out.sovet = KALK.doOplaty ? KALK.doOplaty(rez.stop.id) : null; out.ton = 'bad'; return out; }
+    if (server.malo) {
+      if (server.polnota == null) return { rezhim: 'net' };
+      out.rezhim = 'sokr'; out.polnota = server.polnota; return out;
+    }
     if (rez.indeks == null && !rez.sokrashchennaya) { out.rezhim = 'net'; return out; } // нет ЕГРЮЛ — не считаем
     if (x.neizvestnye.length) { out.rezhim = 'neizv'; out.signaly = x.neizvestnye.map(function (s) { return t(s); }); return out; }
     // chestnyj-nol-v1 ([команда] 13.11 12:40 п. 1.2, 1.7): суды или приставы не ответили — числа и уровня нет при любой полноте:
@@ -316,23 +322,11 @@
     var k = KALK || (root && root.DeloskopIndeks);
     return k && k.dolyaShkaly ? k.dolyaShkaly(n) : null;
   }
-  // Никакого повторного расчёта из округлённого процента. Оригинал остаётся в снимке.
-  function serverBall(r) {
-    if (!chisloServera(r)) return null;
-    var c = r.company || {}, v = r.indeks, o = typeof v === 'object' ? v : {};
-    if (/^(LIQUIDATED|LIQUIDATING|BANKRUPT)$/.test(c.status) || c.kind === 'INDIVIDUAL' || String(c.inn || '').length === 12) return null;
-    if (o.stop || r.indeks_stop || [o.status, o.rezhim, r.indeks_status].some(function (t) { return /^(stop|schitaem|sokr|neizv|ip)$/i.test(t); })) return null;
-    var n = typeof v === 'object' ? (o.znachenie != null ? o.znachenie : o.ball != null ? o.ball : o.value) : v;
-    if (typeof n === 'string' && /^[0-9]{1,2}$/.test(n)) n = +n;
-    var p = o.polnota != null ? o.polnota : r.polnota;
-    if (p && typeof p === 'object') p = p.procent;
-    if (p == null) return null;
-    if (typeof p === 'string' && /^[0-9]+(?:[.][0-9]+)?$/.test(p)) p = +p;
-    if (typeof p !== 'number' || !isFinite(p) || p > 100) return null;
-    if (p > 0 && p <= 1 && o.polnota == null) p *= 100;
-    if (p < (M && M.polnota ? M.polnota.porog_sokrashchennoj : 60)) return null;
-    return dolyaShkaly(n) == null ? null : n;
+  function izServera(r) {
+    var k = KALK || (root && root.DeloskopIndeks);
+    return k && k.izServera ? k.izServera(r, M && M.polnota ? M.polnota.porog_sokrashchennoj : 60) : { ball: null, polnota: null };
   }
+  function serverBall(r) { return izServera(r).ball; }
   function podpis(v) {
     return 'По открытой методике v' + esc(v.versiya) + ' · ' + v.istochnikov + NB + 'из' + NB + v.vsego + ' источников · полнота ' + v.polnota + NB + '%';
   }
@@ -429,6 +423,6 @@
     }).catch(function () {});
   }
 
-  return { dolyaShkaly: dolyaShkaly, serverBall: serverBall, izOtveta: izOtveta, vid: vid, ball: ball, htmlKolonka: htmlKolonka, gotov: gotov, gotovo: gotovo, ustanovit: ustanovit, faktor: faktor, shkala: shkala, versiya: versiya,
+  return { dolyaShkaly: dolyaShkaly, serverBall: serverBall, izServera: izServera, izOtveta: izOtveta, vid: vid, ball: ball, htmlKolonka: htmlKolonka, gotov: gotov, gotovo: gotovo, ustanovit: ustanovit, faktor: faktor, shkala: shkala, versiya: versiya,
     rubli: rubli, TXT_NEIZV: TXT_NEIZV, ZAG_NEIZV: ZAG_NEIZV, ZAG_SOKR: ZAG_SOKR, ZAG_MALO: ZAG_MALO, txtSokr: txtSokr, neHvataet: neHvataet, strokaNe: strokaNe, podpis: podpis };
 });

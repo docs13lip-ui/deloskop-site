@@ -316,3 +316,14 @@ test('причина остановки сохранена, при отсутс�
   assert.match(KALK.doOplaty('likvidirovana'), /ЕГРЮЛ/);
   assert.match(KALK.doOplaty('other'), /первоисточнике/);
 });
+
+test('Остановка и неполнота имеют приоритет даже без числа от сервера', () => {
+  assert.equal(IO.vid(otvet()).rezhim,'chislo');
+  for (const flag of [{indeks:null,polnota:10},{polnota:5},{indeks_status:'stop'},{indeks_stop:true},{indeks_status:'schitaem'}]) {
+    const r = otvet(flag);
+    assert.equal(IO.ball(r),null);
+    assert.equal(require('../js/dinamika.js').snimok(r).ix,undefined);
+    assert.doesNotMatch(require('../js/otchet.js').htmlIndeksIz(r,IO),/ot-ix__big/);
+    assert.doesNotMatch(require('../js/sravnenie.js').stroki(r,r)[0].a.t,/%/);
+  }
+});

@@ -36,6 +36,36 @@
     return Number.isInteger(n) && n >= 1 && n <= 99 ? Math.round(100 * n / 99) : null;
   }
 
+  // Один разбор ответа для отчёта, истории, Паспорта и сравнения.
+  // Доля в верхнем поле и явно названный процент имеют разные единицы.
+  function izServera(r, porog) {
+    r = r || {};
+    var c = r.company || {}, v = r.indeks, o = v && typeof v === 'object' ? v : null;
+    var n = o ? (o.znachenie != null ? o.znachenie : o.ball != null ? o.ball : o.value) : v;
+    if (typeof n === 'string' && /^[0-9]{1,2}$/.test(n)) n = +n;
+    function pokrytie(p, dolya) {
+      if (p && typeof p === 'object') { p = p.procent; dolya = false; }
+      if (typeof p === 'string' && /^[0-9]+(?:[.,][0-9]+)?$/.test(p)) p = +p.replace(',', '.');
+      if (typeof p !== 'number' || !isFinite(p) || p < 0 || p > 100) return null;
+      return dolya && p > 0 && p <= 1 ? p * 100 : p;
+    }
+    var upper = pokrytie(r.polnota, true);
+    var p = o && o.polnota != null ? pokrytie(o.polnota, false) : upper;
+    var malo = r.polnota != null && (upper == null || upper < porog);
+    var ip = c.kind === 'INDIVIDUAL' || String(c.inn || '').length === 12;
+    var blocked = !!(r.indeks_stop || (o && o.stop) || [r.indeks_status, o && o.status, o && o.rezhim].some(function (t) {
+      return /^(stop|schitaem|sokr|neizv|ip)$/i.test(String(t || '').trim());
+    }));
+    var missing = ['sudy','fssp'].some(function (k) {
+      var b = r.damia && r.damia[k];
+      return b && b.sostoyanie === 'not_checked';
+    });
+    if (malo) p = upper;
+    if (blocked || ip || missing || /^(LIQUIDATED|LIQUIDATING|BANKRUPT)$/.test(c.status) ||
+        p == null || p < porog || dolyaShkaly(n) == null) n = null;
+    return { ball: n, polnota: p == null || ip ? null : Math.round(p), ip: ip, blocked: blocked, malo: malo };
+  }
+
   var PRESETY = {
     zavod: ['vozrast_10g', 'shtat_10', 'likvidnost_vysokaya', 'goskontrakty', 'iski_est'],
     tehnicheskaya: ['vozrast_do_6m', 'massovyj_rukovoditel', 'shtat_0_1', 'nalogi_nol', 'nedostovernyj_adres'],
@@ -98,7 +128,7 @@
     obnovit();
   }
 
-  var api = { rasschitat: rasschitat, dolyaShkaly: dolyaShkaly, PRESETY: PRESETY, doOplaty: doOplaty };
+  var api = { rasschitat: rasschitat, dolyaShkaly: dolyaShkaly, izServera: izServera, PRESETY: PRESETY, doOplaty: doOplaty };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.DeloskopIndeks = api; if (root.document) { if (document.readyState !== 'loading') zapustit(document); else document.addEventListener('DOMContentLoaded', function () { zapustit(document); }); } }
 })(typeof window !== 'undefined' ? window : this);

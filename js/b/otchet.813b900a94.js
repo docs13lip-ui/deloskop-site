@@ -5631,6 +5631,33 @@ plyusy: plyusy, plyusy_uchteno: pu, potolok: potolok, vklady: vklady };
 function dolyaShkaly(n) {
 return Number.isInteger(n) && n >= 1 && n <= 99 ? Math.round(100 * n / 99) : null;
 }
+function izServera(r, porog) {
+r = r || {};
+var c = r.company || {}, v = r.indeks, o = v && typeof v === 'object' ? v : null;
+var n = o ? (o.znachenie != null ? o.znachenie : o.ball != null ? o.ball : o.value) : v;
+if (typeof n === 'string' && /^[0-9]{1,2}$/.test(n)) n = +n;
+function pokrytie(p, dolya) {
+if (p && typeof p === 'object') { p = p.procent; dolya = false; }
+if (typeof p === 'string' && /^[0-9]+(?:[.,][0-9]+)?$/.test(p)) p = +p.replace(',', '.');
+if (typeof p !== 'number' || !isFinite(p) || p < 0 || p > 100) return null;
+return dolya && p > 0 && p <= 1 ? p * 100 : p;
+}
+var upper = pokrytie(r.polnota, true);
+var p = o && o.polnota != null ? pokrytie(o.polnota, false) : upper;
+var malo = r.polnota != null && (upper == null || upper < porog);
+var ip = c.kind === 'INDIVIDUAL' || String(c.inn || '').length === 12;
+var blocked = !!(r.indeks_stop || (o && o.stop) || [r.indeks_status, o && o.status, o && o.rezhim].some(function (t) {
+return /^(stop|schitaem|sokr|neizv|ip)$/i.test(String(t || '').trim());
+}));
+var missing = ['sudy','fssp'].some(function (k) {
+var b = r.damia && r.damia[k];
+return b && b.sostoyanie === 'not_checked';
+});
+if (malo) p = upper;
+if (blocked || ip || missing || /^(LIQUIDATED|LIQUIDATING|BANKRUPT)$/.test(c.status) ||
+p == null || p < porog || dolyaShkaly(n) == null) n = null;
+return { ball: n, polnota: p == null || ip ? null : Math.round(p), ip: ip, blocked: blocked, malo: malo };
+}
 var PRESETY = {
 zavod: ['vozrast_10g', 'shtat_10', 'likvidnost_vysokaya', 'goskontrakty', 'iski_est'],
 tehnicheskaya: ['vozrast_do_6m', 'massovyj_rukovoditel', 'shtat_0_1', 'nalogi_nol', 'nedostovernyj_adres'],
@@ -5686,7 +5713,7 @@ obnovit();
 });
 obnovit();
 }
-var api = { rasschitat: rasschitat, dolyaShkaly: dolyaShkaly, PRESETY: PRESETY, doOplaty: doOplaty };
+var api = { rasschitat: rasschitat, dolyaShkaly: dolyaShkaly, izServera: izServera, PRESETY: PRESETY, doOplaty: doOplaty };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else { root.DeloskopIndeks = api; if (root.document) { if (document.readyState !== 'loading') zapustit(document); else document.addEventListener('DOMContentLoaded', function () { zapustit(document); }); } }
 })(typeof window !== 'undefined' ? window : this);
@@ -5891,6 +5918,8 @@ r = r || {};
 var c = r.company || {};
 if (chisloServera(r)) return { rezhim: 'server' };
 if (c.kind === 'INDIVIDUAL' || String(c.inn || '').replace(/\D/g, '').length === 12) return { rezhim: 'ip' };
+var server = izServera(r);
+if (server.blocked) return { rezhim: 'net' };
 if (!gotov()) return { rezhim: 'net' };
 var x = izOtveta(r);
 var rez = KALK.rasschitat(M, x.fakty, x.dostupno);
@@ -5898,6 +5927,10 @@ var n = 0, k;
 for (k in M.istochniki) if (x.dostupno[k]) n++;
 var out = { polnota: rez.polnota, istochnikov: n, vsego: Object.keys(M.istochniki).length, versiya: M.versiya, neUchityvali: neUchityvali(x, c, r) };
 if (rez.stop) { out.rezhim = 'stop'; out.stop = rez.stop.tekst; out.sovet = KALK.doOplaty ? KALK.doOplaty(rez.stop.id) : null; out.ton = 'bad'; return out; }
+if (server.malo) {
+if (server.polnota == null) return { rezhim: 'net' };
+out.rezhim = 'sokr'; out.polnota = server.polnota; return out;
+}
 if (rez.indeks == null && !rez.sokrashchennaya) { out.rezhim = 'net'; return out; }
 if (x.neizvestnye.length) { out.rezhim = 'neizv'; out.signaly = x.neizvestnye.map(function (s) { return t(s); }); return out; }
 var dmx = r.damia || {}, nc = function (b) { return !!b && typeof b === 'object' && b.sostoyanie === 'not_checked'; };
@@ -5946,22 +5979,11 @@ function dolyaShkaly(n) {
 var k = KALK || (root && root.DeloskopIndeks);
 return k && k.dolyaShkaly ? k.dolyaShkaly(n) : null;
 }
-function serverBall(r) {
-if (!chisloServera(r)) return null;
-var c = r.company || {}, v = r.indeks, o = typeof v === 'object' ? v : {};
-if (/^(LIQUIDATED|LIQUIDATING|BANKRUPT)$/.test(c.status) || c.kind === 'INDIVIDUAL' || String(c.inn || '').length === 12) return null;
-if (o.stop || r.indeks_stop || [o.status, o.rezhim, r.indeks_status].some(function (t) { return /^(stop|schitaem|sokr|neizv|ip)$/i.test(t); })) return null;
-var n = typeof v === 'object' ? (o.znachenie != null ? o.znachenie : o.ball != null ? o.ball : o.value) : v;
-if (typeof n === 'string' && /^[0-9]{1,2}$/.test(n)) n = +n;
-var p = o.polnota != null ? o.polnota : r.polnota;
-if (p && typeof p === 'object') p = p.procent;
-if (p == null) return null;
-if (typeof p === 'string' && /^[0-9]+(?:[.][0-9]+)?$/.test(p)) p = +p;
-if (typeof p !== 'number' || !isFinite(p) || p > 100) return null;
-if (p > 0 && p <= 1 && o.polnota == null) p *= 100;
-if (p < (M && M.polnota ? M.polnota.porog_sokrashchennoj : 60)) return null;
-return dolyaShkaly(n) == null ? null : n;
+function izServera(r) {
+var k = KALK || (root && root.DeloskopIndeks);
+return k && k.izServera ? k.izServera(r, M && M.polnota ? M.polnota.porog_sokrashchennoj : 60) : { ball: null, polnota: null };
 }
+function serverBall(r) { return izServera(r).ball; }
 function podpis(v) {
 return 'По открытой методике v' + esc(v.versiya) + ' · ' + v.istochnikov + NB + 'из' + NB + v.vsego + ' источников · полнота ' + v.polnota + NB + '%';
 }
@@ -6040,7 +6062,7 @@ if (kalk()) ustanovit(m, kalk());
 else if (root.addEventListener) root.addEventListener('DOMContentLoaded', function () { ustanovit(m, kalk()); });
 }).catch(function () {});
 }
-return { dolyaShkaly: dolyaShkaly, serverBall: serverBall, izOtveta: izOtveta, vid: vid, ball: ball, htmlKolonka: htmlKolonka, gotov: gotov, gotovo: gotovo, ustanovit: ustanovit, faktor: faktor, shkala: shkala, versiya: versiya,
+return { dolyaShkaly: dolyaShkaly, serverBall: serverBall, izServera: izServera, izOtveta: izOtveta, vid: vid, ball: ball, htmlKolonka: htmlKolonka, gotov: gotov, gotovo: gotovo, ustanovit: ustanovit, faktor: faktor, shkala: shkala, versiya: versiya,
 rubli: rubli, TXT_NEIZV: TXT_NEIZV, ZAG_NEIZV: ZAG_NEIZV, ZAG_SOKR: ZAG_SOKR, ZAG_MALO: ZAG_MALO, txtSokr: txtSokr, neHvataet: neHvataet, strokaNe: strokaNe, podpis: podpis };
 });
 ;
@@ -6386,12 +6408,8 @@ var IO = modulIO();
 return IO && IO.serverBall ? IO.serverBall(r) : null;
 }
 function polnota(r) {
-var v = r && r.polnota;
-if (v && typeof v === 'object') v = v.procent;
-var n = typeof v === 'number' ? v : NaN;
-if (!isFinite(n)) return null;
-if (n > 0 && n <= 1) n = n * 100;
-return n >= 0 && n <= 100 ? Math.round(n) : null;
+var IO = modulIO();
+return IO && IO.izServera ? IO.izServera(r).polnota : null;
 }
 function neOtvetiliSF(r) {
 var dm = (r && r.damia) || {};

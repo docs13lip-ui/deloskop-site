@@ -21,12 +21,6 @@
     [1, 'Много признаков риска', 'bad']
   ];
 
-  function chislo(v) {
-    if (typeof v === 'number' && isFinite(v)) return v;
-    if (typeof v === 'string' && /^\s*\d+(?:[.,]\d+)?\s*$/.test(v)) return parseFloat(v.replace(',', '.'));
-    return null;
-  }
-
   function zona(ball) {
     for (var i = 0; i < ZONY.length; i++) if (ball >= ZONY[i][0]) return { nazvanie: ZONY[i][1], ton: ZONY[i][2] };
     return { nazvanie: 'Много признаков риска', ton: 'bad' };
@@ -35,24 +29,12 @@
   // r — ответ /api/check. Возвращает, что показать на месте Индекса.
   function vid(r) {
     r = r || {};
-    var c = r.company || {};
-    var ip = c.kind === 'INDIVIDUAL' || String(c.inn || '').length === 12;
-    var ind = r.indeks;
-    var obj = ind && typeof ind === 'object' ? ind : null;
-    var ball = chislo(obj ? (obj.znachenie != null ? obj.znachenie : obj.ball != null ? obj.ball : obj.value) : ind);
-    var p = obj && obj.polnota != null ? obj.polnota : r.polnota;
-    var polnota = chislo(p && typeof p === 'object' ? p.procent : p);
-    if (polnota > 0 && polnota <= 1 && (!obj || obj.polnota == null)) polnota *= 100;
-    if (polnota < 0 || polnota > 100) polnota = null;
-    var hvataet = polnota != null && polnota >= POROG;
-    var status = String((obj && obj.status) || r.indeks_status || '');
-    if (polnota != null) polnota = Math.max(0, Math.min(100, Math.round(polnota)));
-
-    if (ip) return { rezhim: 'ip', polnota: null };
-    var mozhno = ball != null && ball >= 1 && ball <= 99 && Math.round(ball) === ball &&
-      hvataet && !(/^(schitaem|stop|sokr|neizv|ip)$/i.test(status) || /^(stop|schitaem)$/i.test(r.indeks_status) || (obj && (obj.stop || /^(stop|schitaem|sokr|neizv|ip)$/i.test(obj.rezhim))) || r.indeks_stop ||
-        /^(LIQUIDATED|LIQUIDATING|BANKRUPT)$/.test(c.status));
-    if (!mozhno) return { rezhim: 'schitaem', polnota: polnota, porog: POROG };
+    var k = typeof module === 'object' && module.exports && typeof require === 'function'
+      ? require('../indeks/indeks.js') : typeof window !== 'undefined' && window.DeloskopIndeks;
+    var v = k && k.izServera ? k.izServera(r, POROG) : { ball: null, polnota: null };
+    if (v.ip) return { rezhim: 'ip', polnota: null };
+    if (v.ball == null) return { rezhim: 'schitaem', polnota: v.polnota, porog: POROG };
+    var ball = v.ball, polnota = v.polnota, obj = r.indeks;
     var z = zona(ball);
     return { rezhim: 'chislo', ball: ball, polnota: polnota, zona: z.nazvanie, ton: z.ton,
       versiya: obj && obj.model_version || r.model_version || null };

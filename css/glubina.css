@@ -584,3 +584,24 @@ main :is(time,.co-fact-date,.co-src,.num){font-variant-numeric:tabular-nums}
  main :is(tr,figure){break-inside:avoid}
  main a{overflow-wrap:anywhere}
 }
+
+/* В меню достаточно названия раздела. Единица оценки стоит у результата. */
+.shapka .shapka__pl[href="/indeks/"] .shapka__pd{display:none}
+/* На узкой странице длинный пункт списка не раздвигает сетку расчёта аванса. */
+main #pk :is(.pk-in,.pk-out,label,input,select){min-width:0;max-width:100%;overflow-wrap:anywhere}
+main #pk .pk-in{grid-template-columns:minmax(0,1fr)}
+main #pk .pk-out b{overflow-wrap:anywhere}
+@media (max-width:720px){
+ main #pk{grid-template-columns:minmax(0,1fr)}
+ main #pk :is(.pk-in,.pk-out){padding:16px}
+}
+@media (max-width:480px){
+ main #pk .pk-out b{font-size:clamp(18px,5.75vw,26px)}
+ main #pk select{padding-inline:8px}
+ @supports (appearance:base-select){
+  main #pk select, main #pk select::picker(select){appearance:base-select}
+  main #pk select{white-space:normal;align-items:center;padding-block:8px;line-height:1.28}
+  main #pk select::picker(select){max-inline-size:calc(100vw - 32px);border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+  main #pk option{white-space:normal;padding:10px 12px}
+ }
+}

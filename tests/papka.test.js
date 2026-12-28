@@ -21,8 +21,17 @@ test('пусто — честная подсказка, без выдуманн�
   assert.strictEqual(o.itogo, 0);
   assert.deepStrictEqual(o.stroki, []);
   assert.match(o.itogoTekst, /Приложений пока нет/);
-  assert.match(o.zagolovok, /^Опись приложений к Паспорту контрагента № ОБРАЗЕЦ, сведения на 30\.09\.2026/);
+  assert.match(o.zagolovok, /^Опись приложений к Паспорту контрагента № ОБРАЗЕЦ от 30\.09\.2026 в 22:00 МСК$/);
   assert.strictEqual(o.kompaniya, 'ООО «Тест» · ИНН 7701234567');
+});
+
+test('дата документа не становится общей датой сведений, неизвестная дата не подставляется', () => {
+  const title = data => K.opis({ pasport: { ...PAS, data } }).zagolovok;
+  assert.doesNotMatch(title(PAS.data), /сведения на/i);
+  for (const data of ['', null, 'дата не указана']) {
+    assert.equal(title(data), 'Опись приложений к Паспорту контрагента № ОБРАЗЕЦ');
+  }
+  assert.doesNotMatch(K.opis({ pasport: PAS }).zsk.tekst, /полминуты/);
 });
 
 test('номер, вписанный заказчиком, сохраняется; остальным — свободные номера по порядку', () => {

@@ -71,8 +71,164 @@
     });
   }
 
+  // Одинаковая подсказка для сохранённых карточек и новых страниц.
+  // Дату сборки страницы нельзя подставлять вместо даты факта.
+  var sovety = {
+    "status": [
+      "Статус компании влияет на то, кто вправе подписать договор.",
+      "До оплаты проверьте статус и полномочия подписанта по свежей выписке из ЕГРЮЛ."
+    ],
+    "bankrotstvo": [
+      "В сообщении о банкротстве важны дата и стадия дела.",
+      "До оплаты проверьте последнее сообщение о компании в ЕФРСБ."
+    ],
+    "address": [
+      "Отметка ФНС относится к конкретным сведениям в реестре.",
+      "Сверьте с выпиской из ЕГРЮЛ, к какой записи относится отметка."
+    ],
+    "tax_debt": [
+      "После даты, указанной ФНС, сумма могла измениться.",
+      "Попросите у компании свежую справку об исполнении обязанности по уплате налогов."
+    ],
+    "pravonarusheniya": [
+      "Для сделки важны обстоятельства нарушения и дата решения.",
+      "Уточните у компании, исполнено ли решение налоговой."
+    ],
+    "sudy": [
+      "Сумма иска ещё не означает, что столько придётся заплатить.",
+      "Проверьте последнее определение или решение в картотеке арбитражных дел."
+    ],
+    "fssp": [
+      "После даты проверки компания могла погасить долг полностью или частично.",
+      "Сверьте сумму и статус производства в банке данных ФССП."
+    ],
+    "ubytok": [
+      "Убыток относится к отчётному периоду. По нему одному трудно судить о сроках поставки.",
+      "До аванса уточните, какая часть заказа уже готова к отгрузке."
+    ],
+    "kapital": [
+      "Баланс показывает положение компании на отчётную дату.",
+      "До предоплаты запросите у поставщика более свежий баланс."
+    ],
+    "other": [
+      "Сведения могли измениться после проверки.",
+      "Сверьте запись с последними данными в реестре."
+    ],
+    "default": [
+      "У компаний с похожими названиями могут быть разные реквизиты.",
+      "Сверьте ИНН в счёте и договоре с ИНН в карточке."
+    ],
+    "nodate": [
+      "Без даты нельзя понять, насколько свежи сведения.",
+      "До оплаты уточните дату записи в первоисточнике."
+    ]
+  };
+
+  function istochnik(title) {
+    var s = (title || '').replace(/\s+/g, ' ').trim();
+    var m = /(?:^| · )на (\d\d)\.(\d\d)\.(\d{4})$/.exec(s);
+    var name = (m ? s.slice(0, m.index) : s) || 'Источник не указан';
+    var iso = m && m[3] + '-' + m[2] + '-' + m[1];
+    var dt = iso && new Date(iso + 'T00:00:00Z');
+    var valid = !!dt && isFinite(dt.getTime()) && dt.toISOString().slice(0, 10) === iso;
+    return { estData: valid, text: name + ' · ' + (valid ? 'на ' + m[1] + '.' + m[2] + '.' + m[3] : 'Дата не указана') };
+  }
+
+  function sovet(key, title) {
+    if (!key) return sovety.default;
+    if (!istochnik(title).estData) return sovety.nodate;
+    return Object.prototype.hasOwnProperty.call(sovety, key) ? sovety[key] : sovety.other;
+  }
+
+  function peredOplatoj(doc) {
+    var box = doc.querySelector('section.co-itog');
+    if (!box || box.querySelector('.co-shag')) return;
+    var list = box.querySelector('.co-itog__f');
+    if (!list) return;
+
+    function elem(tag, text, cls) {
+      var el = doc.createElement(tag);
+      if (text) el.textContent = text;
+      if (cls) el.className = cls;
+      return el;
+    }
+    var each = function (nodes, fn) { Array.prototype.forEach.call(nodes, fn); };
+    var unknown = false;
+    each(list.querySelectorAll('.co-itog__l > a'), function (link) {
+      var src = istochnik(link.title);
+      link.setAttribute('data-co-source', src.text);
+      // Пояснение доступно также при печати и чтении с экрана.
+      var note = elem('span', src.text, 'co-fact-date');
+      link.parentNode.appendChild(note);
+    });
+    // В ранних карточках одна и та же строка могла попасть в итог и в «не проверяли».
+    // Уточняем только противоречивое сообщение, не выставляем свой балл.
+    var reestry = {
+      tax_debt: 'Задолженность по налогам', address: 'Отметки о недостоверности',
+      pravonarusheniya: 'Налоговые правонарушения', sudy: 'Арбитражные дела, где компания — ответчик',
+      fssp: 'Исполнительные производства', bankrotstvo: 'Сообщения о банкротстве компании'
+    };
+    var unavailable = new Set();
+    function words(el) { return (el && el.textContent || '').replace(/\s+/g,' ').trim(); }
+    each(doc.querySelectorAll('.fact'), function (row) {
+      var val = row.querySelector('.fact__v');
+      if (val && (/^(не проверяли|не проверено|нет данных|—|)$/i.test(words(val)) ||
+          /не проверяли/i.test(words(row.querySelector('.fact__src')))))
+        unavailable.add(words(row.firstElementChild));
+    });
+    each(doc.querySelectorAll('.co-itog [data-pm] > a, .pm__k [data-pm] > a'), function (link) {
+      var li = link.parentNode, name = reestry[li.getAttribute('data-pm')];
+      if (!name || !unavailable.has(name)) return;
+      unknown = true;
+      link.textContent = name + ' — нет подтверждения';
+      li.classList.remove('co-itog__l--minus', 'co-itog__l--plus');
+      li.classList.add('co-unverified');
+      var group = li.closest('.pm__k');
+      if (group && group.querySelector('h3')) group.querySelector('h3').textContent = 'Что нужно уточнить';
+    });
+    if (unknown) {
+      var heading = box.querySelector('.co-itog__s');
+      if (heading && heading.firstChild && heading.firstChild.nodeType === 3)
+        heading.firstChild.textContent = 'Что известно о компании';
+      var stamp = box.querySelector('.co-itog__d');
+      if (stamp) {
+        var date = /(\d\d\.\d\d\.\d{4})$/.exec(words(stamp));
+        stamp.textContent = date && istochnik('на ' + date[1]).estData
+          ? ' · Дата проверки ' + date[1] : ' · Дата проверки не указана';
+      }
+      each(doc.querySelectorAll('a[data-og="pm"] .co-og__n, a[data-og="pm"] .co-og__t'), function (el) {
+        el.remove();
+      });
+    }
+    var first = list.querySelector('.co-itog__l--minus');
+    var a = first && first.querySelector('a');
+    var tips = first ? sovet(first.getAttribute('data-pm') || 'other', a && a.title)
+                     : unknown ? ['По этой записи сведений для вывода пока нет.', 'До оплаты проверьте актуальные данные в реестре.'] : sovety.default;
+    var block = elem('div', '', 'co-shag');
+    block.appendChild(elem('h3', 'Что уточнить до оплаты'));
+    block.appendChild(elem('p', tips[0]));
+    var step = elem('p');
+    step.appendChild(elem('strong', tips[1]));
+    block.appendChild(step);
+    list.insertAdjacentElement('afterend', block);
+    var report = box.querySelector('[data-goal="kartochka_indeks"]');
+    var tail = report && report.nextSibling;
+    if (tail && tail.nodeType === 3 && /^\s*\(балл от\s+1 до\s+99 на\s+сегодня\)\s*$/.test(tail.nodeValue))
+      tail.nodeValue = '';
+    var actions = doc.querySelector('.co-dejstv');
+    if (actions && !actions.querySelector('.co-return') && actions.querySelector('[data-cel="kartochka_sled"]') &&
+        actions.querySelector('[data-cel="kartochka_sravnit"]')) {
+      var note = elem('span', 'Чтобы вернуться к компании, добавьте её в список в кабинете. Для сравнения нужен ИНН второй компании.', 'co-return');
+      actions.insertBefore(note, actions.firstChild);
+      var other = elem('a', 'Найти другую компанию', 'co-another');
+      other.href = '/company/';
+      actions.appendChild(other);
+    }
+  }
+
   function zapusk(doc, win) {
-    pokazatDatySudov(doc);
+    peredOplatoj(doc);
+    if (!doc.querySelector('.co-itog .co-fact-date, .co-itog [data-co-source]')) pokazatDatySudov(doc);
     svertka(doc, win);
     var nav = doc.querySelector('.co-og') || doc.querySelector('.co-ogm');
     if (!nav) return;
@@ -104,7 +260,7 @@
         var a = stroka.querySelector('a[data-og="' + id + '"]');
         if (a) {
           var li = a.parentNode, x = li.offsetLeft - (stroka.clientWidth - li.offsetWidth) / 2;
-          try { stroka.scrollTo({ left: Math.max(0, x), behavior: 'smooth' }); } catch (e) { stroka.scrollLeft = Math.max(0, x); }
+          try { stroka.scrollTo({ left: Math.max(0, x), behavior: win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); } catch (e) { stroka.scrollLeft = Math.max(0, x); }
         }
       }
     }
@@ -119,5 +275,5 @@
     else zapusk(document, window);
   }
 
-  return { aktivnyj: aktivnyj, raskryt: raskryt, dataSudov: dataSudov };
+  return { istochnik: istochnik, sovet: sovet, aktivnyj: aktivnyj, raskryt: raskryt, dataSudov: dataSudov };
 });

@@ -465,3 +465,38 @@
  .co-send__label{margin-right:0}
 }
 @media print{.co-send{display:none}}
+
+/* Карточка компании. Сведения, дата источника и следующий шаг. */
+@media screen{
+ .co .co-itog:has(.co-shag)>*{min-width:0;overflow-wrap:anywhere}
+ .co .co-itog .co-itog__l a[data-co-source]{display:block;min-height:44px}
+ .co .co-itog .co-itog__l:not(:has(.co-fact-date)) a[data-co-source]::after{
+  content:attr(data-co-source);display:inline-block;width:100%;margin-top:3px;
+  color:var(--muted);font-size:.875rem;line-height:1.5;font-weight:400;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+ }
+ .co .co-itog>.co-shag{
+  background:var(--accent-soft);color:var(--ink);border-inline-start:4px solid var(--accent);
+  padding:16px 18px;margin:12px 0 16px;border-radius:4px 14px 14px 4px;line-height:1.5
+ }
+ .co .co-itog>.co-shag h3{margin:0;color:var(--accent);font-size:1.125rem;font-weight:600;line-height:1.3}
+ .co .co-itog>.co-shag p{margin:8px 0 0;font-size:1rem;color:var(--ink-2)}
+ .co .co-itog>.co-shag strong{color:var(--ink);font-weight:600}
+ .co .co-dejstv .co-return{display:block;color:var(--ink-2);font-size:.9375rem;line-height:1.5;margin:6px 0 10px;overflow-wrap:anywhere}
+ .co .co-itog a:focus-visible,.co .co-dejstv a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+}
+@media screen and (min-width:900px){
+ .co .co-head:has(>.co-sub) .co-itog:has(.co-itog__f:not(:empty)):has(>.co-shag){grid-template-rows:max-content auto}
+ .co .co-head:has(>.co-sub) .co-itog:has(.co-itog__f:not(:empty))>.co-shag{grid-column:2;grid-row:1/span 2;margin:0 0 12px}
+ .co .co-head:has(>.co-sub) .co-itog:has(.co-itog__f:not(:empty)):has(>.co-shag)>p:first-of-type{grid-row:auto}
+}
+@media screen and (max-width:400px){
+ .co .co-itog>.co-shag{padding:12px}
+ .co .co-itog>.co-shag h3{font-size:1.0625rem}
+}
+
+.co .pm__k li.co-unverified::before,.co .co-itog li.co-unverified::before{content:"?";color:var(--ink-2)}
+.co .co-itog .co-fact-date{display:block;color:var(--muted);font-size:.875rem;line-height:1.5;font-weight:400;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.co .co-itog .co-itog__l:has(.co-fact-date) a[data-co-source]{min-height:0;padding:4px 0}
+.co .co-dejstv .co-another{display:block;text-align:center;padding:12px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+@media print{.co .co-itog .co-shag{break-inside:avoid;border-left:2pt solid currentColor;padding-left:9pt}.co .co-dejstv{display:none}}

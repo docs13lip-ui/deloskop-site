@@ -297,3 +297,20 @@ test('v1.2 проверка банка совпадает с bank(c) из js/sus
     assert.strictEqual(banka, S.bank(r.company), 'ОКВЭД ' + ok);
   });
 });
+
+test('причина остановки сохранена, при отсутствии балла нет шкалы и показано действие', () => {
+  const x = otvet();
+  x.company.status = 'LIQUIDATING';
+  x.company.state_code = '101';
+  const v = IO.vid(x);
+  assert.equal(v.rezhim, 'stop');
+  const h = IO.htmlKolonka(v);
+  assert.match(h, /Индекс не рассчитан/);
+  assert.match(h, /Компания в процессе ликвидации/);
+  assert.match(h, /выписке из ЕГРЮЛ/);
+  assert.doesNotMatch(h, /ot-ix__big|ot-ix__sh/);
+  assert.match(KALK.doOplaty('perechen_rfm'), /Росфинмониторинга/);
+  assert.match(KALK.doOplaty('bankrotstvo'), /банкротстве/);
+  assert.match(KALK.doOplaty('likvidirovana'), /ЕГРЮЛ/);
+  assert.match(KALK.doOplaty('other'), /первоисточнике/);
+});

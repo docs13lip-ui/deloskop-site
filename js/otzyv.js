@@ -126,7 +126,7 @@
     var pod = document.querySelector(".podval");
     if (pod && pod.parentNode) pod.parentNode.insertBefore(d, pod); else document.body.appendChild(d);
     if (uzhe()) { d.innerHTML = '<div class="otz__in"><p class="otz__q">Спасибо за оценку.<span>Нашли ошибку — <a href="mailto:help@deloskop.ru">help@deloskop.ru</a>.</span></p></div>'; return; }
-    d.innerHTML = '<div class="otz__in"><p class="otz__q">Полезно?<span>' + (beta ? "Идёт открытая бета — ваш ответ решает, что доделать первым." : "Ответ помогает сделать Делоскоп понятнее.") + '</span></p>' +
+    d.innerHTML = '<div class="otz__in"><p class="otz__q">Полезно?<span>' + (beta ? "Если чего-то не хватило, подскажите, что стоит добавить." : "Ответ помогает сделать Делоскоп понятнее.") + '</span></p>' +
       '<button type="button" class="otz__b" data-o="polezno">Да, полезно</button>' +
       '<button type="button" class="otz__b otz__b--tiho" data-o="neponyal">Не понял</button></div>';
     var started = false;

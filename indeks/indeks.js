@@ -41,6 +41,14 @@
     ustalaya: ['vozrast_10g', 'ubytok_2_goda', 'chistye_aktivy_minus', 'nedoimka', 'iski_krupnye']
   };
 
+  // Совпадает в калькуляторе примеров и клиентском отчёте.
+  function doOplaty(id) {
+    if (id === 'bankrotstvo') return 'До оплаты проверьте в реестре сведений о банкротстве, какая процедура действует сейчас.';
+    if (id === 'perechen_rfm') return 'Приостановите оплату и сверьте ИНН с актуальным перечнем Росфинмониторинга.';
+    if (id === 'likvidirovana' || id === 'likvidaciya') return 'С оплатой стоит подождать. Проверьте статус компании в свежей выписке из ЕГРЮЛ.';
+    return 'До оплаты уточните статус компании в первоисточнике.';
+  }
+
   function zapustit(doc) {
     var el = doc.getElementById('kalk');
     if (!el) return;
@@ -51,14 +59,22 @@
         tekst = el.querySelector('[data-k=tekst]'), ukaz = el.querySelector('[data-k=ukazatel]'),
         raskl = el.querySelector('[data-k=rasklad]'), kart = el.querySelector('.k-itog');
 
+    // Закрепляем подсказку на телефоне, только если остаётся место для формы.
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(function () {
+        kart.setAttribute('data-compact', kart.offsetHeight <= 230 ? 'true' : 'false');
+      }).observe(kart);
+    }
+
     function obnovit() {
       var f = {};
       box.forEach(function (b) { f[b.value] = b.checked; });
       var r = rasschitat(m, f, vse);
       kart.setAttribute('data-ton', r.uroven.ton);
+      kart.setAttribute('data-bez-balla', r.indeks == null ? 'true' : 'false');
       if (r.indeks == null) {
-        chislo.textContent = 'Стоп'; nazv.textContent = r.stop.tekst;
-        tekst.textContent = 'Индекс не считаем: с ликвидируемой или банкротящейся компанией работать нельзя.';
+        chislo.textContent = 'Индекс не рассчитан'; nazv.textContent = r.stop.tekst;
+        tekst.textContent = doOplaty(r.stop.id);
         ukaz.style.left = '0%'; raskl.innerHTML = ''; return;
       }
       chislo.textContent = r.indeks; nazv.textContent = r.uroven.nazvanie; tekst.textContent = r.uroven.tekst;
@@ -82,7 +98,7 @@
     obnovit();
   }
 
-  var api = { rasschitat: rasschitat, PRESETY: PRESETY };
+  var api = { rasschitat: rasschitat, PRESETY: PRESETY, doOplaty: doOplaty };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.DeloskopIndeks = api; if (root.document) { if (document.readyState !== 'loading') zapustit(document); else document.addEventListener('DOMContentLoaded', function () { zapustit(document); }); } }
 })(typeof window !== 'undefined' ? window : this);

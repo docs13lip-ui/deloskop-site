@@ -5658,6 +5658,12 @@ tehnicheskaya: ['vozrast_do_6m', 'massovyj_rukovoditel', 'shtat_0_1', 'nalogi_no
 startap: ['vozrast_6_12m', 'shtat_0_1', 'net_buhotchetnosti'],
 ustalaya: ['vozrast_10g', 'ubytok_2_goda', 'chistye_aktivy_minus', 'nedoimka', 'iski_krupnye']
 };
+function doOplaty(id) {
+if (id === 'bankrotstvo') return 'До оплаты проверьте в реестре сведений о банкротстве, какая процедура действует сейчас.';
+if (id === 'perechen_rfm') return 'Приостановите оплату и сверьте ИНН с актуальным перечнем Росфинмониторинга.';
+if (id === 'likvidirovana' || id === 'likvidaciya') return 'С оплатой стоит подождать. Проверьте статус компании в свежей выписке из ЕГРЮЛ.';
+return 'До оплаты уточните статус компании в первоисточнике.';
+}
 function zapustit(doc) {
 var el = doc.getElementById('kalk');
 if (!el) return;
@@ -5667,14 +5673,20 @@ var box = el.querySelectorAll('input[type=checkbox]');
 var chislo = el.querySelector('[data-k=chislo]'), nazv = el.querySelector('[data-k=uroven]'),
 tekst = el.querySelector('[data-k=tekst]'), ukaz = el.querySelector('[data-k=ukazatel]'),
 raskl = el.querySelector('[data-k=rasklad]'), kart = el.querySelector('.k-itog');
+if (typeof ResizeObserver === 'function') {
+new ResizeObserver(function () {
+kart.setAttribute('data-compact', kart.offsetHeight <= 230 ? 'true' : 'false');
+}).observe(kart);
+}
 function obnovit() {
 var f = {};
 box.forEach(function (b) { f[b.value] = b.checked; });
 var r = rasschitat(m, f, vse);
 kart.setAttribute('data-ton', r.uroven.ton);
+kart.setAttribute('data-bez-balla', r.indeks == null ? 'true' : 'false');
 if (r.indeks == null) {
-chislo.textContent = 'Стоп'; nazv.textContent = r.stop.tekst;
-tekst.textContent = 'Индекс не считаем: с ликвидируемой или банкротящейся компанией работать нельзя.';
+chislo.textContent = 'Индекс не рассчитан'; nazv.textContent = r.stop.tekst;
+tekst.textContent = doOplaty(r.stop.id);
 ukaz.style.left = '0%'; raskl.innerHTML = ''; return;
 }
 chislo.textContent = r.indeks; nazv.textContent = r.uroven.nazvanie; tekst.textContent = r.uroven.tekst;
@@ -5697,7 +5709,7 @@ obnovit();
 });
 obnovit();
 }
-var api = { rasschitat: rasschitat, PRESETY: PRESETY };
+var api = { rasschitat: rasschitat, PRESETY: PRESETY, doOplaty: doOplaty };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else { root.DeloskopIndeks = api; if (root.document) { if (document.readyState !== 'loading') zapustit(document); else document.addEventListener('DOMContentLoaded', function () { zapustit(document); }); } }
 })(typeof window !== 'undefined' ? window : this);
@@ -5908,7 +5920,7 @@ var rez = KALK.rasschitat(M, x.fakty, x.dostupno);
 var n = 0, k;
 for (k in M.istochniki) if (x.dostupno[k]) n++;
 var out = { polnota: rez.polnota, istochnikov: n, vsego: Object.keys(M.istochniki).length, versiya: M.versiya, neUchityvali: neUchityvali(x, c, r) };
-if (rez.stop) { out.rezhim = 'stop'; out.stop = rez.stop.tekst; out.ton = 'bad'; return out; }
+if (rez.stop) { out.rezhim = 'stop'; out.stop = rez.stop.tekst; out.sovet = KALK.doOplaty ? KALK.doOplaty(rez.stop.id) : null; out.ton = 'bad'; return out; }
 if (rez.indeks == null && !rez.sokrashchennaya) { out.rezhim = 'net'; return out; }
 if (x.neizvestnye.length) { out.rezhim = 'neizv'; out.signaly = x.neizvestnye.map(function (s) { return t(s); }); return out; }
 var dmx = r.damia || {}, nc = function (b) { return !!b && typeof b === 'object' && b.sostoyanie === 'not_checked'; };
@@ -6001,8 +6013,9 @@ if (v.rezhim === 'neizv')
 return h + '<div class="ot-ix__ne">' + ZAG_NEIZV + '</div><div class="ot-ix__po">' + TXT_NEIZV.replace(/^Индекс не\u00a0выводим: е/, 'Е') + '</div>' +
 '<div class="ot-ix__lv"><a href="/indeks/">методика</a></div>';
 if (v.rezhim === 'stop')
-return h + '<div class="ot-ix__big ot-ix__lv--bad">Стоп</div><div class="ot-ix__lv ot-ix__lv--bad">' + esc(v.stop) + '</div>' +
-'<div class="ot-ix__po">По открытой методике v' + esc(v.versiya) + ' при этом факте число не' + NB + 'считаем · <a href="/indeks/">методика</a></div>';
+return h + '<div class="ot-ix__ne">Индекс не рассчитан</div><div class="ot-ix__lv">' + esc(v.stop) + '</div>' +
+(v.sovet ? '<p class="ot-ix__po">' + esc(v.sovet) + '</p>' : '') +
+'<div class="ot-ix__po"><a href="/indeks/">Стоп-факторы методики</a> · версия ' + esc(v.versiya) + '</div>';
 return '';
 }
 function ball(r) {

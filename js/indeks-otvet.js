@@ -252,7 +252,7 @@
     var n = 0, k;
     for (k in M.istochniki) if (x.dostupno[k]) n++;
     var out = { polnota: rez.polnota, istochnikov: n, vsego: Object.keys(M.istochniki).length, versiya: M.versiya, neUchityvali: neUchityvali(x, c, r) };
-    if (rez.stop) { out.rezhim = 'stop'; out.stop = rez.stop.tekst; out.ton = 'bad'; return out; }
+    if (rez.stop) { out.rezhim = 'stop'; out.stop = rez.stop.tekst; out.sovet = KALK.doOplaty ? KALK.doOplaty(rez.stop.id) : null; out.ton = 'bad'; return out; }
     if (rez.indeks == null && !rez.sokrashchennaya) { out.rezhim = 'net'; return out; } // нет ЕГРЮЛ — не считаем
     if (x.neizvestnye.length) { out.rezhim = 'neizv'; out.signaly = x.neizvestnye.map(function (s) { return t(s); }); return out; }
     // chestnyj-nol-v1 ([команда] 13.11 12:40 п. 1.2, 1.7): суды или приставы не ответили — числа и уровня нет при любой полноте:
@@ -369,8 +369,9 @@
       return h + '<div class="ot-ix__ne">' + ZAG_NEIZV + '</div><div class="ot-ix__po">' + TXT_NEIZV.replace(/^Индекс не\u00a0выводим: е/, 'Е') + '</div>' +
         '<div class="ot-ix__lv"><a href="/indeks/">методика</a></div>';
     if (v.rezhim === 'stop')
-      return h + '<div class="ot-ix__big ot-ix__lv--bad">Стоп</div><div class="ot-ix__lv ot-ix__lv--bad">' + esc(v.stop) + '</div>' +
-        '<div class="ot-ix__po">По открытой методике v' + esc(v.versiya) + ' при этом факте число не' + NB + 'считаем · <a href="/indeks/">методика</a></div>';
+      return h + '<div class="ot-ix__ne">Индекс не рассчитан</div><div class="ot-ix__lv">' + esc(v.stop) + '</div>' +
+        (v.sovet ? '<p class="ot-ix__po">' + esc(v.sovet) + '</p>' : '') +
+        '<div class="ot-ix__po"><a href="/indeks/">Стоп-факторы методики</a> · версия ' + esc(v.versiya) + '</div>';
     return '';
   }
 

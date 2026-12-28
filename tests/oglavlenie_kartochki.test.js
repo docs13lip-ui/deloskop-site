@@ -34,3 +34,14 @@ test('карточка разделяет источник и дату, пуст
   assert.match(O.sovet(null, '')[1], /ИНН/);
   assert.match(O.sovet('__proto__', 'ФНС · на 10.11.2026')[1], /Сверьте запись/);
 });
+
+test('дата факта не может быть позже проверки и текущего дня в Москве', () => {
+  const title = 'ФНС · на 12.06.2025';
+  const time = Date.parse('2025-06-11T21:00:00Z');
+  assert.equal(O.istochnik(title, '2025-06-12', time).estData, true);
+  assert.equal(O.istochnik(title, '2025-06-11', time).estData, false);
+  assert.equal(O.istochnik(title, null, time - 1).estData, false);
+  assert.match(O.istochnik(title, null, time - 1).text, /Дата требует уточнения/);
+  assert.match(O.sovet('tax_debt', title, '2025-06-11')[1], /дату/);
+  assert.equal(O.istochnik('на 10.06.2025', '2025-06-11', time).estData, true);
+});

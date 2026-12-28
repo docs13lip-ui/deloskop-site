@@ -124,19 +124,24 @@
     ]
   };
 
-  function istochnik(title) {
+  function istochnik(title, provereno, now) {
     var s = (title || '').replace(/\s+/g, ' ').trim();
     var m = /(?:^| · )на (\d\d)\.(\d\d)\.(\d{4})$/.exec(s);
     var name = (m ? s.slice(0, m.index) : s) || 'Источник не указан';
     var iso = m && m[3] + '-' + m[2] + '-' + m[1];
     var dt = iso && new Date(iso + 'T00:00:00Z');
     var valid = !!dt && isFinite(dt.getTime()) && dt.toISOString().slice(0, 10) === iso;
-    return { estData: valid, text: name + ' · ' + (valid ? 'на ' + m[1] + '.' + m[2] + '.' + m[3] : 'Дата не указана') };
+    var today = new Date((now == null ? Date.now() : now) + 3 * 3600000).toISOString().slice(0, 10);
+    var late = valid && (iso > today || (!!provereno && iso > provereno));
+    var label = late ? 'Дата требует уточнения' : valid ? 'на ' + m[1] + '.' + m[2] + '.' + m[3] : 'Дата не указана';
+    return { estData: valid && !late, pozdnee: late, iso: valid && !late ? iso : null, text: name + ' · ' + label };
   }
 
-  function sovet(key, title) {
+  function sovet(key, title, provereno) {
     if (!key) return sovety.default;
-    if (!istochnik(title).estData) return sovety.nodate;
+    var info = istochnik(title, provereno);
+    if (info.pozdnee) return ['Дата сведений требует уточнения.', 'Сверьте дату записи в первоисточнике до оплаты.'];
+    if (!info.estData) return sovety.nodate;
     return Object.prototype.hasOwnProperty.call(sovety, key) ? sovety[key] : sovety.other;
   }
 
@@ -153,9 +158,17 @@
       return el;
     }
     var each = function (nodes, fn) { Array.prototype.forEach.call(nodes, fn); };
-    var unknown = false;
+    var heading = box.querySelector('.co-itog__s');
+    var stamp = box.querySelector('.co-itog__d');
+    var date = /(\d\d\.\d\d\.\d{4})$/.exec(words(stamp));
+    var count = /по (\d+) проверенн/.exec(words(stamp));
+    var checked = date && istochnik('на ' + date[1]);
+    var limit = checked && checked.iso;
+    var unknown = false, lateKeys = new Set();
+    if (checked && checked.pozdnee) stamp.textContent = 'Дата проверки требует уточнения';
     each(list.querySelectorAll('.co-itog__l > a'), function (link) {
-      var src = istochnik(link.title);
+      var src = istochnik(link.title, limit);
+      if (src.pozdnee) lateKeys.add(link.parentNode.getAttribute('data-pm'));
       link.setAttribute('data-co-source', src.text);
       // Пояснение доступно также при печати и чтении с экрана.
       var note = elem('span', src.text, 'co-fact-date');
@@ -172,37 +185,53 @@
     function words(el) { return (el && el.textContent || '').replace(/\s+/g,' ').trim(); }
     each(doc.querySelectorAll('.fact'), function (row) {
       var val = row.querySelector('.fact__v');
+      var source = row.querySelector('.fact__src');
+      var asOf = /сведения на (\d\d\.\d\d\.\d{4})\b/i.exec(words(source));
+      if (asOf && istochnik('на ' + asOf[1], limit).pozdnee) {
+        var field = words(row.firstElementChild);
+        Object.keys(reestry).forEach(function (key) { if (reestry[key] === field) lateKeys.add(key); });
+        // Сохраняем исходную дату и сумму для сверки, убираем вывод о подтверждении.
+        var walk = doc.createTreeWalker(source, 4), node;
+        while ((node = walk.nextNode())) node.nodeValue = node.nodeValue.replace(/●?\s*подтверждено источником/i, '');
+        source.appendChild(elem('span', ' Дата требует уточнения'));
+      }
       if (val && (/^(не проверяли|не проверено|нет данных|—|)$/i.test(words(val)) ||
           /не проверяли/i.test(words(row.querySelector('.fact__src')))))
         unavailable.add(words(row.firstElementChild));
     });
     each(doc.querySelectorAll('.co-itog [data-pm] > a, .pm__k [data-pm] > a'), function (link) {
-      var li = link.parentNode, name = reestry[li.getAttribute('data-pm')];
-      if (!name || !unavailable.has(name)) return;
+      var li = link.parentNode, key = li.getAttribute('data-pm'), name = reestry[key];
+      var late = lateKeys.has(key) || istochnik(link.title, limit).pozdnee;
+      if (!late && (!name || !unavailable.has(name))) return;
+      if (late) lateKeys.add(key);
       unknown = true;
-      link.textContent = name + ' — нет подтверждения';
+      link.textContent = (name || 'Сведения') + ' — нет подтверждения';
       li.classList.remove('co-itog__l--minus', 'co-itog__l--plus');
       li.classList.add('co-unverified');
       var group = li.closest('.pm__k');
       if (group && group.querySelector('h3')) group.querySelector('h3').textContent = 'Что нужно уточнить';
     });
+    if (heading && heading.firstChild && heading.firstChild.nodeType === 3) {
+      var label = heading.firstChild;
+      var important = /^Есть (\d+) существенн\S* минус(?:а|ов)?$/.exec(words(label));
+      if (unknown) label.textContent = 'Что известно о компании';
+      else if (important) label.textContent = 'Существенных замечаний — ' + important[1];
+      else if (words(label) === 'Существенных минусов не нашли')
+        label.textContent = 'Существенных замечаний не нашли';
+    }
+    if (stamp && limit && (count || unknown))
+      stamp.textContent = 'Дата проверки ' + date[1] + (count && !unknown ? ' · Источников — ' + count[1] : '');
+    else if (stamp && unknown && !(checked && checked.pozdnee))
+      stamp.textContent = 'Дата проверки не указана';
     if (unknown) {
-      var heading = box.querySelector('.co-itog__s');
-      if (heading && heading.firstChild && heading.firstChild.nodeType === 3)
-        heading.firstChild.textContent = 'Что известно о компании';
-      var stamp = box.querySelector('.co-itog__d');
-      if (stamp) {
-        var date = /(\d\d\.\d\d\.\d{4})$/.exec(words(stamp));
-        stamp.textContent = date && istochnik('на ' + date[1]).estData
-          ? ' · Дата проверки ' + date[1] : ' · Дата проверки не указана';
-      }
       each(doc.querySelectorAll('a[data-og="pm"] .co-og__n, a[data-og="pm"] .co-og__t'), function (el) {
         el.remove();
       });
     }
     var first = list.querySelector('.co-itog__l--minus');
     var a = first && first.querySelector('a');
-    var tips = first ? sovet(first.getAttribute('data-pm') || 'other', a && a.title)
+    var tips = first ? sovet(first.getAttribute('data-pm') || 'other', a && a.title, limit)
+                     : lateKeys.size ? ['По этой записи пока рано делать вывод.', 'Сверьте дату записи в первоисточнике до оплаты.']
                      : unknown ? ['По этой записи сведений для вывода пока нет.', 'До оплаты проверьте актуальные данные в реестре.'] : sovety.default;
     var block = elem('div', '', 'co-shag');
     block.appendChild(elem('h3', 'Что уточнить до оплаты'));

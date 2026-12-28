@@ -1101,6 +1101,8 @@ html body .beta-bar,html body .wn-bar{
 --t-small:14px;background:var(--surface);border-bottom:1px solid var(--line)
 }
 html body .beta-bar .beta-bar__t{letter-spacing:-.012em;text-wrap:balance}
+html body .beta-bar .beta-bar__d{background:transparent}
+html body .beta-bar .beta-bar__kr>span{white-space:normal;overflow-wrap:anywhere}
 @media (min-width:1296px){html body .beta-bar .beta-bar__t{font-size:13px}}
 html body .beta-bar .beta-bar__kr{font-weight:500;font-size:13px}
 html body .podval{background:var(--bg);color:var(--muted)}

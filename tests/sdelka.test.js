@@ -13,10 +13,11 @@ const S = require('../js/sdelka.js');
 const P = require('../js/pasport-kontragenta.js');
 const chitat = (f) => fs.readFileSync(path.join(KOREN, f), 'utf8');
 
-const INN = '7707049388';
+// Вымышленные реквизиты с кодом региона 00 и учебные идентификаторы отчётов.
+const INN = '0000000018';
 function otvet(o) {
   return Object.assign({
-    checked_at: new Date(Date.now() - 3600e3).toISOString(), report_id: 'R0xQzpOGTyjt', risk_level: 'low', verdict: 'Серьёзных признаков риска не найдено',
+    checked_at: new Date(Date.now() - 3600e3).toISOString(), report_id: 'TESTREPORT01', risk_level: 'low', verdict: 'Серьёзных признаков риска не найдено',
     company: { inn: INN, name_short: 'ПАО «Тест»', status: 'ACTIVE', reg_date: '2002-01-01', kind: 'LEGAL', okved: '61.10' },
     signals: [{ id: 'tax_debt', title: 'Задолженность по налогам', status: 'ok', detail: 'Нет', as_of: new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10) }],
     damia: {
@@ -82,7 +83,7 @@ test('«Условия сделки»: без выручки и проверок
 
 test('реквизиты: чужой ИНН, личный счёт, счёт ИП у организации — проблема и «Не платите вперёд»', () => {
   const r = otvet();
-  for (const t of ['ИНН 7736050003, р/с 40702810938000012345, БИК 044525225', 'ИНН ' + INN + ', р/с 40817810938000012345, БИК 044525225', 'ИНН ' + INN + ', р/с 40802810938000012345, БИК 044525225']) {
+  for (const t of ['ИНН 0000000025, р/с 40702810000000000008, БИК 040000000', 'ИНН ' + INN + ', р/с 40817810000000000003, БИК 040000000', 'ИНН ' + INN + ', р/с 40802810000000000005, БИК 040000000']) {
     const rk = S.rekvizity(t, r);
     assert.ok(rk.oshibka, t);
     const x = sobrat(r, 1500000, { rekv: rk });
@@ -93,7 +94,7 @@ test('реквизиты: чужой ИНН, личный счёт, счёт И�
 });
 
 test('реквизиты: в счёте два ИНН — находим ИНН проверенной компании; принадлежность счёта всегда «не подтверждено»', () => {
-  const rk = S.rekvizity('Покупатель ИНН 7736050003. Поставщик ПАО «Тест» ИНН 7707 049 388 р/с 40702810938000012345 БИК 044525225', otvet());
+  const rk = S.rekvizity('Покупатель ИНН 0000000025. Поставщик ПАО «Тест» ИНН 0000 000 018 р/с 40702810000000000008 БИК 040000000', otvet());
   assert.ok(!rk.oshibka, JSON.stringify(rk.stroki.map((x) => x.cls + x.nazv)));
   assert.strictEqual(rk.stroki[0].verdikt, 'Совпадает');
   assert.ok(rk.stroki.some((x) => x.cls === 'is-none' && /принадлежит/.test(x.nazv)));
@@ -103,7 +104,7 @@ test('реквизиты: в счёте два ИНН — находим ИНН 
 
 test('нет необоснованного разрешения платить: ни в одном итоге, даже когда все пункты закрыты', () => {
   const r = vseProvereno();
-  const rk = S.rekvizity('ИНН ' + INN + ', р/с 40702810938000012345, БИК 044525225', r);
+  const rk = S.rekvizity('ИНН ' + INN + ', р/с 40702810000000000008, БИК 040000000', r);
   const v = U.decide(r, { amount: 1500000 });
   const docs = {}; v.docs.forEach((d) => { docs[d.id] = true; });
   const p = P.sobrat(r, { usloviya: U, summa: 1500000 });
@@ -136,12 +137,12 @@ test('сохранение: только по вызову, в хранилищ�
   const mem = {}; const ls = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
   const x = sobrat(otvet(), 1500000);
   const sn = S.snimok(otvet(), x.v, x.it);
-  assert.ok(S.sohranit(ls, { inn: INN, nazvanie: 'ПАО «Тест»', id: 'R0xQzpOGTyjt', summa: 1500000, rekv: { inn: INN, bik: '044525225', acc: '40702810938000012345' }, galki: { svereny: true }, otm: [], snimok: sn }));
+  assert.ok(S.sohranit(ls, { inn: INN, nazvanie: 'ПАО «Тест»', id: 'TESTREPORT01', summa: 1500000, rekv: { inn: INN, bik: '040000000', acc: '40702810000000000008' }, galki: { svereny: true }, otm: [], snimok: sn }));
   const z = S.najti(ls, INN);
   assert.strictEqual(z.summa, 1500000);
   assert.strictEqual(z.galki.svereny, true);
   assert.strictEqual(S.spisok(ls).length, 1);
-  const r2 = otvet({ report_id: 'Novyj000001', risk_level: 'medium', signals: otvet().signals.concat([{ title: 'Руководитель сменился недавно', status: 'warn', detail: 'Внимание' }]) });
+  const r2 = otvet({ report_id: 'TESTREPORT02', risk_level: 'medium', signals: otvet().signals.concat([{ title: 'Руководитель сменился недавно', status: 'warn', detail: 'Внимание' }]) });
   const v2 = U.decide(r2, { amount: 1500000 });
   const izm = S.sravnit(z.snimok, S.snimok(r2, v2, null), U);
   assert.ok(izm.some((t) => /Итог проверки: было «без серьёзных сигналов», стало «есть вопросы»/.test(t)), izm.join(' | '));
@@ -156,28 +157,29 @@ test('сохранение: только по вызову, в хранилищ�
 
 test('разметка: дата досье и сведений, источники разделов, экранирование текста счёта, отметки — подписаны как отметки заказчика', () => {
   const r = otvet(), x = sobrat(r, 1500000);
-  const rk = S.rekvizity('<img src=x onerror=alert(1)> ИНН ' + INN + ' р/с 40702810938000012345 БИК 044525225', r);
+  const rk = S.rekvizity('<img src=x onerror=alert(1)> ИНН ' + INN + ' р/с 40702810000000000008 БИК 040000000', r);
   const h = S.html({ nazvanie: '<b>ООО</b>', inn: INN, summa: 1500000, svedeniyaNa: '22.10.2026 в 20:09 МСК', sobrano: '22.10.2026 в 20:33 МСК', it: x.it, ned: x.o.nedostaet, pr: [],
     rekv: rk, rekvTekst: '<img src=x onerror=alert(1)>', galki: {}, docs: x.v.docs, fakty: [{ n: 1, title: 'Реквизиты и статус', tekst: 'сведения на 22.10.2026 · ЕГРЮЛ', mark: 'm-ist' }], delopis: S.delopisSsylka(INN, x.it) });
   assert.ok(!/<img/.test(h) && !/<b>ООО/.test(h), 'текст счёта и названия — только экранированным');
-  assert.match(h, /Сведения на 22\.10\.2026 в 20:09 МСК/);
+  assert.match(h, /Паспорт сформирован · 22\.10\.2026 в 20:09 МСК/);
+  assert.doesNotMatch(h, /Сведения на 22\.10\.2026 в 20:09 МСК/);
   assert.match(h, /собрано 22\.10\.2026 в 20:33 МСК/);
   assert.match(h, /сведения на 22\.10\.2026 · ЕГРЮЛ/);
   assert.match(h, /из ЕГРЮЛ — наш расчёт/);
   assert.ok(h.includes(S.OGOVORKA_OTM));
-  assert.match(h, /\/delopis\/\?kontragent=7707049388&amp;predoplata=0/);
+  assert.match(h, /\/delopis\/\?kontragent=0000000018&amp;predoplata=0/);
   ['Контрагент и сумма', 'Факты, источники и даты', 'Реквизиты для оплаты', 'Чего не хватает', 'Договор и документы', 'Сохранение и повторная проверка'].forEach((t) => assert.ok(h.includes('<h4>' + t), t));
   assert.match(h, /aria-label="Готово \d из 6 шагов досье"/, 'кольцо готовности подписано для экранного диктора');
 });
 
 test('один сценарий: отчёт, PDF-досье и «Проверь счёт» ведут в досье по номеру проверки, сумма — с собой; Делопись подхватывает ИНН и долю', () => {
   const O = require('../js/otchet.js');
-  const a = O.dejstviya({ company: { inn: INN }, report_id: 'R0xQzpOGTyjt' });
-  assert.deepStrictEqual(a[0], { t: 'Досье сделки', href: '/pasport/kontragent/?id=R0xQzpOGTyjt#sd', cel: 'otchet_pasport', glavnaya: true, dosje: true });
+  const a = O.dejstviya({ company: { inn: INN }, report_id: 'TESTREPORT01' });
+  assert.deepStrictEqual(a[0], { t: 'Досье сделки', href: '/pasport/kontragent/?id=TESTREPORT01#sd', cel: 'otchet_pasport', glavnaya: true, dosje: true });
   assert.match(chitat('js/otchet.js'), /summaVSsylku\(pa, report\)/);
   const PC = require('../js/pasport-cta.js');
-  const s = PC.sostoyanie({ beta: true, inn: INN, reportId: 'R0xQzpOGTyjt' });
-  assert.strictEqual(s.href, '/pasport/kontragent/?id=R0xQzpOGTyjt#sd');
+  const s = PC.sostoyanie({ beta: true, inn: INN, reportId: 'TESTREPORT01' });
+  assert.strictEqual(s.href, '/pasport/kontragent/?id=TESTREPORT01#sd');
   assert.strictEqual(s.knopka, 'Досье сделки');
   const rep = chitat('report.html');
   assert.ok(rep.includes('>Досье сделки</a>') && rep.includes("'&summa='+Math.round(v)"));
@@ -231,8 +233,8 @@ test('реальность контрагента: налоги, долги, ш�
 
 test('связи и группа компаний: управляющая компания, учредитель-юрлицо, доля > 25 % — факты ЕГРЮЛ, без квалификаций', () => {
   const r = otvet({ dossier: { sections: [{ id: 'management', rows: [['Руководитель', 'ОБЩЕСТВО С ОГРАНИЧЕННОЙ ОТВЕТСТВЕННОСТЬЮ УПРАВЛЯЮЩАЯ КОМПАНИЯ "ЛУЧ"'], ['Руководит с', '28.07.2025'],
-    ['Учредитель', 'ОБЩЕСТВО С ОГРАНИЧЕННОЙ ОТВЕТСТВЕННОСТЬЮ "ЛУЧ-ГРУПП" — 40 %'], ['Учредитель', 'Иванова Анна Петровна — 60 %'], ['Уставный капитал', '10 000 ₽']] },
-    { id: 'profile', rows: [['Юридический адрес', '630055, г Новосибирск, ул Гнесиных, д 10/1, помещ 405']] }] } });
+    ['Учредитель', 'ОБЩЕСТВО С ОГРАНИЧЕННОЙ ОТВЕТСТВЕННОСТЬЮ "ЛУЧ-ГРУПП" — 40 %'], ['Учредитель', 'Примерова Тестина Учебная — 60 %'], ['Уставный капитал', '10 000 ₽']] },
+    { id: 'profile', rows: [['Юридический адрес', '000000, г Примерск, ул Учебная, д 10/1, помещ 405']] }] } });
   const V = S.svyazi(r);
   const uk = V.uzly.find((u) => u.k === 'rukovoditel');
   assert.ok(uk.yur && uk.imya === 'ООО УК «ЛУЧ»', JSON.stringify(uk));
@@ -244,11 +246,11 @@ test('связи и группа компаний: управляющая ком
   assert.ok(!/аффилир|подконтрол|номинальн/i.test(JSON.stringify(V)), 'без квалификаций');
   assert.match(V.ne, /неполную картину за полную не выдаём/);
   // найденные по названию юрлица по одному адресу — флаг группы; адрес контрагента совпал — флаг «тот же адрес»
-  assert.ok(S.obshchijAdres('г Новосибирск, ул Николаева, д 12/3, помещ 103', '630090, Новосибирская обл, г Новосибирск, ул Николаева, д 12/3, помещ 1'));
-  assert.ok(!S.obshchijAdres('г Новосибирск, ул Николаева, д 12/3', 'г Новосибирск, ул Гнесиных, д 10/1'));
-  const dop = S.svyaziDop(V, { 0: { inn: '5446018460', adres: 'г Новосибирск, ул Николаева, д 12/3, помещ 103' }, 1: { inn: '5446019209', adres: 'г Новосибирск, ул Николаева, д 12/3, помещ 1', obshchij: true } });
+  assert.ok(S.obshchijAdres('г Примерск, ул Тестовая, д 12/3, помещ 103', '000000, Примерская обл, г Примерск, ул Тестовая, д 12/3, помещ 1'));
+  assert.ok(!S.obshchijAdres('г Примерск, ул Тестовая, д 12/3', 'г Примерск, ул Учебная, д 10/1'));
+  const dop = S.svyaziDop(V, { 0: { inn: '0000000032', adres: 'г Примерск, ул Тестовая, д 12/3, помещ 103' }, 1: { inn: '0000000040', adres: 'г Примерск, ул Тестовая, д 12/3, помещ 1', obshchij: true } });
   assert.ok(dop.some((f) => /по одному адресу/.test(f.t)) && dop.some((f) => /тот же адрес|тому же адресу/.test(f.t)));
-  assert.strictEqual(S.kratkoGraf({ imya: 'Иванова Анна Петровна' }), 'Иванова А. П.');
+  assert.strictEqual(S.kratkoGraf({ imya: 'Примерова Тестина Учебная' }), 'Примерова Т. У.');
   const h = S.html({ svyazi: V, it: {} });
   assert.match(h, /data-sd-najti="0"/, 'юрлицо — кнопка «Найти ИНН»');
   assert.match(h, /pb\.nalog\.ru/);
@@ -289,7 +291,7 @@ test('деньги компании: ряды по годам из ГИР БО, 
   assert.match(h, /Налоги и взносы по видам за 2025/);
   assert.match(h, /<small>компания<\/small>.*<small>отрасль<\/small>/s, 'компания и отрасль — на одной шкале');
   assert.match(h, /выручка минус чистая прибыль/i, 'расход — расчёт, так и подписан');
-  assert.strictEqual(S.dengi(otvet({ company: { inn: '770000000012', kind: 'INDIVIDUAL' } })), null, 'ИП — без денег');
+  assert.strictEqual(S.dengi(otvet({ company: { inn: '000000000000', kind: 'INDIVIDUAL' } })), null, 'ИП — без денег');
 });
 
 test('источники и даты: ЕГРЮЛ, наборы ФНС, ГИР БО, реестры; не ответивший — «не ответил», не дата', () => {

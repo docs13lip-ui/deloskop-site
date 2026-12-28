@@ -14,7 +14,7 @@ test('Две шкалы не подменяют друг друга, порог 
   assert.equal(num.n,58);
   assert.equal(num.p,75);
   assert.equal(num.tone,'warn');
-  assert.match(brief.gauge(num),/58<small> \/ 99/);
+  assert.match(brief.gauge(num),/59<small>%<\/small>/);
   const local = read({}, {rezhim:'chislo',ball:77,polnota:80});
   assert.equal(local.n,77);
   assert.equal(local.p,80);

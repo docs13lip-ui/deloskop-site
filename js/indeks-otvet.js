@@ -246,13 +246,19 @@
     var c = r.company || {};
     if (chisloServera(r)) return { rezhim: 'server' };
     if (c.kind === 'INDIVIDUAL' || String(c.inn || '').replace(/\D/g, '').length === 12) return { rezhim: 'ip' };
+    var server = izServera(r);
+    if (server.blocked) return { rezhim: 'net' };
     if (!gotov()) return { rezhim: 'net' };
     var x = izOtveta(r);
     var rez = KALK.rasschitat(M, x.fakty, x.dostupno);
     var n = 0, k;
     for (k in M.istochniki) if (x.dostupno[k]) n++;
     var out = { polnota: rez.polnota, istochnikov: n, vsego: Object.keys(M.istochniki).length, versiya: M.versiya, neUchityvali: neUchityvali(x, c, r) };
-    if (rez.stop) { out.rezhim = 'stop'; out.stop = rez.stop.tekst; out.ton = 'bad'; return out; }
+    if (rez.stop) { out.rezhim = 'stop'; out.stop = rez.stop.tekst; out.sovet = KALK.doOplaty ? KALK.doOplaty(rez.stop.id) : null; out.ton = 'bad'; return out; }
+    if (server.malo) {
+      if (server.polnota == null) return { rezhim: 'net' };
+      out.rezhim = 'sokr'; out.polnota = server.polnota; return out;
+    }
     if (rez.indeks == null && !rez.sokrashchennaya) { out.rezhim = 'net'; return out; } // нет ЕГРЮЛ — не считаем
     if (x.neizvestnye.length) { out.rezhim = 'neizv'; out.signaly = x.neizvestnye.map(function (s) { return t(s); }); return out; }
     // chestnyj-nol-v1 ([команда] 13.11 12:40 п. 1.2, 1.7): суды или приставы не ответили — числа и уровня нет при любой полноте:
@@ -312,7 +318,15 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (q) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[q]; }); }
   // «402-ФЗ).» на 390 px рвался по дефису — номер закона со скобкой и точкой одним куском (после esc)
   function nwFz(h) { return String(h).replace(/(\d+-ФЗ\)?\.?)/g, '<span class="nw">$1</span>'); }
-  function zn(n) { return (n > 0 ? '+' : '−') + Math.abs(n); }
+  function dolyaShkaly(n) {
+    var k = KALK || (root && root.DeloskopIndeks);
+    return k && k.dolyaShkaly ? k.dolyaShkaly(n) : null;
+  }
+  function izServera(r) {
+    var k = KALK || (root && root.DeloskopIndeks);
+    return k && k.izServera ? k.izServera(r, M && M.polnota ? M.polnota.porog_sokrashchennoj : 60) : { ball: null, polnota: null };
+  }
+  function serverBall(r) { return izServera(r).ball; }
   function podpis(v) {
     return 'По открытой методике v' + esc(v.versiya) + ' · ' + v.istochnikov + NB + 'из' + NB + v.vsego + ' источников · полнота ' + v.polnota + NB + '%';
   }
@@ -327,7 +341,7 @@
   var ZAG_MALO = 'Индекс — мало сведений для' + NB + 'расчёта';
   function txtSokr(v) {
     if (v && v.neSF) return (v.neSF === 'суды и приставы' ? 'Суды и приставы' : v.neSF === 'суды' ? 'Суды' : 'Приставы') + ' сегодня не' + NB + 'ответили — без них число и' + NB + 'уровень не' + NB + 'показываем. Проверено ' + v.istochnikov + NB + 'из' + NB + v.vsego + ' источников';
-    return 'Собрано ' + v.polnota + NB + '% данных — число и' + NB + 'уровень покажем, когда наберётся ' + (v.porog || 60) + NB + '%';
+    return 'Собрано ' + v.polnota + NB + '% данных. Пока ориентируйтесь на подтверждённые факты';
   }
   // первый пункт «Не учитывали», которого не хватает именно для полноты (без «не подключён» и «налоговой нагрузки»)
   function neHvataet(v) {
@@ -340,16 +354,15 @@
   function htmlKolonka(v) {
     var h = '<div class="ot-ix__lab">Индекс Делоскопа</div>';
     if (v.rezhim === 'chislo') {
-      var li = '<li><span>База</span><b>' + v.baza + '</b></li>';
-      v.vklady.forEach(function (x) { li += '<li class="' + (x.vklad < 0 ? 'm' : 'p') + '"><span>' + esc(x.tekst) + '</span><b>' + zn(x.vklad) + '</b></li>'; });
-      if (v.plyusy > v.plyusyUchteno) li += '<li class="n"><span>Плюсов больше +' + v.plyusyMaks + ' не' + NB + 'засчитываем</span><b>' + zn(v.plyusyUchteno - v.plyusy) + '</b></li>';
-      if (v.potolok) li += '<li class="n"><span>Потолок: ' + esc(String(v.potolok.prichina).toLowerCase()) + '</span><b>≤' + NB + v.potolok.znachenie + '</b></li>';
-      li += '<li class="i"><span>Индекс</span><b>' + v.ball + '</b></li>';
-      return h + '<div class="ot-ix__big n">' + v.ball + '<small>' + NB + '/' + NB + '99</small></div>' +
-        '<div class="ot-ix__sh" aria-hidden="true"><i style="left:' + v.ball + '%"></i></div>' +
+      var pct = dolyaShkaly(v.ball);
+      if (pct == null) return h + '<div class="ot-ix__ne">Индекс не рассчитан</div>';
+      var li = v.vklady.map(function (x) { return '<li><span>' + esc(x.tekst) + '</span></li>'; }).join('');
+      return h + '<div class="ot-ix__big n">' + pct + '<small>%</small></div>' +
+        '<div class="ot-ix__sh" aria-hidden="true"><i style="left:' + pct + '%"></i></div>' +
         '<div class="ot-ix__lv ot-ix__lv--' + v.ton + '">' + esc(v.uroven) + '</div>' +
-        '<div class="ot-ix__po n">' + podpis(v) + ' · <a href="/indeks/">методика</a></div>' +
-        '<details class="ot-ix__pch"><summary>Почему ' + v.ball + '</summary><ul class="ot-ix__rs n">' + li + '</ul>' +
+        '<div class="ot-ix__po n"><a href="/indeks/">Как читать Индекс</a></div>' +
+        '<details class="ot-ix__pch"><summary>Какие факты учтены</summary><p>' + podpis(v) + '</p>' +
+        (li ? '<ul class="ot-ix__rs">' + li + '</ul>' : '') +
         '<p class="ot-ix__ne-uch">' + strokaNe(v) + '</p>' +
         // tochnost-vhody-v1 (30.10): строка — из абзаца методики на /indeks/ (короче на одну оговорку — сторож (ж) indeks_otvet), ведёт на /tochnost/
         '<p class="ot-ix__ne-uch">' + TXT_TOCHNOST + '</p></details>';
@@ -369,8 +382,9 @@
       return h + '<div class="ot-ix__ne">' + ZAG_NEIZV + '</div><div class="ot-ix__po">' + TXT_NEIZV.replace(/^Индекс не\u00a0выводим: е/, 'Е') + '</div>' +
         '<div class="ot-ix__lv"><a href="/indeks/">методика</a></div>';
     if (v.rezhim === 'stop')
-      return h + '<div class="ot-ix__big ot-ix__lv--bad">Стоп</div><div class="ot-ix__lv ot-ix__lv--bad">' + esc(v.stop) + '</div>' +
-        '<div class="ot-ix__po">По открытой методике v' + esc(v.versiya) + ' при этом факте число не' + NB + 'считаем · <a href="/indeks/">методика</a></div>';
+      return h + '<div class="ot-ix__ne">Индекс не рассчитан</div><div class="ot-ix__lv">' + esc(v.stop) + '</div>' +
+        (v.sovet ? '<p class="ot-ix__po">' + esc(v.sovet) + '</p>' : '') +
+        '<div class="ot-ix__po"><a href="/indeks/">Стоп-факторы методики</a> · версия ' + esc(v.versiya) + '</div>';
     return '';
   }
 
@@ -409,6 +423,6 @@
     }).catch(function () {});
   }
 
-  return { izOtveta: izOtveta, vid: vid, ball: ball, htmlKolonka: htmlKolonka, gotov: gotov, gotovo: gotovo, ustanovit: ustanovit, faktor: faktor, shkala: shkala, versiya: versiya,
+  return { dolyaShkaly: dolyaShkaly, serverBall: serverBall, izServera: izServera, izOtveta: izOtveta, vid: vid, ball: ball, htmlKolonka: htmlKolonka, gotov: gotov, gotovo: gotovo, ustanovit: ustanovit, faktor: faktor, shkala: shkala, versiya: versiya,
     rubli: rubli, TXT_NEIZV: TXT_NEIZV, ZAG_NEIZV: ZAG_NEIZV, ZAG_SOKR: ZAG_SOKR, ZAG_MALO: ZAG_MALO, txtSokr: txtSokr, neHvataet: neHvataet, strokaNe: strokaNe, podpis: podpis };
 });

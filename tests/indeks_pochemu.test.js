@@ -11,7 +11,7 @@ const NB = '\u00a0';
 // вымышленная компания, форма ответа — как в tests/indeks_otvet.test.js
 function otvet(over) {
   return Object.assign({
-    company: { inn: '7700000001', kind: 'LEGAL', status: 'ACTIVE', reg_date: '2015-03-10', invalid: false, address_invalid: false },
+    company: { inn: '0000000001', kind: 'LEGAL', status: 'ACTIVE', reg_date: '2015-03-10', invalid: false, address_invalid: false },
     risk_level: 'low', checked_at: '2026-09-30T09:00:00Z',
     signals: [
       { id: 'status', title: 'Статус', status: 'ok', detail: 'Действующая', source: 'ЕГРЮЛ/ЕГРИП', as_of: null },
@@ -35,27 +35,26 @@ test('снимок браузерного Индекса хранит id фак�
   a.ixf.forEach((id) => assert.ok(M.faktory.some((f) => f.id === id), id));
 });
 
-test('хуже: «Индекс: 75 → 59» + почему — два новых фактора, крупный первым, вклады из методики', () => {
+test('хуже: «Индекс: 76% → 60%» + почему — два новых фактора, крупный первым, вклады из методики', () => {
   const a = D.snimok(otvet());
   const b = D.snimok(plus(otvet(), s('Массовый руководитель', '12 компаний', 'warn'), s('Адрес', 'массовый адрес: 54 компании', 'warn')));
   const x = ixStroka(D.sravnit(a, b));
   assert.strictEqual(x.ton, 'huzhe');
-  assert.strictEqual(x.t, 'Индекс: 75 → 59 с' + NB + 'проверки 30.09');
+  assert.strictEqual(x.t, 'Индекс: 76% → 60% с' + NB + 'проверки 30.09');
   const f1 = IO.faktor('massovyj_rukovoditel'), f2 = IO.faktor('massovyj_adres');
   assert.ok(Math.abs(f1.vklad) >= Math.abs(f2.vklad));
-  assert.strictEqual(x.pod, 'Почему: появилось — «Руководитель или учредитель — „массовый“»' + NB + '(' + '−' + Math.abs(f1.vklad) + '), ' +
-    '«' + f2.tekst + '»' + NB + '(−' + Math.abs(f2.vklad) + '). Вклады — по' + NB + 'открытой методике v' + M.versiya + '.');
-  // сумма вкладов в подстрочнике = разница чисел (без потолков и предела плюсов)
+  assert.strictEqual(x.pod, 'Почему: появилось — «Руководитель или учредитель — „массовый“», «' + f2.tekst + '».');
+  assert.doesNotMatch(x.pod, /Вклады|\([+−][0-9]/);
   assert.strictEqual(f1.vklad + f2.vklad, 59 - 75);
 });
 
-test('лучше: факторы ушли — знак вклада обратный («ушло … (+10)»)', () => {
+test('лучше: видно, какой фактор ушёл, без величины вклада', () => {
   const a = D.snimok(plus(otvet(), s('Массовый руководитель', '12 компаний', 'warn')));
   a.t = Date.parse('2026-09-30T09:00:00Z');
   const b = D.snimok(otvet({ checked_at: '2026-10-03T09:00:00Z' }));
   const x = ixStroka(D.sravnit(a, b));
   assert.strictEqual(x.ton, 'luchshe');
-  assert.match(x.pod, /^Почему: ушло — «Руководитель или учредитель — „массовый“»\s\(\+10\)\./);
+  assert.match(x.pod, /^Почему: ушло — «Руководитель или учредитель — „массовый“»\.$/);
 });
 
 test('не больше трёх факторов, остальное — «и ещё N»', () => {
@@ -65,7 +64,7 @@ test('не больше трёх факторов, остальное — «и �
   a.ix = 75; b.ix = 40;
   const x = ixStroka(D.sravnit(a, b));
   assert.strictEqual((x.pod.match(/«[^»]*(„[^“]*“[^»]*)?»/g) || []).length, 3, x.pod);
-  assert.match(x.pod, /; и\sещё 1\. Вклады/);
+  assert.match(x.pod, /; и\sещё 1\.$/);
 });
 
 test('молчим, если разбора нет: серверное число, старый снимок без ixf', () => {
@@ -73,7 +72,7 @@ test('молчим, если разбора нет: серверное числ�
   const b = D.snimok(plus(otvet({ indeks: 55, polnota: 80 })));
   assert.strictEqual(a.ixf, undefined, 'у серверного числа факторов нет');
   const x = ixStroka(D.sravnit(a, b));
-  assert.strictEqual(x.t, 'Индекс: 70 → 55 с' + NB + 'проверки 30.09');
+  assert.strictEqual(x.t, 'Индекс: 71% → 56% с' + NB + 'проверки 30.09');
   assert.strictEqual(x.pod, undefined);
   const st = D.snimok(otvet()); delete st.ixf; delete st.ixp; delete st.ixv;
   const nov = D.snimok(plus(otvet(), s('Массовый руководитель', '12 компаний', 'warn')));
@@ -92,7 +91,7 @@ test('методика сменилась — факторы не сравнив
 test('вёрстка: подстрочник экранирован и стоит под строкой Индекса; тексты без обещаний и «надёжн»', () => {
   const a = D.snimok(otvet()), b = D.snimok(plus(otvet(), s('Массовый руководитель', '12 компаний', 'warn')));
   const h = D.htmlIzmeneniya({ s: a, izm: D.sravnit(a, b) });
-  assert.match(h, /<li class="izm--huzhe">Индекс: 75 → 65[^<]*<small class="izm__pod">Почему: появилось — «Руководитель или учредитель — „массовый“»/);
+  assert.match(h, /<li class="izm--huzhe">Индекс: 76% → 66%[^<]*<small class="izm__pod">Почему: появилось — «Руководитель или учредитель — „массовый“»/);
   assert.doesNotMatch(h, /надёжн|гарантир|безопасн/i);
   const bad = D.snimok(otvet()); bad.ixf = ['<img src=x>']; bad.ix = 10;
   assert.doesNotMatch(D.htmlIzmeneniya({ s: a, izm: D.sravnit(a, bad) }), /<img/);

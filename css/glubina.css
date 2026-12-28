@@ -168,6 +168,9 @@ body.co::after{display:none}
   --t-small:14px;background:var(--surface);border-bottom:1px solid var(--line)
  }
  html body .beta-bar .beta-bar__t{letter-spacing:-.012em;text-wrap:balance}
+ /* Условия остаются на тёмной полосе, даже если на странице белые блоки details. */
+ html body .beta-bar .beta-bar__d{background:transparent}
+ html body .beta-bar .beta-bar__kr>span{white-space:normal;overflow-wrap:anywhere}
  @media (min-width:1296px){html body .beta-bar .beta-bar__t{font-size:13px}}
  html body .beta-bar .beta-bar__kr{font-weight:500;font-size:13px}
  html body .podval{background:var(--bg);color:var(--muted)}
@@ -560,4 +563,24 @@ body.co::after{display:none}
 }
 @media screen and (max-width:360px){
  .co .co-wrap:has(.co-head>.co-sub){--gutter:12px}
+}
+
+/* Чтение и возврат к нужному разделу. В том числе при увеличенном тексте. */
+main :is(h1,h2,h3){text-wrap:balance;overflow-wrap:anywhere}
+main :is(p,li,blockquote,dd){text-wrap:pretty}
+main :is(time,.co-fact-date,.co-src,.num){font-variant-numeric:tabular-nums}
+@media screen{
+ main :is(h2,h3,section,details)[id]{scroll-margin-top:calc(var(--header-h,72px) + 52px)}
+ main :is(a,summary,button,input,textarea,select):focus-visible{outline:3px solid var(--accent,#153b59);outline-offset:3px}
+ main :is(.sub,.kvb-lead,.sp-lid,.sv-lid){max-inline-size:65ch;line-height:1.55;overflow-wrap:anywhere}
+ main article :is(p,li,summary,blockquote){overflow-wrap:anywhere}
+ @media(max-width:480px){
+  main :is(.sub,.lead,.meta,.kvb-lead,.sp-lid,.sv-lid){min-width:0;max-width:100%;overflow-wrap:anywhere}
+ }
+}
+@media print{
+ main :is(h1,h2,h3,caption){break-after:avoid}
+ main :is(p,li,blockquote){orphans:3;widows:3}
+ main :is(tr,figure){break-inside:avoid}
+ main a{overflow-wrap:anywhere}
 }

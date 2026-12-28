@@ -794,7 +794,7 @@
       '<header class="sd-cover ' + esc(kod) + '" data-sd-tilt><div class="sd-cover__fon" aria-hidden="true"><i class="sd-cover__setka"></i><i class="sd-cover__blik"></i></div>' +
         '<div class="sd-cover__in"><div class="sd-cover__top"><span class="sd-eyebrow">Досье сделки</span><span class="sd-stamp">' + (o.nomer ? 'Проверка № ' + esc(o.nomer) + ' · ' : '') + 'собрано ' + esc(o.sobrano || '') + '</span></div>' +
         '<h2 id="sd-h" class="sd-cover__name">' + esc(o.nazvanie || '') + '</h2>' +
-        '<div class="sd-chips"><span>ИНН ' + esc(o.inn || '') + '</span>' + (o.summa > 0 ? '<span>Сделка ' + nb(money(o.summa, U)) + '</span>' : '<a href="#sd-summa">Указать сумму</a>') + '<span>Сведения на ' + esc(o.svedeniyaNa || '') + '</span>' + hranChip(s) + '</div>' +
+        '<div class="sd-chips"><span>ИНН ' + esc(o.inn || '') + '</span>' + (o.summa > 0 ? '<span>Сделка ' + nb(money(o.summa, U)) + '</span>' : '<a href="#sd-summa">Указать сумму</a>') + '<span>Паспорт сформирован · ' + esc(o.svedeniyaNa || 'дата не указана') + '</span>' + hranChip(s) + '</div>' +
         '<div class="sd-cover__main">' + kolco(gotovo, 6, kod) +
           '<div class="sd-verdict" role="status" aria-live="polite"><span class="sd-verdict__l">Итог досье</span><b>' + nb(it.zagolovok) + '</b><p>' + nb(it.tekst) + '</p></div></div>' +
         pulsHtml(o.realnost) +

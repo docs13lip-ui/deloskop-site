@@ -43,16 +43,35 @@ test('полоса итога — цвет предела аванса (разд
   assert.ok(STR.includes(`'<li class="vd '+tonPolosy(p)+'">'+indeksBlok(m)`));
 });
 
-test('Индекс в полосе: число «из 99» и уровень методики; без числа — «считаем», а не пустое место', () => {
+test('Индекс в полосе — один процент, оговорка о договоре и никаких деталей расчёта', () => {
   const F = izStranicy();
-  const m = JSON.parse(fs.readFileSync(path.join(K, 'indeks/metodika-v1.json'), 'utf8'));
-  const h = F.indeksBlok({ indeks: { ball: 74, sobrano: 82 } });
-  assert.ok(h.includes('74<small>из&nbsp;99</small>'));
-  assert.ok(m.urovni.some((u) => h.includes(u.nazvanie)), 'уровень — из того же словаря, что методика');
-  assert.ok(h.includes('собрано 82% данных'));
-  const s = F.indeksBlok({ indeks: { ball: null, sobrano: 40 } });
-  assert.ok(s.includes('считаем') && s.includes('собрано 40% данных, для балла нужно 60%'));
-  assert.ok(!/\/100/.test(h + s));
+  for (const [ball, dolya] of [[1, 1], [49, 49], [74, 75], [99, 100]]) {
+    const indeks = Object.freeze({ ball, sobrano: 82 });
+    const h = F.indeksBlok({ indeks });
+    assert.ok(h.includes('Индекс Делоскопа'));
+    assert.ok(h.includes('<span class="vd-ix__b">' + dolya + '%</span>'));
+    assert.deepStrictEqual(h.replace(/<[^>]+>/g, ' ').match(/\d+%?/g), [dolya + '%']);
+    assert.ok(h.includes('нельзя предсказать, выполнит ли поставщик договор'));
+    assert.doesNotMatch(h, /балл|собрано|порог|вес фактора|из&nbsp;|\/100/i);
+  }
+  assert.strictEqual((STR.match(/\+indeksBlok\(/g) || []).length, 1);
+});
+
+test('без оценки, при неполных данных или остановке процент не показываем, оставляем действие', () => {
+  const F = izStranicy();
+  const cases = [
+    {}, { indeks: { ball: null, sobrano: 40 } },
+    ...[null, 0, 100, 1.1, '74', NaN, Infinity].map(ball => ({ indeks: { ball, sobrano: 82 } })),
+    ...[undefined, null, 40, 59, NaN, 101].map(sobrano => ({ indeks: { ball: 74, sobrano } })),
+    ...[{ stop: true }, { status: 'stop' }, { rezhim: 'stop' }, { status: 'schitaem' }]
+      .map(flags => ({ indeks: { ball: 74, sobrano: 82, ...flags } })),
+    { indeks: { ball: 74, sobrano: 82 }, indeks_status: 'stop' }
+  ];
+  for (const m of cases) {
+    const h = F.indeksBlok(m);
+    assert.ok(h.includes('Нет оценки') && h.includes('Сверьте факты и даты'));
+    assert.doesNotMatch(h, /%|балл|собрано|порог|vd-ix__b|\/100/i);
+  }
 });
 
 test('статусы разделов — точка и слово, а не плашка; цвета — токены листа', () => {

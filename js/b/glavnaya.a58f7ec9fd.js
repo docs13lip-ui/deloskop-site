@@ -93,7 +93,7 @@ b.insertBefore(z, b.firstChild);
 function otchety() {
 vse('.ot-ix .ot-ix__big', function (big) {
 var t = big.firstChild, n = +(t && t.nodeValue), ix = big.parentNode;
-if (!(n >= 1 && n <= 99) || big.closest('.zhi')) return;
+if (!(n >= 1 && n <= 100) || big.closest('.zhi')) return;
 var lv = ix.querySelector('[class*="ot-ix__lv--"]'), m = lv && /ot-ix__lv--(ok|warn|bad)\b/.exec(lv.className);
 var za = big.nextSibling;
 ix.insertBefore(kolco(n, m ? m[1] : zona(n), big, t), za);

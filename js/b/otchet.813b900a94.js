@@ -1473,9 +1473,8 @@ return null;
 function ixChislo(r) {
 var v = r && r.indeks;
 if (v !== undefined && v !== null && v !== '') {
-if (typeof v === 'object') v = v.znachenie != null ? v.znachenie : v.ball;
-v = typeof v === 'string' && /^\d{1,2}$/.test(v) ? +v : v;
-return typeof v === 'number' && v >= 1 && v <= 99 && Math.round(v) === v ? v : null;
+var mod = ixModul();
+return mod && mod.serverBall ? mod.serverBall(r) : null;
 }
 var IO = ixModul();
 try { return IO && IO.gotov && IO.gotov() ? IO.ball(r) : null; } catch (e) { return null; }
@@ -1507,41 +1506,14 @@ return '';
 }
 vse.sort(function (p, q) { return Math.abs(q.d) - Math.abs(p.d); });
 var est = vse.length > 3 ? vse.length - 3 : 0;
-var dop = dopPochemu(a, b, nov, ush, vse, IO, est);
 vse = vse.slice(0, 3);
-var zn = function (n) { return (n > 0 ? '+' : '−') + Math.abs(n); };
 var kav = function (t) { return '«' + String(t).replace(/«/g, '„').replace(/»/g, '“') + '»'; };
 var chast = function (spisok, zag) {
-return spisok.length ? zag + ' — ' + spisok.map(function (x) { return kav(x.f.tekst) + NB + '(' + zn(x.d) + ')'; }).join(', ') : '';
+return spisok.length ? zag + ' — ' + spisok.map(function (x) { return kav(x.f.tekst); }).join(', ') : '';
 };
 var t = [chast(vse.filter(function (x) { return x.n; }), 'появилось'), chast(vse.filter(function (x) { return !x.n; }), 'ушло')]
 .filter(Boolean).join('; ');
-return 'Почему: ' + t + (est ? '; и' + NB + 'ещё ' + est : '') + '.' + (dop ? ' ' + dop : '') +
-' Вклады — по' + NB + 'открытой методике' + (b.ixv ? ' v' + b.ixv : '') + '.';
-}
-function dopPochemu(a, b, nov, ush, vse, IO, est) {
-if (typeof a.ix !== 'number' || typeof b.ix !== 'number') return '';
-var kav = function (t) { return '«' + String(t).replace(/«/g, '„').replace(/»/g, '“') + '»'; };
-var minP = function (sp) {
-var m = null;
-sp.forEach(function (f) { if (typeof f.potolok === 'number' && (!m || f.potolok < m.potolok)) m = f; });
-return m;
-};
-var pn = minP(nov), pu = minP(ush);
-if (pn && b.ix === pn.potolok)
-return (nov.length === 1 && !ush.length ? 'С' + NB + 'этим признаком' : 'При' + NB + 'признаке ' + kav(pn.tekst)) +
-' Индекс не' + NB + 'выше ' + pn.potolok + ' — потолок методики.';
-if (pu && a.ix === pu.potolok)
-return 'Потолок методики «не' + NB + 'выше ' + pu.potolok + '» ушёл вместе с' + NB + 'признаком.';
-if (est) return '';
-var summa = 0;
-vse.forEach(function (x) { summa += x.d; });
-if (summa === b.ix - a.ix) return '';
-var sh = null;
-try { sh = IO && IO.shkala ? IO.shkala() : null; } catch (e) { sh = null; }
-var pl = sh && typeof sh.plyusyMaks === 'number' ? ' (не' + NB + 'больше +' + sh.plyusyMaks + ')' : '';
-var gr = sh && typeof sh.min === 'number' && typeof sh.max === 'number' ? 'шкала — от' + NB + sh.min + ' до' + NB + sh.max : 'шкала ограничена';
-return 'Итог не' + NB + 'равен сумме вкладов: у' + NB + 'плюсов есть предел' + pl + ', у' + NB + 'части признаков — потолок, ' + gr + '.';
+return 'Почему: ' + t + (est ? '; и' + NB + 'ещё ' + est : '') + '.';
 }
 function ddmm(t) { var q = new Date(t + 3 * 3600 * 1000); return ('0' + q.getUTCDate()).slice(-2) + '.' + ('0' + (q.getUTCMonth() + 1)).slice(-2); }
 function likvidnost(r) {
@@ -1588,8 +1560,14 @@ if (a.lvl && b.lvl && a.lvl !== b.lvl) {
 var o = ['low', 'medium', 'high'];
 add(o.indexOf(b.lvl) > o.indexOf(a.lvl) ? 'huzhe' : 'luchshe', 'Оценка риска: ' + LVL[a.lvl] + ' → ' + LVL[b.lvl]);
 }
-if (a.ix && b.ix && a.ix !== b.ix && isFinite(a.t))
-add(b.ix < a.ix ? 'huzhe' : 'luchshe', 'Индекс: ' + a.ix + ' → ' + b.ix + ' с' + NB + 'проверки ' + ddmm(a.t), ixPochemu(a, b));
+if (a.ix && b.ix && a.ix !== b.ix && isFinite(a.t)) {
+var io = ixModul();
+if (io && io.dolyaShkaly) {
+var before = io.dolyaShkaly(a.ix), after = io.dolyaShkaly(b.ix);
+if (before != null && after != null)
+add(b.ix < a.ix ? 'huzhe' : 'luchshe', 'Индекс: ' + before + '% → ' + after + '% с' + NB + 'проверки ' + ddmm(a.t), ixPochemu(a, b));
+}
+}
 if (a.zsk && b.zsk && a.zsk !== b.zsk) {
 var z = ['low', 'medium', 'high'];
 add(z.indexOf(b.zsk) > z.indexOf(a.zsk) ? 'huzhe' : 'luchshe', 'Прогноз ЗСК (наша оценка): ' + LVL[a.zsk] + ' → ' + LVL[b.zsk]);
@@ -5650,14 +5628,48 @@ var u = m.urovni.filter(function (x) { return x.ot <= indeks && indeks <= x.do; 
 return { indeks: indeks, uroven: u, stop: null, polnota: polnota, sokrashchennaya: false, minusy: minusy,
 plyusy: plyusy, plyusy_uchteno: pu, potolok: potolok, vklady: vklady };
 }
-function minus(n) { return (n > 0 ? '+' : '−') + Math.abs(n); }
-function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function dolyaShkaly(n) {
+return Number.isInteger(n) && n >= 1 && n <= 99 ? Math.round(100 * n / 99) : null;
+}
+function izServera(r, porog) {
+r = r || {};
+var c = r.company || {}, v = r.indeks, o = v && typeof v === 'object' ? v : null;
+var n = o ? (o.znachenie != null ? o.znachenie : o.ball != null ? o.ball : o.value) : v;
+if (typeof n === 'string' && /^[0-9]{1,2}$/.test(n)) n = +n;
+function pokrytie(p, dolya) {
+if (p && typeof p === 'object') { p = p.procent; dolya = false; }
+if (typeof p === 'string' && /^[0-9]+(?:[.,][0-9]+)?$/.test(p)) p = +p.replace(',', '.');
+if (typeof p !== 'number' || !isFinite(p) || p < 0 || p > 100) return null;
+return dolya && p > 0 && p <= 1 ? p * 100 : p;
+}
+var upper = pokrytie(r.polnota, true);
+var p = o && o.polnota != null ? pokrytie(o.polnota, false) : upper;
+var malo = r.polnota != null && (upper == null || upper < porog);
+var ip = c.kind === 'INDIVIDUAL' || String(c.inn || '').length === 12;
+var blocked = !!(r.indeks_stop || (o && o.stop) || [r.indeks_status, o && o.status, o && o.rezhim].some(function (t) {
+return /^(stop|schitaem|sokr|neizv|ip)$/i.test(String(t || '').trim());
+}));
+var missing = ['sudy','fssp'].some(function (k) {
+var b = r.damia && r.damia[k];
+return b && b.sostoyanie === 'not_checked';
+});
+if (malo) p = upper;
+if (blocked || ip || missing || /^(LIQUIDATED|LIQUIDATING|BANKRUPT)$/.test(c.status) ||
+p == null || p < porog || dolyaShkaly(n) == null) n = null;
+return { ball: n, polnota: p == null || ip ? null : Math.round(p), ip: ip, blocked: blocked, malo: malo };
+}
 var PRESETY = {
 zavod: ['vozrast_10g', 'shtat_10', 'likvidnost_vysokaya', 'goskontrakty', 'iski_est'],
 tehnicheskaya: ['vozrast_do_6m', 'massovyj_rukovoditel', 'shtat_0_1', 'nalogi_nol', 'nedostovernyj_adres'],
 startap: ['vozrast_6_12m', 'shtat_0_1', 'net_buhotchetnosti'],
 ustalaya: ['vozrast_10g', 'ubytok_2_goda', 'chistye_aktivy_minus', 'nedoimka', 'iski_krupnye']
 };
+function doOplaty(id) {
+if (id === 'bankrotstvo') return 'До оплаты проверьте в реестре сведений о банкротстве, какая процедура действует сейчас.';
+if (id === 'perechen_rfm') return 'Приостановите оплату и сверьте ИНН с актуальным перечнем Росфинмониторинга.';
+if (id === 'likvidirovana' || id === 'likvidaciya') return 'С оплатой стоит подождать. Проверьте статус компании в свежей выписке из ЕГРЮЛ.';
+return 'До оплаты уточните статус компании в первоисточнике.';
+}
 function zapustit(doc) {
 var el = doc.getElementById('kalk');
 if (!el) return;
@@ -5665,26 +5677,30 @@ var m = JSON.parse(doc.getElementById('metodika').textContent);
 var vse = {}; for (var k in m.istochniki) vse[k] = true;
 var box = el.querySelectorAll('input[type=checkbox]');
 var chislo = el.querySelector('[data-k=chislo]'), nazv = el.querySelector('[data-k=uroven]'),
-tekst = el.querySelector('[data-k=tekst]'), ukaz = el.querySelector('[data-k=ukazatel]'),
-raskl = el.querySelector('[data-k=rasklad]'), kart = el.querySelector('.k-itog');
+tekst = el.querySelector('[data-k=tekst]'), info = el.querySelector('[data-k=dolya-info]'),
+kart = el.querySelector('.k-itog');
+if (typeof ResizeObserver === 'function') {
+new ResizeObserver(function () {
+kart.setAttribute('data-compact', kart.offsetHeight <= 230 ? 'true' : 'false');
+}).observe(kart);
+}
 function obnovit() {
 var f = {};
 box.forEach(function (b) { f[b.value] = b.checked; });
 var r = rasschitat(m, f, vse);
-kart.setAttribute('data-ton', r.uroven.ton);
-if (r.indeks == null) {
-chislo.textContent = 'Стоп'; nazv.textContent = r.stop.tekst;
-tekst.textContent = 'Индекс не считаем: с ликвидируемой или банкротящейся компанией работать нельзя.';
-ukaz.style.left = '0%'; raskl.innerHTML = ''; return;
+var procent = r.stop || !r.uroven ? null : dolyaShkaly(r.indeks);
+if (info) info.hidden = procent == null;
+kart.setAttribute('data-ton', r.uroven ? r.uroven.ton : '');
+kart.setAttribute('data-bez-balla', procent == null ? 'true' : 'false');
+if (procent == null) {
+chislo.textContent = 'Индекс не рассчитан';
+nazv.textContent = r.stop ? r.stop.tekst : 'Данных для расчёта недостаточно';
+tekst.textContent = r.stop ? doOplaty(r.stop.id) : 'Сверьте сведения о компании с первоисточниками.';
+return;
 }
-chislo.textContent = r.indeks; nazv.textContent = r.uroven.nazvanie; tekst.textContent = r.uroven.tekst;
-ukaz.style.left = ((r.indeks - 1) / 98 * 100) + '%';
-var h = '<li><span>База</span><b>' + m.shkala.baza + '</b></li>';
-r.vklady.forEach(function (v) { h += '<li class="' + (v.vklad < 0 ? 'm' : 'p') + '"><span>' + esc(v.tekst) + '</span><b>' + minus(v.vklad) + '</b></li>'; });
-if (r.plyusy > r.plyusy_uchteno) h += '<li class="n"><span>Плюсов больше +' + m.plyusy_maksimum + ' не засчитываем</span><b>' + minus(r.plyusy_uchteno - r.plyusy) + '</b></li>';
-if (r.potolok) h += '<li class="n"><span>Потолок: ' + esc(r.potolok.prichina.toLowerCase()) + '</span><b>≤ ' + r.potolok.znachenie + '</b></li>';
-h += '<li class="i"><span>Индекс</span><b>' + r.indeks + '</b></li>';
-raskl.innerHTML = h;
+chislo.textContent = procent + '%';
+nazv.textContent = r.uroven.nazvanie;
+tekst.textContent = r.uroven.tekst;
 }
 box.forEach(function (b) { b.addEventListener('change', obnovit); });
 el.querySelectorAll('[data-preset]').forEach(function (btn) {
@@ -5697,7 +5713,7 @@ obnovit();
 });
 obnovit();
 }
-var api = { rasschitat: rasschitat, PRESETY: PRESETY };
+var api = { rasschitat: rasschitat, dolyaShkaly: dolyaShkaly, izServera: izServera, PRESETY: PRESETY, doOplaty: doOplaty };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else { root.DeloskopIndeks = api; if (root.document) { if (document.readyState !== 'loading') zapustit(document); else document.addEventListener('DOMContentLoaded', function () { zapustit(document); }); } }
 })(typeof window !== 'undefined' ? window : this);
@@ -5902,13 +5918,19 @@ r = r || {};
 var c = r.company || {};
 if (chisloServera(r)) return { rezhim: 'server' };
 if (c.kind === 'INDIVIDUAL' || String(c.inn || '').replace(/\D/g, '').length === 12) return { rezhim: 'ip' };
+var server = izServera(r);
+if (server.blocked) return { rezhim: 'net' };
 if (!gotov()) return { rezhim: 'net' };
 var x = izOtveta(r);
 var rez = KALK.rasschitat(M, x.fakty, x.dostupno);
 var n = 0, k;
 for (k in M.istochniki) if (x.dostupno[k]) n++;
 var out = { polnota: rez.polnota, istochnikov: n, vsego: Object.keys(M.istochniki).length, versiya: M.versiya, neUchityvali: neUchityvali(x, c, r) };
-if (rez.stop) { out.rezhim = 'stop'; out.stop = rez.stop.tekst; out.ton = 'bad'; return out; }
+if (rez.stop) { out.rezhim = 'stop'; out.stop = rez.stop.tekst; out.sovet = KALK.doOplaty ? KALK.doOplaty(rez.stop.id) : null; out.ton = 'bad'; return out; }
+if (server.malo) {
+if (server.polnota == null) return { rezhim: 'net' };
+out.rezhim = 'sokr'; out.polnota = server.polnota; return out;
+}
 if (rez.indeks == null && !rez.sokrashchennaya) { out.rezhim = 'net'; return out; }
 if (x.neizvestnye.length) { out.rezhim = 'neizv'; out.signaly = x.neizvestnye.map(function (s) { return t(s); }); return out; }
 var dmx = r.damia || {}, nc = function (b) { return !!b && typeof b === 'object' && b.sostoyanie === 'not_checked'; };
@@ -5953,7 +5975,15 @@ return b;
 }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (q) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[q]; }); }
 function nwFz(h) { return String(h).replace(/(\d+-ФЗ\)?\.?)/g, '<span class="nw">$1</span>'); }
-function zn(n) { return (n > 0 ? '+' : '−') + Math.abs(n); }
+function dolyaShkaly(n) {
+var k = KALK || (root && root.DeloskopIndeks);
+return k && k.dolyaShkaly ? k.dolyaShkaly(n) : null;
+}
+function izServera(r) {
+var k = KALK || (root && root.DeloskopIndeks);
+return k && k.izServera ? k.izServera(r, M && M.polnota ? M.polnota.porog_sokrashchennoj : 60) : { ball: null, polnota: null };
+}
+function serverBall(r) { return izServera(r).ball; }
 function podpis(v) {
 return 'По открытой методике v' + esc(v.versiya) + ' · ' + v.istochnikov + NB + 'из' + NB + v.vsego + ' источников · полнота ' + v.polnota + NB + '%';
 }
@@ -5966,7 +5996,7 @@ var ZAG_SOKR = 'Индекс — данных пока' + NB + 'мало';
 var ZAG_MALO = 'Индекс — мало сведений для' + NB + 'расчёта';
 function txtSokr(v) {
 if (v && v.neSF) return (v.neSF === 'суды и приставы' ? 'Суды и приставы' : v.neSF === 'суды' ? 'Суды' : 'Приставы') + ' сегодня не' + NB + 'ответили — без них число и' + NB + 'уровень не' + NB + 'показываем. Проверено ' + v.istochnikov + NB + 'из' + NB + v.vsego + ' источников';
-return 'Собрано ' + v.polnota + NB + '% данных — число и' + NB + 'уровень покажем, когда наберётся ' + (v.porog || 60) + NB + '%';
+return 'Собрано ' + v.polnota + NB + '% данных. Пока ориентируйтесь на подтверждённые факты';
 }
 function neHvataet(v) {
 var a = (v.neUchityvali || []).filter(function (x) { return !/не[\s\u00a0]?подключён|— сведений в[\s\u00a0]ответе нет|— реестры не[\s\u00a0]ответили|— сведения ЕИС/.test(x) && !/^налоговая нагрузка/.test(x); });
@@ -5975,16 +6005,15 @@ return a.length ? a[0] : '';
 function htmlKolonka(v) {
 var h = '<div class="ot-ix__lab">Индекс Делоскопа</div>';
 if (v.rezhim === 'chislo') {
-var li = '<li><span>База</span><b>' + v.baza + '</b></li>';
-v.vklady.forEach(function (x) { li += '<li class="' + (x.vklad < 0 ? 'm' : 'p') + '"><span>' + esc(x.tekst) + '</span><b>' + zn(x.vklad) + '</b></li>'; });
-if (v.plyusy > v.plyusyUchteno) li += '<li class="n"><span>Плюсов больше +' + v.plyusyMaks + ' не' + NB + 'засчитываем</span><b>' + zn(v.plyusyUchteno - v.plyusy) + '</b></li>';
-if (v.potolok) li += '<li class="n"><span>Потолок: ' + esc(String(v.potolok.prichina).toLowerCase()) + '</span><b>≤' + NB + v.potolok.znachenie + '</b></li>';
-li += '<li class="i"><span>Индекс</span><b>' + v.ball + '</b></li>';
-return h + '<div class="ot-ix__big n">' + v.ball + '<small>' + NB + '/' + NB + '99</small></div>' +
-'<div class="ot-ix__sh" aria-hidden="true"><i style="left:' + v.ball + '%"></i></div>' +
+var pct = dolyaShkaly(v.ball);
+if (pct == null) return h + '<div class="ot-ix__ne">Индекс не рассчитан</div>';
+var li = v.vklady.map(function (x) { return '<li><span>' + esc(x.tekst) + '</span></li>'; }).join('');
+return h + '<div class="ot-ix__big n">' + pct + '<small>%</small></div>' +
+'<div class="ot-ix__sh" aria-hidden="true"><i style="left:' + pct + '%"></i></div>' +
 '<div class="ot-ix__lv ot-ix__lv--' + v.ton + '">' + esc(v.uroven) + '</div>' +
-'<div class="ot-ix__po n">' + podpis(v) + ' · <a href="/indeks/">методика</a></div>' +
-'<details class="ot-ix__pch"><summary>Почему ' + v.ball + '</summary><ul class="ot-ix__rs n">' + li + '</ul>' +
+'<div class="ot-ix__po n"><a href="/indeks/">Как читать Индекс</a></div>' +
+'<details class="ot-ix__pch"><summary>Какие факты учтены</summary><p>' + podpis(v) + '</p>' +
+(li ? '<ul class="ot-ix__rs">' + li + '</ul>' : '') +
 '<p class="ot-ix__ne-uch">' + strokaNe(v) + '</p>' +
 '<p class="ot-ix__ne-uch">' + TXT_TOCHNOST + '</p></details>';
 }
@@ -6001,8 +6030,9 @@ if (v.rezhim === 'neizv')
 return h + '<div class="ot-ix__ne">' + ZAG_NEIZV + '</div><div class="ot-ix__po">' + TXT_NEIZV.replace(/^Индекс не\u00a0выводим: е/, 'Е') + '</div>' +
 '<div class="ot-ix__lv"><a href="/indeks/">методика</a></div>';
 if (v.rezhim === 'stop')
-return h + '<div class="ot-ix__big ot-ix__lv--bad">Стоп</div><div class="ot-ix__lv ot-ix__lv--bad">' + esc(v.stop) + '</div>' +
-'<div class="ot-ix__po">По открытой методике v' + esc(v.versiya) + ' при этом факте число не' + NB + 'считаем · <a href="/indeks/">методика</a></div>';
+return h + '<div class="ot-ix__ne">Индекс не рассчитан</div><div class="ot-ix__lv">' + esc(v.stop) + '</div>' +
+(v.sovet ? '<p class="ot-ix__po">' + esc(v.sovet) + '</p>' : '') +
+'<div class="ot-ix__po"><a href="/indeks/">Стоп-факторы методики</a> · версия ' + esc(v.versiya) + '</div>';
 return '';
 }
 function ball(r) {
@@ -6032,7 +6062,7 @@ if (kalk()) ustanovit(m, kalk());
 else if (root.addEventListener) root.addEventListener('DOMContentLoaded', function () { ustanovit(m, kalk()); });
 }).catch(function () {});
 }
-return { izOtveta: izOtveta, vid: vid, ball: ball, htmlKolonka: htmlKolonka, gotov: gotov, gotovo: gotovo, ustanovit: ustanovit, faktor: faktor, shkala: shkala, versiya: versiya,
+return { dolyaShkaly: dolyaShkaly, serverBall: serverBall, izServera: izServera, izOtveta: izOtveta, vid: vid, ball: ball, htmlKolonka: htmlKolonka, gotov: gotov, gotovo: gotovo, ustanovit: ustanovit, faktor: faktor, shkala: shkala, versiya: versiya,
 rubli: rubli, TXT_NEIZV: TXT_NEIZV, ZAG_NEIZV: ZAG_NEIZV, ZAG_SOKR: ZAG_SOKR, ZAG_MALO: ZAG_MALO, txtSokr: txtSokr, neHvataet: neHvataet, strokaNe: strokaNe, podpis: podpis };
 });
 ;
@@ -6257,10 +6287,11 @@ html += '<path class="brief__pin" d="M96 35L104 35L100 26Z" transform="rotate(' 
 return html + '</svg>';
 }
 function gauge(m) {
-var scored = m.n != null;
+var io = typeof module === 'object' && module.exports && typeof require === 'function' ? require('./indeks-otvet.js') : root.IndeksOtvet;
+var pct = !m.stop && io && io.dolyaShkaly ? io.dolyaShkaly(m.n) : null, scored = pct != null;
 var coverage = m.p == null ? 'Нет оценки' : m.p + ' %';
-return '<div class="brief__meter"><div class="brief__dial">' + arc(m.n) +
-'<div class="brief__score">' + (scored ? m.n + '<small> / 99</small>' : m.stop ? 'Стоп' : '—') + '</div></div>' +
+return '<div class="brief__meter"><div class="brief__dial">' + arc(scored ? m.n : null) +
+'<div class="brief__score">' + (scored ? pct + '<small>%</small>' : m.stop ? 'Стоп' : '—') + '</div></div>' +
 '<div class="brief__scale"><b>Индекс Делоскопа</b><span>' + (scored ? 'Чем выше, тем меньше признаков риска' : esc(m.why)) + '</span></div></div>' +
 '<div class="brief__coverage"><span>Полнота данных</span><strong>' + coverage + '</strong>' +
 (m.p == null ? '' : '<div class="brief__track" aria-hidden="true"><i style="width:' + m.p + '%"></i></div>') + '</div>';
@@ -6301,7 +6332,7 @@ box.innerHTML = '<div class="brief__bar"><span>' + (checked ? 'Проверка 
 '<div class="brief__links">' +
 (docs ? '<button type="button" class="brief__docs" data-go=".usl details">' + icon('file') + 'Что запросить</button>' : '') +
 '<button type="button" data-go=".ot-vt">Условия оплаты ' + icon('more') + '</button>' +
-'<button type="button" data-go=".ot-ix">Как рассчитан индекс ' + icon('more') + '</button></div></div>';
+'<button type="button" data-go=".ot-ix">Что повлияло на Индекс ' + icon('more') + '</button></div></div>';
 var toggle = box.querySelector('.brief__toggle');
 function update() {
 var m = model(r,root.Otchet,root.IndeksOtvet,root.PlyusyMinusy,root.DlkGlavnoe);
@@ -6309,7 +6340,7 @@ box.setAttribute('data-tone',m.tone);
 box.querySelector('.brief__summary').innerHTML = '<h3><span></span>' + esc(m.title) + '</h3>' + facts(m);
 box.querySelector('.brief__index').innerHTML = gauge(m);
 var btn = box.querySelector('[data-go=".ot-ix"]');
-btn.textContent = m.n == null ? 'Подробнее об оценке' : 'Как рассчитан индекс';
+btn.textContent = m.n == null ? 'Подробнее об оценке' : 'Что повлияло на Индекс';
 btn.insertAdjacentHTML('beforeend',icon('more'));
 }
 function switchView(open, target) {
@@ -6373,18 +6404,12 @@ for (var i = 0; i < UROVNI.length; i++) if (n >= UROVNI[i][0]) return { t: UROVN
 return null;
 }
 function indeks(r) {
-var v = r && r.indeks;
-if (v && typeof v === 'object') v = v.znachenie != null ? v.znachenie : v.value;
-var n = typeof v === 'number' ? v : (typeof v === 'string' && /^\d{1,2}$/.test(v) ? +v : NaN);
-return isFinite(n) && n >= 1 && n <= 99 ? Math.round(n) : null;
+var IO = modulIO();
+return IO && IO.serverBall ? IO.serverBall(r) : null;
 }
 function polnota(r) {
-var v = r && r.polnota;
-if (v && typeof v === 'object') v = v.procent;
-var n = typeof v === 'number' ? v : NaN;
-if (!isFinite(n)) return null;
-if (n > 0 && n <= 1) n = n * 100;
-return n >= 0 && n <= 100 ? Math.round(n) : null;
+var IO = modulIO();
+return IO && IO.izServera ? IO.izServera(r).polnota : null;
 }
 function neOtvetiliSF(r) {
 var dm = (r && r.damia) || {};
@@ -6417,9 +6442,9 @@ function htmlIndeks(r) {
 var n = indeks(r), p = polnota(r);
 var h = '<div class="ot-ix__lab">Индекс Делоскопа</div>';
 if (n != null) {
-var u = uroven(n);
-h += '<div class="ot-ix__big n">' + n + '<small>' + NB + '/' + NB + '99</small></div>' +
-'<div class="ot-ix__sh" aria-hidden="true"><i style="left:' + n + '%"></i></div>' +
+var u = uroven(n), pct = modulIO().dolyaShkaly(n);
+h += '<div class="ot-ix__big n">' + pct + '<small>%</small></div>' +
+'<div class="ot-ix__sh" aria-hidden="true"><i style="left:' + pct + '%"></i></div>' +
 '<div class="ot-ix__lv">' + esc(u.t) + ' · <a href="/indeks/">методика</a></div>';
 } else {
 h += '<div class="ot-ix__ne">Индекс — считаем</div>' +
@@ -6434,7 +6459,10 @@ try { var h = IO.htmlKolonka(IO.vid(r)); if (h) return h; } catch (e) {}
 }
 return htmlIndeks(r);
 }
-function modulIO() { return typeof self !== 'undefined' && self.IndeksOtvet ? self.IndeksOtvet : null; }
+function modulIO() {
+if (typeof module === 'object' && module.exports && typeof require === 'function') return require('./indeks-otvet.js');
+return typeof self !== 'undefined' && self.IndeksOtvet ? self.IndeksOtvet : null;
+}
 function summaVSsylku(a, report) {
 var h = a.getAttribute('href') || '';
 if (!/^\/pasport\/kontragent\/\?id=/.test(h)) return;

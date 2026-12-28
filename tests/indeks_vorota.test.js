@@ -7,21 +7,22 @@ const fs = require('fs');
 const path = require('path');
 const V = require('../js/indeks-vorota.js');
 
-const OOO = { company: { inn: '7707083893', kind: 'LEGAL' } };
+const OOO = { company: { inn: '0000000001', kind: 'LEGAL' } };
 const s = (o) => Object.assign({}, OOO, o);
 
 test('живой API сегодня (dossier.score, без indeks) — число не показываем', () => {
   const v = V.vid(s({ dossier: { score: 72, headline: 'Надёжная компания' } }));
   assert.strictEqual(v.rezhim, 'schitaem');
   assert.strictEqual(v.polnota, null);
-  assert.match(V.tekstSchitaem(v), /не[ \u00a0]меньше 60/);
+  assert.match(V.tekstSchitaem(v), /ориентируйтесь на факты ниже/);
 });
 
 test('полнота ниже 60 % — «считаем, собрано N %», даже если балл пришёл', () => {
   const v = V.vid(s({ indeks: 69, polnota: 55 }));
   assert.strictEqual(v.rezhim, 'schitaem');
   assert.strictEqual(v.polnota, 55);
-  assert.match(V.tekstSchitaem(v), /собрано 55% данных, для балла нужно 60%/);
+  assert.doesNotMatch(V.tekstSchitaem(v), /60%|для балла/);
+  assert.match(V.tekstSchitaem(v), /собрано 55% данных/);
 });
 
 test('ответ по договорённости с [Данными]: indeks null + indeks_status schitaem', () => {
@@ -44,8 +45,8 @@ test('шкала 1–99: 0, 100 и дробные не показываем; б�
 });
 
 test('ИП — Индекс не считаем и не показываем вовсе', () => {
-  assert.strictEqual(V.vid({ company: { inn: '500100732259', kind: 'INDIVIDUAL' }, indeks: 80, polnota: 90 }).rezhim, 'ip');
-  assert.strictEqual(V.vid({ company: { inn: '500100732259' }, indeks: 80, polnota: 90 }).rezhim, 'ip');
+  assert.strictEqual(V.vid({ company: { inn: '000000000001', kind: 'INDIVIDUAL' }, indeks: 80, polnota: 90 }).rezhim, 'ip');
+  assert.strictEqual(V.vid({ company: { inn: '000000000001' }, indeks: 80, polnota: 90 }).rezhim, 'ip');
 });
 
 test('три даты: продукт, сведения источников, пересчёт', () => {

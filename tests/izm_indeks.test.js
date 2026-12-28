@@ -18,6 +18,7 @@ function brauzer() {
   const fake = {
     gotov: () => gotov,
     gotovo: (f) => { if (gotov) f(); else zhdut.push(f); },
+    dolyaShkaly: IO.dolyaShkaly, serverBall: IO.serverBall,
     ball: (r) => IO.ball(r), vid: (r) => IO.vid(r), versiya: () => IO.versiya(), faktor: (id) => IO.faktor(id),
   };
   const self = { IndeksOtvet: fake };
@@ -35,7 +36,7 @@ function brauzer() {
 
 function otvet(t, extra) {
   return {
-    company: { inn: '7700000001', kind: 'LEGAL', status: 'ACTIVE', reg_date: '2015-03-10', invalid: false, address_invalid: false },
+    company: { inn: '0000000001', kind: 'LEGAL', status: 'ACTIVE', reg_date: '2015-03-10', invalid: false, address_invalid: false },
     risk_level: 'low', checked_at: t,
     signals: [
       { id: 'status', title: 'Статус', status: 'ok', detail: 'Действующая', source: 'ЕГРЮЛ/ЕГРИП', as_of: null },
@@ -49,19 +50,19 @@ function otvet(t, extra) {
 const MASS = { id: 'management', title: 'Массовый руководитель', status: 'warn', detail: '12 компаний', source: 'ЕГРЮЛ', as_of: null };
 const ixStroka = (rez) => (rez && rez.izm || []).find((x) => /^Индекс: /.test(x.t));
 
-test('гонка на первой проверке: методика пришла позже — Индекс дописан в снимок, через неделю есть «Индекс: 75 → 65»', () => {
+test('гонка на первой проверке: методика пришла позже — Индекс дописан в снимок, через неделю есть «Индекс: 76% → 66%»', () => {
   const B = brauzer();
   const h1 = B.D.html(otvet('2026-09-27T09:00:00Z'), { ls: B.ls });
   assert.match(h1, /Запомнили эту проверку/);
-  assert.strictEqual(B.snimki('7700000001')[0].ix, undefined, 'до загрузки методики Индекса в снимке нет');
+  assert.strictEqual(B.snimki('0000000001')[0].ix, undefined, 'до загрузки методики Индекса в снимке нет');
   B.zagruzit();
-  const s = B.snimki('7700000001')[0];
+  const s = B.snimki('0000000001')[0];
   assert.strictEqual(s.ix, 75);
   assert.deepStrictEqual(s.ixf, ['vozrast_10g']);
   assert.strictEqual(s.ixv, IO.versiya());
   // вторая проверка — методика уже есть
   const h2 = B.D.html(otvet('2026-10-04T09:00:00Z', [MASS]), { ls: B.ls });
-  assert.ok(h2.indexOf('Индекс: 75 → 65 с' + NB + 'проверки 27.09') >= 0, h2);
+  assert.ok(h2.indexOf('Индекс: 76% → 66% с' + NB + 'проверки 27.09') >= 0, h2);
 });
 
 test('гонка на второй проверке: сравнение пересобирается со строкой Индекса, без повторной записи снимка', () => {
@@ -72,19 +73,19 @@ test('гонка на второй проверке: сравнение пере
   const r2 = otvet('2026-10-04T09:00:00Z', [MASS]);
   const h2 = B.D.html(r2, { ls: B.ls });
   assert.ok(h2.indexOf('Индекс:') < 0, 'методики ещё нет — строки Индекса нет');
-  assert.strictEqual(B.snimki('7700000001').length, 2);
+  assert.strictEqual(B.snimki('0000000001').length, 2);
   B.zagruzit();
-  const sn = B.snimki('7700000001');
+  const sn = B.snimki('0000000001');
   assert.strictEqual(sn.length, 2, 'новый снимок не добавлен');
   assert.strictEqual(sn[1].ix, 65);
   // пересборка: dopisatIndeks тем же ключом отдаёт текущее сравнение (уже со строкой) — повторно не меняет
-  const kl = '7700000001:' + Date.parse(r2.checked_at);
+  const kl = '0000000001:' + Date.parse(r2.checked_at);
   const out = B.D.dopisatIndeks(r2, B.ls, kl, null);
   assert.strictEqual(out.zapisan, false, 'второй раз писать нечего');
   assert.strictEqual(out.rez, null, 'сравнение уже со строкой Индекса');
 });
 
-test('блок на экране заменяется: после загрузки методики в «Что изменилось» встаёт «Индекс: 75 → 65» с «Почему»', () => {
+test('блок на экране заменяется: после загрузки методики в «Что изменилось» встаёт «Индекс: 76% → 66%» с «Почему»', () => {
   const B = brauzer();
   B.zagruzit();
   B.D.html(otvet('2026-09-27T09:00:00Z'), { ls: B.ls });
@@ -101,38 +102,38 @@ test('блок на экране заменяется: после загрузк
   assert.strictEqual(vstavleno, null);
   B.zagruzit();
   assert.ok(vstavleno, 'блок пересобран');
-  assert.ok(vstavleno.indexOf('Индекс: 75 → 65 с' + NB + 'проверки 27.09') >= 0, vstavleno);
+  assert.ok(vstavleno.indexOf('Индекс: 76% → 66% с' + NB + 'проверки 27.09') >= 0, vstavleno);
   assert.ok(vstavleno.indexOf('Почему: появилось') >= 0);
   assert.ok(vstavleno.indexOf('Массовый руководитель') >= 0, 'прежние строки сравнения на месте');
 });
 
 test('серверное число и ИП — не ждём методику; другая компания между делом — снимок дописан, блок не трогаем', () => {
   const B = brauzer();
-  const rs = otvet('2026-10-04T09:00:00Z'); rs.indeks = 61;
+  const rs = otvet('2026-10-04T09:00:00Z'); rs.indeks = 61; rs.polnota = 80;
   assert.strictEqual(B.D.ozhidatIndeks(rs, B.ls), false, 'r.indeks от сервера — уже в снимке');
-  const ip = otvet('2026-10-04T09:00:00Z'); ip.company = Object.assign({}, ip.company, { inn: '770000000012', kind: 'INDIVIDUAL' });
+  const ip = otvet('2026-10-04T09:00:00Z'); ip.company = Object.assign({}, ip.company, { inn: '000000000001', kind: 'INDIVIDUAL' });
   assert.strictEqual(B.D.ozhidatIndeks(ip, B.ls), false, 'у ИП Индекса нет');
   // проверили компанию 1, методика не готова; пока ждали — проверили компанию 2
   const r1 = otvet('2026-10-04T09:00:00Z');
   B.D.html(r1, { ls: B.ls });
-  const r2 = otvet('2026-10-04T09:01:00Z'); r2.company = Object.assign({}, r2.company, { inn: '7700000002' });
+  const r2 = otvet('2026-10-04T09:01:00Z'); r2.company = Object.assign({}, r2.company, { inn: '0000000002' });
   B.D.html(r2, { ls: B.ls });
   B.zagruzit();
-  assert.strictEqual(B.snimki('7700000001')[0].ix, 75);
-  assert.strictEqual(B.snimki('7700000002')[0].ix, 75);
-  const out = B.D.dopisatIndeks(r1, B.ls, '7700000001:' + Date.parse(r1.checked_at), null);
+  assert.strictEqual(B.snimki('0000000001')[0].ix, 75);
+  assert.strictEqual(B.snimki('0000000002')[0].ix, 75);
+  const out = B.D.dopisatIndeks(r1, B.ls, '0000000001:' + Date.parse(r1.checked_at), null);
   assert.strictEqual(out.rez, null, 'на экране уже другая компания');
   // чужой ключ — ничего не делаем
-  assert.strictEqual(B.D.dopisatIndeks(r1, B.ls, '7700000001:1', null), null);
+  assert.strictEqual(B.D.dopisatIndeks(r1, B.ls, '0000000001:1', null), null);
 });
 
 test('методика так и не пришла (4 с) — снимок без Индекса, ошибок нет', () => {
   const B = brauzer();
   const r = otvet('2026-10-04T09:00:00Z');
   B.D.html(r, { ls: B.ls });
-  const out = B.D.dopisatIndeks(r, B.ls, '7700000001:' + Date.parse(r.checked_at), null);
+  const out = B.D.dopisatIndeks(r, B.ls, '0000000001:' + Date.parse(r.checked_at), null);
   assert.strictEqual(out, null);
-  assert.strictEqual(B.snimki('7700000001')[0].ix, undefined);
+  assert.strictEqual(B.snimki('0000000001')[0].ix, undefined);
 });
 
 test('методика пришла позже 4 с (медленная сеть) — ждём ещё, Индекс всё равно в снимке; после 4 попыток — сдаёмся', () => {
@@ -142,11 +143,11 @@ test('методика пришла позже 4 с (медленная сеть
   assert.strictEqual(B.tajmaut(), 1);
   assert.strictEqual(B.tajmaut(), 1, 'после таймаута снова ждём');
   B.zagruzit();
-  assert.strictEqual(B.snimki('7700000001')[0].ix, 75);
+  assert.strictEqual(B.snimki('0000000001')[0].ix, 75);
   const B2 = brauzer();
   B2.D.html(otvet('2026-10-04T09:00:00Z'), { ls: B2.ls });
   assert.deepStrictEqual([B2.tajmaut(), B2.tajmaut(), B2.tajmaut(), B2.tajmaut(), B2.tajmaut()], [1, 1, 1, 1, 0]);
-  assert.strictEqual(B2.snimki('7700000001')[0].ix, undefined);
+  assert.strictEqual(B2.snimki('0000000001')[0].ix, undefined);
 });
 
 test('ушедший признак: был «внимание» — серая строка «в этой строки нет» с оговоркой; «норма» ушла — молчим', () => {

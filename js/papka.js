@@ -21,7 +21,7 @@
 
   var VERSIYA = 'Папка v1.1';
   var OGOVORKA = 'Опись составлена заказчиком Паспорта в своём браузере. Делоскоп эти документы не получал и не проверял; в отпечаток SHA-256 Паспорта опись не входит.';
-  var PODSKAZKA = 'Подпишите каждый документ номером из описи и сложите по порядку за Паспортом. Пустые клетки «когда» — впишите от руки, когда документ получен.';
+  var PODSKAZKA = 'Укажите на каждом документе его номер из описи и приложите документы по порядку. В пустые ячейки «Когда получен» впишите даты получения.';
   var MAX_ZAPROS = 20;
   // v1.1 (команда 01.10 01:05, п. 180): подсказка про выписку с ЭП и строка «ЗСК-дневника».
   var EP_PODSKAZKA = 'скачайте PDF на egrul.nalog.ru — у него электронная подпись ФНС; в «Когда получен» впишите дату скачивания';
@@ -32,7 +32,7 @@
   // «ЗСК-дневник»: след сверки с Банком России — из отметки заказчика; жёлтый уровень публично не узнать, поэтому о нём ни слова «нет».
   function zskStroka(otm) {
     var o = (otm || []).filter(function (x) { return x && x.ok && zskUrl(x.url); })[0];
-    if (!o) return { est: false, tekst: 'ЗСК: у Банка России не сверяли. Это полминуты — ' + ZSK_SSYLKA + '; отметьте результат в разделе «Стоп-листы».' };
+    if (!o) return { est: false, tekst: 'Сведения ЗСК у Банка России не сверяли. Если это важно для сделки, откройте ' + ZSK_SSYLKA + '. Отметьте результат в разделе «Стоп-листы».' };
     var kogda = stroka(o.kogda || o.data, 40), d = +o.dnej > 0 ? ' Сверка была ' + dnejTekst(+o.dnej) + ' назад.' : '';
     var t = o.rez === 'net' ? 'ЗСК: по сервису Банка России «Проверка по ИНН» на ' + kogda + ' сведений об отнесении к группе высокого риска нет (отметка заказчика). Средний и низкий уровни сервис не показывает.' :
       o.rez === 'est' ? 'ЗСК: на ' + kogda + ' у Банка России есть сведения о высоком уровне риска (отметка заказчика) — до оплаты разберитесь.' :
@@ -132,10 +132,12 @@
     var nomera = stroki.map(function (r) { return +r.n; });
     var max = nomera.length ? Math.max.apply(null, nomera) : 0, propuski = [];
     for (var k = 1; k <= max; k++) if (nomera.indexOf(k) < 0) propuski.push(k);
-    if (propuski.length) preduprezhdeniya.push('Пропущены номера: ' + propuski.join(', ') + ' — проверьте номера в отметках, иначе в папке будут «дыры».');
+    if (propuski.length) preduprezhdeniya.push('Пропущены номера: ' + propuski.join(', ') + '. Сверьте нумерацию приложений с отметками.');
 
     stroki.forEach(function (r) { delete r.host; delete r.ls; delete r.ep; });
-    var zagolovok = 'Опись приложений к Паспорту контрагента' + (pas.nomer ? ' № ' + stroka(pas.nomer, 40) : '') + (pas.data ? ', сведения на ' + stroka(pas.data, 40) : '');
+    // Дата Паспорта относится к документу. У записей из реестров свои даты.
+    var dataPasporta = stroka(pas.data, 40);
+    var zagolovok = 'Опись приложений к Паспорту контрагента' + (pas.nomer ? ' № ' + stroka(pas.nomer, 40) : '') + (dataPasporta && dataPasporta !== 'дата не указана' ? ' от ' + dataPasporta : '');
     var kompaniya = [stroka(pas.nazvanie, 160), pas.inn ? 'ИНН ' + stroka(pas.inn, 12) : ''].filter(Boolean).join(' · ');
     return {
       ok: true, versiya: VERSIYA, zagolovok: zagolovok, kompaniya: kompaniya,

@@ -472,10 +472,7 @@ td b{font-weight:600}
 .vd-ix{padding-right:22px;border-right:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;gap:4px;min-width:0}
 .vd-ix__l{font-size:13px;color:var(--ink2)}
 .vd-ix__b{font-size:48px;line-height:1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.vd-ix__b small{font-size:17px;font-weight:500;color:var(--muted);letter-spacing:0;margin-left:4px}
 .vd-ix__s{font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
-.vd-ix__z{font-size:13px;font-weight:600}
-.vd-ix__p{font-size:13px;color:var(--ink2)}
 .itog li.vd .t{font-size:20px;line-height:1.3;letter-spacing:-.01em}
 .itog li.vd .tk{width:10px;height:10px}
 .rz h2 .zn,.ogl .st{background:none;padding:0;border-radius:0;font-weight:500;font-size:13px;white-space:nowrap}
@@ -518,6 +515,79 @@ td b{font-weight:600}
   #papka-r{break-before:page;border-top:0;margin-top:0;padding-top:0}
   #papka-r tr{break-inside:avoid}
   .pp .pp-w{display:none}
+}
+/* Лист Паспорта. Цвет дополняет подпись, у каждой записи своя дата. */
+#pk .pk-action{margin:8px 0 0;line-height:1.45;color:var(--ink)}
+#pk .pk-date{display:block;font-size:13px;font-weight:400;line-height:1.4;margin-top:3px}
+#pk .itog li.pk-brief-print,#pk .itog li.pk-tax{grid-template-columns:74px minmax(0,1fr)}
+#pk .rs-print{display:none}
+#pk .vd-ix__note{font-size:13px;line-height:1.45;color:var(--ink2)}
+@media screen and (max-width:740px){
+  #pk .vd .vd-ix__note{grid-column:1/-1}
+}
+@media screen{
+  #pk .pk-top .pk-date{color:#dce6f2}
+  #pk .vd .vd-ix{min-width:0}
+  #pk .rz h2 .zn{white-space:normal}
+  #pk .pk-top .kol>*,#pk .itog li>*,#pk .rs-g>*,#pk .rs-r label{min-width:0}
+  #pk .rs-g input[type=text]{min-width:0;max-width:100%}
+  #pk .rs input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  @media(max-width:740px){
+    #pk .vd .vd-ix{grid-template-columns:minmax(0,1fr);gap:4px}
+    #pk .vd .vd-ix__s,#pk .vd .vd-ix__b{grid-area:auto;line-height:1.18}
+    #pk .vd .vd-ix__s{font-size:17px}
+    #pk .rs-r label{overflow-wrap:anywhere}
+  }
+}
+@media print{
+  #pk{--ink:#11283c;--ink2:#344e62;--muted:#46596c;--off:#46596c;--line:#cbd5dc;--rule:#153b59}
+  #pk .pk-top{border-top:3pt solid #bd9757;break-inside:avoid}
+  #pk .kol{padding:9pt 0 8pt;border-bottom:1pt solid var(--rule);align-items:center}
+  #pk .brand{font-size:16pt;letter-spacing:-.4pt}
+  #pk .kol .pr,#pk .kol .pr b{font-size:9pt;letter-spacing:.1pt}
+  #pk .pk-top h1{font-size:21pt;color:var(--ink);margin:12pt 0 5pt;overflow-wrap:anywhere}
+  #pk .obrazec{margin-top:7pt;padding:2pt 6pt;color:#694912}
+  #pk .rkv-ps{margin:7pt 0 0;gap:0;grid-template-columns:1fr 1.22fr 1fr 1.55fr}
+  #pk .rkv-ps>div{border:0;border-left:1px solid var(--line);padding:7pt 6pt}
+  #pk .rkv-ps>div:first-child{padding-left:0;border:0}
+  #pk .rkv-ps dt,#pk .pk-date{font-size:8.5pt;line-height:1.25;color:var(--muted)}
+  #pk .rkv-ps dd{font-size:10pt}
+  #pk .itog{margin:12pt 0 0;border-radius:8pt;overflow:visible}
+  #pk .itog h2{color:var(--ink);font-size:10pt;letter-spacing:.5pt;background:none;padding:7pt 10pt}
+  #pk .itog>ol>li{max-width:none;padding:7pt 10pt;font-size:10pt;line-height:1.35}
+  #pk .itog li.vd{grid-template-columns:30% 1fr;gap:12pt;background:none;border-left:3pt solid #bd9757}
+  #pk .itog .vd .t{font-size:14pt}
+  #pk .itog .vd .s a{color:var(--ink2)}
+  #pk .itog .vd-ix{padding-right:10pt;border-right:1pt solid var(--line)}
+  #pk .vd-ix__s{font-size:14pt}
+  #pk .vd-ix__b{font-size:19pt}
+  #pk .vd-ix__note{font-size:9pt;line-height:1.28}
+  #pk .itog .s,#pk .itog .nn,#pk .vd-ix__l{color:var(--ink2);font-size:9pt;line-height:1.3}
+  #pk .itog .s,#pk .itog .pk-action{margin-top:4pt}
+  #pk .ogl{margin-top:10pt;column-gap:18pt;font-size:9pt;line-height:1.28}
+  #pk .ogl li{max-width:none;gap:3pt;padding:3pt 0}
+  #pk .ogl .st{font-size:8.5pt;text-align:right}
+  #pk .ogl li .m{margin-top:2pt}
+  #pk .rz{margin-top:15pt;padding-top:8pt}
+  #pk #r1{break-before:page;margin-top:0}
+  #pk .rs-g>label{break-inside:avoid}
+  #pk .rz h2,#pk .rs h2,#pk .pp h2{font-size:14pt}
+  #pk .rz table,#pk .rz .vyvod,#pk .rz .net,#pk .rz .nz{font-size:10pt;line-height:1.42}
+  #pk .rz th,#pk .rz td{padding-block:5pt;overflow-wrap:anywhere}
+  #pk .rz .stroka,#pk .foot,#pk .pp-i{break-inside:avoid;break-before:avoid}
+  #pk .rs,#pk .pp{border-top:2pt solid #bd9757;padding-top:9pt}
+  #pk .rs-g{gap:7pt 14pt;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #pk .rs-g>*,#pk .rs-r label{min-width:0}
+  #pk .rs-g input.rs-print-field{display:none}
+  #pk .rs-g .rs-print{display:block;margin-top:3pt;padding-bottom:3pt;overflow-wrap:anywhere;white-space:pre-wrap;
+    color:var(--ink);font-size:10pt;line-height:1.35;border-bottom:.5pt solid var(--line)}
+  #pk .rs-h3{margin:11pt 0 5pt;break-after:avoid}
+  #pk .rs-print{font-variant-numeric:tabular-nums}
+  #pk .pp h2,#pk .rs h2{color:var(--ink);break-after:avoid}
+  #pk .pp-pod{break-before:avoid}
+  #pk .podpis{margin-top:24pt}
+  #pk .foot{font-size:8.5pt;margin-top:13pt;line-height:1.38}
+  #pk .pp th,#pk .pp td{overflow-wrap:anywhere}
 }
 </style>
 <link rel="preload" href="/fonts/onest-cyrillic-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -707,13 +777,26 @@ td b{font-weight:600}
   var LOGO='<svg width="24" height="24" viewBox="0 0 120 120" fill="currentColor" aria-hidden="true"><path d="M49.86 85.91A12 12 0 0 1 32.14 102.09L11.14 79.09A12 12 0 0 1 28.86 62.91ZM29 94a12 12 0 1 1 24 0a12 12 0 1 1 -24 0ZM36.6 94a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0 -8.8 0ZM36.6 94a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0 -8.8 0Z"/><path class="zn-l" d="M46.79 98.77A7.5 7.5 0 0 1 35.21 89.23L60.36 58.69A7.5 7.5 0 0 1 71.94 68.22ZM54 43a29 29 0 1 1 58 0a29 29 0 1 1 -58 0ZM64 43a19 19 0 1 0 38 0a19 19 0 1 0 -38 0ZM36.6 94a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0 -8.8 0Z"/></svg>';
   var MARK={istochnik:['m-ist','●','подтверждено источником'],raschet:['m-ras','◆','рассчитано Делоскопом'],net:['m-net','○','не проверяли'],sl:['m-sl','·','справка о документе']};
   function mark(x){var k=x.status==='not_checked'||x.status==='locked'?'net':x.vid==='sluzhebnyj'?'sl':(x.vid==='raschet'?'raschet':'istochnik');var m=MARK[k];return '<span class="m '+m[0]+'" role="img" aria-label="'+m[2]+'"></span>';}
+  // Дата источника относится к конкретной записи. Время подготовки Паспорта её не заменяет.
+  function dataZapisi(v){
+    if(!v)return '';
+    var iso=String(P.isoIz(v)||'').trim();
+    var m=/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(iso);
+    if(!m||isNaN(Date.parse(iso)))return '';
+    var d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+    if(d.getUTCFullYear()!==+m[1]||d.getUTCMonth()+1!==+m[2]||d.getUTCDate()!==+m[3])return '';
+    return P.dataRu(iso.slice(0,10));
+  }
   function znachok(x){
     if(x.status==='not_checked')return ['off','Не проверяли'];
     if(x.status==='not_applicable')return ['off','Не применяется'];
     if(x.status==='locked')return ['off','В полном Паспорте'];
-    if(x.status==='not_found')return ['ok','Не найдено на '+P.dataRu(x.data_svedeniy)];
+    if(x.status==='not_found'){
+      var dt=!x.data_iz_polucheniya&&dataZapisi(x.data_svedeniy);
+      return dt?['ok','Не найдено на '+dt]:['off','Уточните дату сведений'];
+    }
     if(x.vid==='sluzhebnyj')return ['info','Справка'];
-    return x.ton==='bad'?['bad','Серьёзные отметки']:x.ton==='warn'?['warn','Есть вопросы']:['info','Сведения получены'];
+    return x.ton==='bad'?['bad','Проверьте до оплаты']:x.ton==='warn'?['warn','Стоит уточнить']:['info','Сведения получены'];
   }
   function vremya(v){var d=new Date(v);if(!v||isNaN(d))return 'дата не указана';return d.toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow'})+' в '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})+' МСК';}
   function fail(t){if(window.dlkLimit)dlkLimit.ubrat(msg);msg.innerHTML=t;}
@@ -797,10 +880,14 @@ td b{font-weight:600}
     }
     return false;
   }
+  function prichinaIndeksa(t){
+    // Прежняя версия расчёта могла остаться в кеше вместе с пояснением порога.
+    return /балл|\d+\s*%/i.test(t||'')?'Индекс не рассчитан. Сверьте статус компании и даты сведений.':t;
+  }
   function razdelHtml(x,link,hash){
     var z=znachok(x), h='<section class="rz'+(x.status==='locked'?' noprint':'')+'" id="r'+x.n+'"><h2><span class="no">'+x.n+'.</span>'+esc(x.title)+'<span class="zn '+z[0]+'">'+esc(z[1])+'</span></h2>';
     if(x.id==='ne_znaem'){
-      h+='<ul class="nz">'+x.fakty.map(function(f){return '<li>'+(f.znachenie?'<b>'+esc(f.tekst)+'</b> — '+esc(f.znachenie):esc(f.tekst))+'</li>'}).join('')+'</ul>';
+      h+='<ul class="nz">'+x.fakty.map(function(f){return '<li>'+(f.znachenie?'<b>'+esc(f.tekst)+'</b> — '+esc(/^13[.] /.test(f.tekst)?prichinaIndeksa(f.znachenie):f.znachenie):esc(f.tekst))+'</li>'}).join('')+'</ul>';
       h+='<div class="stroka">Недостаточно данных для вывода. Проверьте эти сведения отдельно.</div>';
       return h+'</section>';
     }
@@ -811,11 +898,15 @@ td b{font-weight:600}
         '<p class="vyvod">QR-код ведёт на открытую страницу проверки: там видны номер, дата и начало отпечатка — сверьте их с этой страницей. Сведения закрытых разделов по QR не открываются. Свежие сведения о компании — новой проверкой на deloskop.ru.</p>';
       return h+'</section>';
     }
-    if(x.status==='not_checked'||x.status==='not_applicable'||x.status==='locked'){
-      h+='<p class="net">'+esc(x.prichina||'Не проверяли.')+'</p>'+samHtml(x);
+    // Значение уже есть в итоге. В разделе 13 оставляем пояснение, источник и дату.
+    if(x.id==='indeks'&&x.status==='found'){
+      h+='<p class="vyvod">Сравните реквизиты в счёте и договоре. Если они отличаются, уточните причину у поставщика по знакомому номеру.</p>';
+    } else if(x.status==='not_checked'||x.status==='not_applicable'||x.status==='locked'){
+      h+='<p class="net">'+esc((x.id==='indeks'?prichinaIndeksa(x.prichina):x.prichina)||'Не проверяли.')+'</p>'+samHtml(x);
     } else {
       h+='<table>'+x.fakty.map(function(f,i){
-        var src=[f.istochnik,f.data?'на '+P.dataRu(f.data):''].filter(Boolean).join(', ');
+        var dt=dataZapisi(f.data);
+        var src=[f.istochnik,dt?'на '+dt:(f.data?'дата сведений требует уточнения':'')].filter(Boolean).join(', ');
         return '<tr class="'+esc(f.ton)+'" data-f="'+esc(x.id)+':'+i+'"><th>'+esc(f.tekst)+'</th><td>'+(f.ton==='warn'||f.ton==='bad'?'<b>'+nbsp(f.znachenie)+'</b>':nbsp(f.znachenie))+(src&&x.id!=='predel'&&x.id!=='zaprosit'?'<small>'+esc(src)+'</small>':'')+'</td></tr>'}).join('')+'</table>';
       if(x.vyvod)h+='<p class="vyvod">'+esc(x.vyvod)+'</p>';
       if(x.ssylka)h+='<p class="vyvod noprint"><a href="'+esc(x.ssylka)+'">Методика расчёта — открыто</a></p>';
@@ -826,7 +917,8 @@ td b{font-weight:600}
     if(x.id==='indeks')h+='<div class="stroka">'+esc(P.OPREDELENIE_INDEKSA)+'</div>';
     if(x.id==='predel')h+='<div class="stroka">'+esc(P.PODPIS_PREDELA)+'</div>';
     var st=mark(x)+(x.status==='not_checked'?'не проверяли':x.vid==='raschet'?'рассчитано Делоскопом':x.vid==='sluzhebnyj'?'справка':'подтверждено источником');
-    var sv=x.data_svedeniy?(x.data_iz_polucheniya?'получено '+P.dataRu(x.data_svedeniy):'сведения на '+P.dataRu(x.data_svedeniy)):'';
+    var dat=dataZapisi(x.data_svedeniy);
+    var sv=dat?(x.data_iz_polucheniya?'получено '+dat+', дата сведений не указана':'сведения на '+dat):(x.data_svedeniy?'уточните дату сведений':'');
     h+='<div class="stroka">Источник: '+esc(x.istochnik)+(sv?' · '+sv:'')+' · '+st+'</div>';
     return h+'</section>';
   }
@@ -939,19 +1031,25 @@ td b{font-weight:600}
   // pasport-list-v2 ([команда] 02.10): реквизиты 2 × 2 и полоса «Индекс · вердикт» — на токенах листа отчёта (css/otchet.css).
   // Только вид: сведения, отпечаток SHA-256 и номер Паспорта считаются как раньше (P.sobrat, P.vypustit).
   function fakt1(p,id,tekst){var x=(p.razdely||[]).filter(function(z){return z.id===id})[0];return x?(x.fakty||[]).filter(function(f){return f.tekst===tekst})[0]||null:null;}
-  function rekvizity22(p,m){
+  function rekvizity22(p,m,date){
     var st=fakt1(p,'rekvizity','Статус'), dr=fakt1(p,'rekvizity','Дата регистрации');
+    var status=st&&st.znachenie?'<span class="tk '+esc(st.ton)+'" aria-hidden="true"></span>'+esc(st.znachenie)+
+      '<small class="pk-date">'+(date?'Сведения на '+esc(date):'Дата сведений не указана')+'</small>':'Статус не указан';
     var pole=[['ИНН',esc(m.inn||'—')],['ОГРН',esc(m.ogrn||'—')],['Дата регистрации',esc(dr?dr.znachenie:'—')],
-      ['Статус по ЕГРЮЛ',st?'<span class="tk '+esc(st.ton)+'" aria-hidden="true"></span>'+esc(st.znachenie):'—']];
+      ['Статус по ЕГРЮЛ',status]];
     return '<dl class="rkv-ps">'+pole.map(function(x){return '<div><dt>'+x[0]+'</dt><dd>'+x[1]+'</dd></div>'}).join('')+'</dl>';
   }
   // Тон полосы — тон «Предела аванса» (раздел 14): тот же расчёт, что «Условия сделки» на листе отчёта.
   function tonPolosy(p){var f=fakt1(p,'predel','Предел аванса');return f&&(f.ton==='ok'||f.ton==='bad')?f.ton:'warn';}
   function indeksBlok(m){
     var ix=m.indeks||{}, V=window.IndeksVorota;
-    if(ix.ball!=null){var z=V&&V.zona?V.zona(ix.ball):null;
-      return '<div class="vd-ix"><span class="vd-ix__l">Индекс Делоскопа</span><span class="vd-ix__b">'+esc(ix.ball)+'<small>из&nbsp;99</small></span>'+(z?'<span class="vd-ix__z">'+esc(z.nazvanie)+'</span>':'')+(ix.sobrano!=null?'<span class="vd-ix__p">собрано '+esc(ix.sobrano)+'% данных</span>':'')+'</div>';}
-    return '<div class="vd-ix"><span class="vd-ix__l">Индекс Делоскопа</span><span class="vd-ix__s">'+(ix.sobrano!=null&&ix.sobrano<60?'пока не считаем':'нет балла')+'</span><span class="vd-ix__p">'+(ix.sobrano!=null&&ix.sobrano<60?'собрано '+esc(ix.sobrano)+'% данных, для балла нужно 60%':'основание в разделе 13')+'</span></div>';
+    var stop=ix.stop||m.indeks_stop||[ix.status,ix.rezhim,m.indeks_status].some(function(s){return /^(stop|schitaem|sokr|neizv|ip)$/i.test(s);});
+    var dostatochno=Number.isFinite(ix.sobrano)&&ix.sobrano>=(V&&V.POROG||60)&&ix.sobrano<=100;
+    var est=Number.isInteger(ix.ball)&&ix.ball>=1&&ix.ball<=99&&!stop&&dostatochno;
+    return '<div class="vd-ix"><span class="vd-ix__l">Индекс Делоскопа</span>'+
+      (est?'<span class="vd-ix__b">'+Math.round(100*ix.ball/99)+'%</span>'+
+        '<span class="vd-ix__note">По Индексу нельзя предсказать, выполнит ли поставщик договор.</span>':
+        '<span class="vd-ix__s">Нет оценки</span><span class="vd-ix__note">Сверьте факты и даты в разделах Паспорта.</span>')+'</div>';
   }
   function render(r,opts){
     if(!SD.zagr){SD.zagr=true;sdVosstanovit(r,opts);}
@@ -966,22 +1064,26 @@ td b{font-weight:600}
     if(osh.length&&window.console)console.warn('Паспорт: правила солидности',osh);
     P.vypustit(p).then(function(hash){
       var qr=P.qrSsylka(p,hash,location.hostname.endsWith('deloskop.ru')?'https://deloskop.ru':location.origin);
-      var it=p.itog||{}, gl=it.glavnoe||[];
-      var s1=it.vyvod||'Вердикт — в досье',
-          s2=gl.length?gl.join('; '):'В полученных сведениях серьёзных отметок нет. Что не проверяли — в разделе 16.',
+      var it=p.itog||{}, gl=(it.glavnoe||[]).filter(function(t){return !/^(?:Балл|Индекс Делоскопа):/.test(t);});
+      var st=fakt1(p,'rekvizity','Статус'), statusDate=st&&dataZapisi(st.data);
+      var action=(!st||!st.znachenie||!statusDate||st.ton==='bad')?
+          'До оплаты проверьте статус компании в свежей выписке из ЕГРЮЛ по её ИНН.':
+          'Сверьте ИНН получателя в счёте с ИНН поставщика в договоре.';
+      var s1=it.vyvod||'Сверьте условия сделки',
+          s2=gl.length?gl.join('; '):'В доступных данных нет отдельных замечаний. Пробелы в проверке перечислены в разделе 16.',
           s3=it.na_konu?(it.na_konu.rub==null?'При претензии налоговой по сделке на '+U.money(it.na_konu.summa)+' — зависит от вашего статуса по НДС: уточните '+(REZH[opts.rezhim||'osn']||REZH.osn):'При претензии налоговой по сделке на '+U.money(it.na_konu.summa)+' — до '+U.money(it.na_konu.rub)+' '+(REZH[opts.rezhim||'osn']||REZH.osn)):'Укажите сумму и ваш налоговый режим для расчёта.';
       var pol=m.provereno.chto==='istochnikov'?'Проверено по '+m.provereno.n+' из '+m.provereno.m+' источников':'Сведения получены по '+m.provereno.n+' из '+m.provereno.m+' разделов';
-      var h='<div class="pk-top" id="pk-top"><div class="kol"><div class="brand">'+LOGO+'Делоскоп</div><div class="pr"><b>Паспорт контрагента</b>№ '+esc(m.nomer)+'<br>Сведения на '+esc(vremya(m.sformirovan))+'</div></div>'+
+      var h='<div class="pk-top" id="pk-top"><div class="kol"><div class="brand">'+LOGO+'Делоскоп</div><div class="pr"><b>Паспорт контрагента</b>№ '+esc(m.nomer)+'<br>'+(vremya(m.sformirovan)==='дата не указана'?'Дата формирования не указана':'Сформирован '+esc(vremya(m.sformirovan)))+'</div></div>'+
         (m.demo?'<span class="obrazec">Образец: компания вымышленная, данные для примера</span>':'')+
-        '<h1>'+esc(m.nazvanie)+'</h1>'+rekvizity22(p,m)+'</div>'+
+        '<h1>'+esc(m.nazvanie)+'</h1>'+rekvizity22(p,m,statusDate)+'</div>'+
         '<nav class="pk-nav noprint" aria-label="Быстрые переходы по паспорту"><a href="#pk-top">Обзор</a><a href="#pk-obzor">Вопросы и документы</a>'+
           '<a href="#summa">Расчёт</a>'+(SDK&&!m.demo?'<a href="#sd">Досье сделки</a><a href="#sd-hran">Сохранение</a>':'')+
           '<a href="#pk-sections">Факты и даты</a><a href="#rs">Решение</a>'+(K?'<a href="#papka-r">Опись</a>':'')+'</nav>'+
-        '<div class="itog"><h2>Итог в трёх строках</h2><ol>'+
-          '<li class="vd '+tonPolosy(p)+'">'+indeksBlok(m)+'<div><div class="t"><span class="tk '+tonPolosy(p)+'" aria-hidden="true"></span>'+nbsp(s1)+'</div><div class="s"><a href="#r14">Условия и расчёт аванса → раздел 14</a></div></div></li>'+
-          '<li class="pk-brief-print"><span class="nn">2</span><div><div class="t">'+nbsp(s2)+'</div><div class="s">Главное из реестров — с датой сведений.</div></div></li>'+
+        '<div class="itog"><h2>Что уточнить перед сделкой</h2><ol>'+
+          '<li class="vd '+tonPolosy(p)+'">'+indeksBlok(m)+'<div><div class="t"><span class="tk '+tonPolosy(p)+'" aria-hidden="true"></span>'+nbsp(s1)+'</div><p class="pk-action">'+esc(action)+'</p><div class="s"><a href="#r14">Как рассчитан аванс · раздел 14</a></div></div></li>'+
+          '<li class="pk-brief-print"><span class="nn">Факты</span><div><div class="t">'+nbsp(s2)+'</div><div class="s">Источники и даты приведены в соответствующих разделах.</div></div></li>'+
           '<li class="pk-obzor noprint" id="pk-obzor"></li>'+
-          '<li class="pk-tax"><span class="nn">3</span><div><div class="t">'+(it.na_konu?nbsp(s3):'<span class="noprint">'+esc(s3)+'</span><span class="pechat">Сумма сделки не указана. Налоговые последствия не рассчитаны.</span>')+'</div>'+(it.na_konu?'<div class="s">'+esc(it.na_konu.formula)+'</div>':'')+
+          '<li class="pk-tax"><span class="nn">Расчёт</span><div><div class="t">'+(it.na_konu?nbsp(s3):'<span class="noprint">'+esc(s3)+'</span><span class="pechat">Для оценки налоговых последствий укажите сумму сделки в блоке расчёта на сайте.</span>')+'</div>'+(it.na_konu?'<div class="s">'+esc(it.na_konu.formula)+'</div>':'')+
             '<form class="summa noprint" id="summa"><input name="summa" inputmode="numeric" placeholder="Сумма сделки, ₽" aria-label="Сумма сделки в рублях" value="'+(it.na_konu?esc(it.na_konu.summa):'')+'">'+
             '<select name="rezhim" aria-label="Режим налогообложения вашей компании">'+['osn','usn_dr','usn_d'].map(function(k){return '<option value="'+k+'"'+((opts.rezhim||'osn')===k?' selected':'')+'>'+esc(REZH_IMYA[k])+'</option>'}).join('')+'</select>'+
             '<button class="btn" type="submit">Посчитать</button></form></div></li>'+
@@ -1180,7 +1282,13 @@ td b{font-weight:600}
   function obzorObnovit(d){
     if(!window.PasportObzor||!TEK)return;
     var state=d&&{pr:d.pr,ned:d.ned,v:d.v,savedText:SD.sohraneno?('Сохранено в этом браузере '+SDK.mskVremya(SD.sohraneno.t)+(d.izm?(' · изменений при сравнении: '+d.izm.length):'')):''};
-    PasportObzor.refresh(pk,TEK.p,state,P.dataRu);
+    // В обзор вопросов попадают также предупреждения. Не дублируем здесь значение с обложки.
+    var obzor=Object.assign({},TEK.p,{razdely:TEK.p.razdely.map(function(x){
+      if(x.id!=='indeks'||x.status!=='found')return x;
+      var vopros=x.ton==='warn'||x.ton==='bad';
+      return Object.assign({},x,{fakty:vopros?[{tekst:'Уточните реквизиты до оплаты',ton:x.ton}]:[]});
+    })});
+    PasportObzor.refresh(pk,obzor,state,P.dataRu);
   }
   function sdObnovit(fokus){
     var mesto=document.getElementById('sd')||document.getElementById('sd-mesto');if(!mesto||!SDK)return;
@@ -1250,6 +1358,23 @@ td b{font-weight:600}
   }
   function pereschitat(v,rezhim){rsZapomnit();RS.summa='';var o=TEK.opts;render(TEK.r,{usloviya:U,indeksVorota:window.IndeksVorota,nomer:o.nomer,dostup:o.dostup,summa:v||null,rezhim:rezhim||o.rezhim});}
   // pechat-svetlaya-v1: PDF и бумага — всегда в светлой теме: тёмный лист печатался бы светлым текстом на белом
+  // В PDF браузер обрезает длинные поля и иногда выводит подсказку вместо пустого значения.
+  // Вставляем только введённый текст, только на время печати. Сами поля сохраняются.
+  function clearPrintValues(){
+    pk.querySelectorAll('#rs .rs-print').forEach(function(e){e.remove();});
+    pk.querySelectorAll('#rs .rs-print-field').forEach(function(input){input.classList.remove('rs-print-field');});
+  }
+  window.addEventListener('beforeprint',function(){
+    clearPrintValues();
+    pk.querySelectorAll('#rs .rs-g:not(.ls-pr) input[type=text]').forEach(function(input){
+      var value=document.createElement('span');
+      value.className='rs-print';
+      value.textContent=input.value.trim()||'Не указано';
+      input.insertAdjacentElement('afterend',value);
+      input.classList.add('rs-print-field');
+    });
+  });
+  window.addEventListener('afterprint',clearPrintValues);
   window.addEventListener('beforeprint',function(){var d=document.documentElement;if(d.dataset.theme==='dark'){d.dataset.pechatTema='dark';d.dataset.theme='light';}});
   window.addEventListener('afterprint',function(){var d=document.documentElement;if(d.dataset.pechatTema){d.dataset.theme=d.dataset.pechatTema;delete d.dataset.pechatTema;}});
   var summa=U?U.parseAmount(q.get('summa')):null;

@@ -345,6 +345,7 @@ th{font-weight:400;color:var(--muted);width:38%;padding-right:16px}
 <article class="doc" id="doc" hidden></article>
 </main>
 <script src="/js/indeks-vorota.js"></script>
+<script src="/indeks/indeks.js"></script>
 <script src="/js/status-kod.js"></script>
 <script src="/js/pasport-kontragenta.js"></script>
 <script src="/js/chto-provereno.js"></script>
@@ -542,13 +543,14 @@ th{font-weight:400;color:var(--muted);width:38%;padding-right:16px}
   function indeksHtml(r){
     var V=window.IndeksVorota?IndeksVorota.vid(r):{rezhim:'schitaem',polnota:null};
     if(V.rezhim==='ip')return '';
-    if(V.rezhim==='chislo')
-      return '<div class="score"><div class="num">'+V.ball+'<small> из 99</small></div><div><b>Индекс Делоскопа</b><span class="zona">'+esc(V.zona)+'</span>'+
-        '<div class="lbl">Объяснимая оценка признаков по открытым данным, собрано '+V.polnota+'% данных · <a href="/indeks/#metodika">как считаем</a></div>'+
-        '<div class="meter"><i style="left:'+Math.round((V.ball-1)/98*100)+'%"></i></div></div></div>';
+    var pct=V.rezhim==='chislo' && window.DeloskopIndeks && DeloskopIndeks.dolyaShkaly ? DeloskopIndeks.dolyaShkaly(V.ball) : null;
+    if(pct!=null)
+      return '<div class="score"><div class="num">'+pct+'<small>%</small></div><div><b>Индекс Делоскопа</b><span class="zona">'+esc(V.zona)+'</span>'+
+        '<div class="lbl">Объяснимая оценка признаков по открытым данным, собрано '+V.polnota+'% данных · <a href="/indeks/">как читать Индекс</a></div>'+
+        '<div class="meter"><i style="left:'+pct+'%"></i></div></div></div>';
     var t=window.IndeksVorota?IndeksVorota.tekstSchitaem(V):'Пока смотрите вердикт по фактам ниже.';
-    var bar=V.polnota!=null?'<div class="igbar" role="img" aria-label="Собрано '+V.polnota+'% данных, для балла нужно '+V.porog+'%"><i style="width:'+V.polnota+'%"></i><b style="left:'+V.porog+'%"></b></div>':'';
-    return '<div class="score wait" data-indeks="schitaem"><div class="num">Индекс&nbsp;— считаем</div><div><div class="lbl">'+esc(t)+' <a href="/indeks/#metodika">Как считаем</a></div>'+bar+'</div></div>';
+    var bar=V.polnota!=null?'<div class="igbar" role="img" aria-label="Собрано '+V.polnota+'% данных"><i style="width:'+V.polnota+'%"></i></div>':'';
+    return '<div class="score wait" data-indeks="schitaem"><div class="num">Индекс&nbsp;— считаем</div><div><div class="lbl">'+esc(t)+' <a href="/indeks/">Как читать Индекс</a></div>'+bar+'</div></div>';
   }
   function dossierHtml(D){
     var lst=function(a){return '<ul>'+a.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'};

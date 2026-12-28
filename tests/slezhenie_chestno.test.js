@@ -66,7 +66,7 @@ test('писем нет — тексты [Продукт] разд. 3 и [Пра
   const kab = chitat('cabinet.html');
   assert.ok(kab.includes("'Добавили. Статус компании — в списке; обновить — «Проверить».'"));
   assert.ok(!/Сообщим, если/.test(kab));
-  assert.ok(tekst(chitat('indeks/index.html')).includes('а при повторной проверке вы видите причину: «72 → 45'));
+  assert.ok(tekst(chitat('indeks/index.html')).includes('а при повторной проверке вы видите причину: «ФНС отметила адрес как недостоверный»'));
   assert.ok(tekst(chitat('nalogi/nedostovernyj-adres-egryul/index.html')).includes('добавьте его в список слежения в кабинете и перепроверяйте перед оплатой: так вы увидите, когда отметка появится или исчезнет.'));
   for (const f of ['nalogi/priznaki-tehnicheskoj-kompanii/index.html', 'nalogi/svezhest-dannyh-proverki-kontragenta/index.html']) {
     assert.match(tekst(chitat(f)), /в список слежения в ?кабинете и проверяйте перед каждой оплатой\./, f);

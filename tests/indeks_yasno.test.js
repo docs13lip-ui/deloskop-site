@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const K = path.join(__dirname, '..');
 const chitat = (f) => fs.readFileSync(path.join(K, f), 'utf8');
-const TITLE = 'Индекс Делоскопа 1–99: 35 признаков риска компании, открытая методика';
+const TITLE = 'Индекс Делоскопа — как оценить компанию перед сделкой';
 const TEKST = 'Индекс Делоскопа считается по открытым данным и опубликованной методике, а выписку ФНС формирует налоговая по своим сведениям — в том числе по декларациям, которых в открытом доступе нет. Совпадение не обещаем: Индекс — наша оценка, баллы — оценка налоговой.';
 const plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&#8209;/g, '-').replace(/\s+/g, ' ');
 // tipograf-stranic-v1 (18.10): типограф ставит &nbsp; и «115&#8209;ФЗ» в видимом тексте — сверяем слова без учёта пробелов
@@ -18,6 +18,12 @@ test('/indeks/: title, og:title и headline — без номера версии
   assert.ok(h.includes('<meta property="og:title" content="' + TITLE + '">'));
   assert.ok(h.includes('"headline": "' + TITLE + '"'));
   assert.ok(TITLE.length <= 70);
+  const meta = JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const article = meta.find((x) => x['@type'] === 'TechArticle');
+  assert.ok(article && article.description.includes('процент'));
+  assert.ok(h.includes('<meta name="description" content="' + article.description + '">'));
+  assert.ok(h.includes('<meta property="og:description" content="' + article.description + '">'));
+  assert.doesNotMatch(TITLE + article.description, /1–99|веса каждого фактора/);
   assert.ok(!/<title>[^<]*v1\.\d/.test(h), 'версия в title будет врать после правки методики');
 });
 
@@ -55,4 +61,3 @@ test('подстрочник пилюли — единое правило: 13/1,
   assert.match(m[1], /font-variant-numeric:tabular-nums/);
   assert.ok(!/margin-top:-/.test(m[1]));
 });
-

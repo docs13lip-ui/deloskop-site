@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Проверка справочника контрагентов по ИНН списком — Делоскоп</title>
-<meta name="description" content="Загрузите список контрагентов (.xlsx, .csv) или вставьте ИНН — покажем ликвидацию, долги по налогам и другие минусы по ЕГРЮЛ и ФНС. Файл читается в браузере.">
+<meta name="description" content="Проверка до 200 организаций по ИНН. Статус по ЕГРЮЛ и налоговые долги с датой сведений. Файл читается в браузере, для проверки нужны ИНН организаций.">
 <link rel="canonical" href="https://deloskop.ru/proverka-spiska/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Проверка справочника контрагентов — Делоскоп">
-<meta property="og:description" content="До 200 организаций за раз: проблемные — первыми, с датой сведений. На сервер уходят только ИНН организаций.">
+<meta property="og:description" content="Проверка до 200 организаций по ИНН. Статус по ЕГРЮЛ и налоговые долги с датой сведений. Файл читается в браузере, для проверки нужны ИНН организаций.">
 <meta property="og:url" content="https://deloskop.ru/proverka-spiska/">
 <meta property="og:image" content="https://deloskop.ru/oblozhka.png">
 <meta property="og:image:width" content="1200">
@@ -20,7 +20,7 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Делоскоп", "item": "https://deloskop.ru/"}, {"@type": "ListItem", "position": 2, "name": "Проверка справочника контрагентов", "item": "https://deloskop.ru/proverka-spiska/"}]}, {"@context": "https://schema.org", "@type": "WebApplication", "name": "Проверка справочника контрагентов — Делоскоп", "url": "https://deloskop.ru/proverka-spiska/", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "RUB"}, "description": "Проверка списка контрагентов по ИНН: статус и изменения по ЕГРЮЛ, задолженность по налогам и другие минусы по открытым данным ФНС. Файл читается в браузере."}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Делоскоп", "item": "https://deloskop.ru/"}, {"@type": "ListItem", "position": 2, "name": "Проверка справочника контрагентов", "item": "https://deloskop.ru/proverka-spiska/"}]}, {"@context": "https://schema.org", "@type": "WebApplication", "name": "Проверка справочника контрагентов — Делоскоп", "url": "https://deloskop.ru/proverka-spiska/", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "RUB"}, "description": "Проверка до 200 организаций по ИНН. Статус по ЕГРЮЛ и налоговые долги с датой сведений. Файл читается в браузере, для проверки нужны ИНН организаций."}]</script>
 <link rel="stylesheet" href="/css/ds.css">
 <link rel="stylesheet" href="/css/spisok.css">
 <script src="/js/spisok.js" defer></script>
@@ -157,7 +157,7 @@
 <main id="main" class="sp">
 <nav class="sp-crumbs" aria-label="Навигация"><a href="/">Делоскоп</a><span aria-hidden="true">›</span><span>Проверка справочника контрагентов</span></nav>
 <h1>Проверка справочника контрагентов</h1>
-<p class="sp-lid">Загрузите список контрагентов или&nbsp;вставьте ИНН&nbsp;— покажем, у&nbsp;кого из&nbsp;них ликвидация, долги по&nbsp;налогам и&nbsp;другие минусы по&nbsp;ЕГРЮЛ и&nbsp;открытым данным ФНС. Проблемные&nbsp;— первыми.</p>
+<p class="sp-lid">Загрузите список или вставьте ИНН. Сначала покажем, что стоит уточнить у&nbsp;контрагентов. Например, если у&nbsp;компании числился долг, проверьте дату сведений ФНС.</p>
 <div class="sp-forma">
  <label class="sp-drop" id="sp-drop"><b>Перетащите файл со&nbsp;списком</b><span>или нажмите, чтобы выбрать</span><small>.xlsx или&nbsp;.csv со&nbsp;столбцом «ИНН». До&nbsp;200&nbsp;организаций за&nbsp;раз</small><input type="file" id="sp-file" accept=".xlsx,.csv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
  <div class="sp-pole"><label for="sp-tekst">Или вставьте ИНН&nbsp;— по&nbsp;одному в&nbsp;строке</label><textarea id="sp-tekst" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="7707083893&#10;2309085638"></textarea></div>

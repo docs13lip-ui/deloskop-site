@@ -21,12 +21,6 @@
     [1, 'Много признаков риска', 'bad']
   ];
 
-  function chislo(v) {
-    if (typeof v === 'number' && isFinite(v)) return v;
-    if (typeof v === 'string' && /^\s*\d+(?:[.,]\d+)?\s*$/.test(v)) return parseFloat(v.replace(',', '.'));
-    return null;
-  }
-
   function zona(ball) {
     for (var i = 0; i < ZONY.length; i++) if (ball >= ZONY[i][0]) return { nazvanie: ZONY[i][1], ton: ZONY[i][2] };
     return { nazvanie: 'Много признаков риска', ton: 'bad' };
@@ -35,19 +29,12 @@
   // r — ответ /api/check. Возвращает, что показать на месте Индекса.
   function vid(r) {
     r = r || {};
-    var c = r.company || {};
-    var ip = c.kind === 'INDIVIDUAL' || String(c.inn || '').length === 12;
-    var ind = r.indeks;
-    var obj = ind && typeof ind === 'object' ? ind : null;
-    var ball = chislo(obj ? (obj.ball != null ? obj.ball : obj.znachenie) : ind);
-    var polnota = chislo(obj && obj.polnota != null ? obj.polnota : r.polnota);
-    var status = String((obj && obj.status) || r.indeks_status || '');
-    if (polnota != null) polnota = Math.max(0, Math.min(100, Math.round(polnota)));
-
-    if (ip) return { rezhim: 'ip', polnota: null };
-    var mozhno = ball != null && ball >= 1 && ball <= 99 && Math.round(ball) === ball &&
-      polnota != null && polnota >= POROG && status !== 'schitaem';
-    if (!mozhno) return { rezhim: 'schitaem', polnota: polnota, porog: POROG };
+    var k = typeof module === 'object' && module.exports && typeof require === 'function'
+      ? require('../indeks/indeks.js') : typeof window !== 'undefined' && window.DeloskopIndeks;
+    var v = k && k.izServera ? k.izServera(r, POROG) : { ball: null, polnota: null };
+    if (v.ip) return { rezhim: 'ip', polnota: null };
+    if (v.ball == null) return { rezhim: 'schitaem', polnota: v.polnota, porog: POROG };
+    var ball = v.ball, polnota = v.polnota, obj = r.indeks;
     var z = zona(ball);
     return { rezhim: 'chislo', ball: ball, polnota: polnota, zona: z.nazvanie, ton: z.ton,
       versiya: obj && obj.model_version || r.model_version || null };
@@ -55,9 +42,8 @@
 
   // Текст строки «считаем» — одной фразой, без обещаний срока.
   function tekstSchitaem(v) {
-    if (v.polnota != null)
-      return 'Для этой компании собрано ' + v.polnota + '% данных, для балла нужно ' + POROG + '%. Пока смотрите вердикт по\u00a0фактам ниже.';
-    return 'Собираем данные из\u00a0источников. Балл покажем, когда их будет не\u00a0меньше ' + POROG + '%. Пока смотрите вердикт по\u00a0фактам ниже.';
+    return (v.polnota != null ? 'Для этой компании собрано ' + v.polnota + '% данных. ' : '') +
+      'Пока ориентируйтесь на факты ниже. Проверьте даты сведений перед оплатой.';
   }
 
   // Три даты (аудит 27.09, А3): обновление продукта, сведения источников, пересчёт оценки.

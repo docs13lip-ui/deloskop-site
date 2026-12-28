@@ -674,9 +674,9 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
 </style>
 <!-- vizual-v3.0a: стили и скрипты главной — пятью файлами вместо 17 (partials/sborka.json, tests/sobrat_js.py) -->
 <link rel="stylesheet" href="/css/b/ds.40af0caed5.css">
-<link rel="stylesheet" href="/css/b/glavnaya-stil.0a5477a3c1.css">
+<link rel="stylesheet" href="/css/b/glavnaya-stil.02f5a79015.css">
 <script src="/js/b/yadro.bacc2dfefb.js" defer></script>
-<script src="/js/b/glavnaya.22bb7bf7ca.js" defer></script>
+<script src="/js/b/glavnaya.a58f7ec9fd.js" defer></script>
 <link rel="icon" type="image/png" sizes="120x120" href="/favicon-120.png">
 <link rel="alternate" type="application/rss+xml" title="Разборы дел — Делоскоп" href="/praktika/rss.xml">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -963,7 +963,7 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
         <p class="lead">Каждый отчёт отвечает на&nbsp;четыре вопроса&nbsp;— всегда в&nbsp;этом порядке.</p>
       </div>
       <ol class="chetyre__l">
-        <li><span class="chetyre__n" aria-hidden="true">01</span><h3>Что это значит для&nbsp;сделки</h3><p>Итог одной строкой и&nbsp;Индекс 1–99 по&nbsp;<a href="/indeks/">открытой методике</a>. Рядом&nbsp;— разумная предоплата или почему сумму не&nbsp;считаем.</p></li>
+        <li><span class="chetyre__n" aria-hidden="true">01</span><h3>Что это значит для&nbsp;сделки</h3><p>Короткий вывод и&nbsp;<a href="/indeks/">Индекс в&nbsp;процентах</a>, если достаточно данных. Рядом&nbsp;— разумная предоплата или почему сумму не&nbsp;считаем.</p></li>
         <li><span class="chetyre__n" aria-hidden="true">02</span><h3>Насколько полна проверка</h3><p>Сколько групп источников проверено и&nbsp;каких нет. «Не&nbsp;проверяли»&nbsp;— не&nbsp;то&nbsp;же&nbsp;самое, что «не&nbsp;нашли», и&nbsp;мы&nbsp;так и&nbsp;пишем. Плашка стоит сразу под&nbsp;итогом.</p></li>
         <li><span class="chetyre__n" aria-hidden="true">03</span><h3>Что сделать до&nbsp;оплаты</h3><p>Какие документы запросить у&nbsp;поставщика&nbsp;— списком, который можно скопировать. Рядом&nbsp;— сохранить в&nbsp;досье сделки и&nbsp;следить за&nbsp;изменениями.</p></li>
         <li><span class="chetyre__n" aria-hidden="true">04</span><h3>Что нашли</h3><p data-chetyre-daty>Факты из&nbsp;реестров. У&nbsp;каждого&nbsp;— источник и&nbsp;дата: ЕГРЮЛ&nbsp;— на&nbsp;день проверки, отчётность&nbsp;— за&nbsp;2025&nbsp;год, открытые данные ФНС&nbsp;— на&nbsp;01.10.2026.</p></li>
@@ -1217,7 +1217,7 @@ html:not(.rezhim-otcheta) .hero .hero-text>.z3{display:none}
   // Оба тега — async=false: исполняются в порядке вставки (как defer), «primer» всегда раньше «otchet».
   // Сбой сети не блокирует отчёт, но следующий вызов повторяет только неудавшийся пакет.
   // Успешный otchet помним отдельно: после сбоя primer его обработчики нельзя подключать повторно.
-  var PRIMER_JS='/js/b/primer.0853a42333.js', OTCHET_JS='/js/b/otchet.a843626152.js', primerP=null, otchetP=null, moduliP=null;
+  var PRIMER_JS='/js/b/primer.0853a42333.js', OTCHET_JS='/js/b/otchet.813b900a94.js', primerP=null, otchetP=null, moduliP=null;
   function teg(src){return new Promise(function(ok){var s=document.createElement('script');s.src=src;s.async=false;s.onload=function(){ok(true)};s.onerror=function(){ok(false)};document.head.appendChild(s);});}
   function gruzitPrimer(){if(!primerP)primerP=teg(PRIMER_JS).then(function(gotov){if(!gotov)primerP=null;return gotov});return primerP;}
   function gruzitModuli(){if(moduliP)return moduliP;var p=gruzitPrimer();if(!otchetP)otchetP=teg(OTCHET_JS).then(function(gotov){if(!gotov)otchetP=null;return gotov});moduliP=Promise.all([p,otchetP]).then(function(gotovy){if(!gotovy[0]||!gotovy[1])moduliP=null;});return moduliP;}

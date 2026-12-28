@@ -31,8 +31,40 @@
              plyusy: plyusy, plyusy_uchteno: pu, potolok: potolok, vklady: vklady };
   }
 
-  function minus(n) { return (n > 0 ? '+' : '−') + Math.abs(n); }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // Только подпись к уже рассчитанному баллу. Границы уровней остаются в баллах.
+  function dolyaShkaly(n) {
+    return Number.isInteger(n) && n >= 1 && n <= 99 ? Math.round(100 * n / 99) : null;
+  }
+
+  // Один разбор ответа для отчёта, истории, Паспорта и сравнения.
+  // Доля в верхнем поле и явно названный процент имеют разные единицы.
+  function izServera(r, porog) {
+    r = r || {};
+    var c = r.company || {}, v = r.indeks, o = v && typeof v === 'object' ? v : null;
+    var n = o ? (o.znachenie != null ? o.znachenie : o.ball != null ? o.ball : o.value) : v;
+    if (typeof n === 'string' && /^[0-9]{1,2}$/.test(n)) n = +n;
+    function pokrytie(p, dolya) {
+      if (p && typeof p === 'object') { p = p.procent; dolya = false; }
+      if (typeof p === 'string' && /^[0-9]+(?:[.,][0-9]+)?$/.test(p)) p = +p.replace(',', '.');
+      if (typeof p !== 'number' || !isFinite(p) || p < 0 || p > 100) return null;
+      return dolya && p > 0 && p <= 1 ? p * 100 : p;
+    }
+    var upper = pokrytie(r.polnota, true);
+    var p = o && o.polnota != null ? pokrytie(o.polnota, false) : upper;
+    var malo = r.polnota != null && (upper == null || upper < porog);
+    var ip = c.kind === 'INDIVIDUAL' || String(c.inn || '').length === 12;
+    var blocked = !!(r.indeks_stop || (o && o.stop) || [r.indeks_status, o && o.status, o && o.rezhim].some(function (t) {
+      return /^(stop|schitaem|sokr|neizv|ip)$/i.test(String(t || '').trim());
+    }));
+    var missing = ['sudy','fssp'].some(function (k) {
+      var b = r.damia && r.damia[k];
+      return b && b.sostoyanie === 'not_checked';
+    });
+    if (malo) p = upper;
+    if (blocked || ip || missing || /^(LIQUIDATED|LIQUIDATING|BANKRUPT)$/.test(c.status) ||
+        p == null || p < porog || dolyaShkaly(n) == null) n = null;
+    return { ball: n, polnota: p == null || ip ? null : Math.round(p), ip: ip, blocked: blocked, malo: malo };
+  }
 
   var PRESETY = {
     zavod: ['vozrast_10g', 'shtat_10', 'likvidnost_vysokaya', 'goskontrakty', 'iski_est'],
@@ -41,6 +73,14 @@
     ustalaya: ['vozrast_10g', 'ubytok_2_goda', 'chistye_aktivy_minus', 'nedoimka', 'iski_krupnye']
   };
 
+  // Совпадает в калькуляторе примеров и клиентском отчёте.
+  function doOplaty(id) {
+    if (id === 'bankrotstvo') return 'До оплаты проверьте в реестре сведений о банкротстве, какая процедура действует сейчас.';
+    if (id === 'perechen_rfm') return 'Приостановите оплату и сверьте ИНН с актуальным перечнем Росфинмониторинга.';
+    if (id === 'likvidirovana' || id === 'likvidaciya') return 'С оплатой стоит подождать. Проверьте статус компании в свежей выписке из ЕГРЮЛ.';
+    return 'До оплаты уточните статус компании в первоисточнике.';
+  }
+
   function zapustit(doc) {
     var el = doc.getElementById('kalk');
     if (!el) return;
@@ -48,27 +88,33 @@
     var vse = {}; for (var k in m.istochniki) vse[k] = true;
     var box = el.querySelectorAll('input[type=checkbox]');
     var chislo = el.querySelector('[data-k=chislo]'), nazv = el.querySelector('[data-k=uroven]'),
-        tekst = el.querySelector('[data-k=tekst]'), ukaz = el.querySelector('[data-k=ukazatel]'),
-        raskl = el.querySelector('[data-k=rasklad]'), kart = el.querySelector('.k-itog');
+        tekst = el.querySelector('[data-k=tekst]'), info = el.querySelector('[data-k=dolya-info]'),
+        kart = el.querySelector('.k-itog');
+
+    // Закрепляем подсказку на телефоне, только если остаётся место для формы.
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(function () {
+        kart.setAttribute('data-compact', kart.offsetHeight <= 230 ? 'true' : 'false');
+      }).observe(kart);
+    }
 
     function obnovit() {
       var f = {};
       box.forEach(function (b) { f[b.value] = b.checked; });
       var r = rasschitat(m, f, vse);
-      kart.setAttribute('data-ton', r.uroven.ton);
-      if (r.indeks == null) {
-        chislo.textContent = 'Стоп'; nazv.textContent = r.stop.tekst;
-        tekst.textContent = 'Индекс не считаем: с ликвидируемой или банкротящейся компанией работать нельзя.';
-        ukaz.style.left = '0%'; raskl.innerHTML = ''; return;
+      var procent = r.stop || !r.uroven ? null : dolyaShkaly(r.indeks);
+      if (info) info.hidden = procent == null;
+      kart.setAttribute('data-ton', r.uroven ? r.uroven.ton : '');
+      kart.setAttribute('data-bez-balla', procent == null ? 'true' : 'false');
+      if (procent == null) {
+        chislo.textContent = 'Индекс не рассчитан';
+        nazv.textContent = r.stop ? r.stop.tekst : 'Данных для расчёта недостаточно';
+        tekst.textContent = r.stop ? doOplaty(r.stop.id) : 'Сверьте сведения о компании с первоисточниками.';
+        return;
       }
-      chislo.textContent = r.indeks; nazv.textContent = r.uroven.nazvanie; tekst.textContent = r.uroven.tekst;
-      ukaz.style.left = ((r.indeks - 1) / 98 * 100) + '%';
-      var h = '<li><span>База</span><b>' + m.shkala.baza + '</b></li>';
-      r.vklady.forEach(function (v) { h += '<li class="' + (v.vklad < 0 ? 'm' : 'p') + '"><span>' + esc(v.tekst) + '</span><b>' + minus(v.vklad) + '</b></li>'; });
-      if (r.plyusy > r.plyusy_uchteno) h += '<li class="n"><span>Плюсов больше +' + m.plyusy_maksimum + ' не засчитываем</span><b>' + minus(r.plyusy_uchteno - r.plyusy) + '</b></li>';
-      if (r.potolok) h += '<li class="n"><span>Потолок: ' + esc(r.potolok.prichina.toLowerCase()) + '</span><b>≤ ' + r.potolok.znachenie + '</b></li>';
-      h += '<li class="i"><span>Индекс</span><b>' + r.indeks + '</b></li>';
-      raskl.innerHTML = h;
+      chislo.textContent = procent + '%';
+      nazv.textContent = r.uroven.nazvanie;
+      tekst.textContent = r.uroven.tekst;
     }
     box.forEach(function (b) { b.addEventListener('change', obnovit); });
     el.querySelectorAll('[data-preset]').forEach(function (btn) {
@@ -82,7 +128,7 @@
     obnovit();
   }
 
-  var api = { rasschitat: rasschitat, PRESETY: PRESETY };
+  var api = { rasschitat: rasschitat, dolyaShkaly: dolyaShkaly, izServera: izServera, PRESETY: PRESETY, doOplaty: doOplaty };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.DeloskopIndeks = api; if (root.document) { if (document.readyState !== 'loading') zapustit(document); else document.addEventListener('DOMContentLoaded', function () { zapustit(document); }); } }
 })(typeof window !== 'undefined' ? window : this);

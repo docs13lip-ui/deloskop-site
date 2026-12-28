@@ -9,7 +9,7 @@ const O = require('../js/otchet.js');
 const KOREN = path.join(__dirname, '..');
 const chitat = (f) => fs.readFileSync(path.join(KOREN, f), 'utf8');
 
-const r = (over) => Object.assign({ company: { inn: '7736050003', status: 'ACTIVE' }, risk_level: 'low', signals: [] }, over || {});
+const r = (over) => Object.assign({ company: { inn: '0000000001', status: 'ACTIVE' }, risk_level: 'low', signals: [] }, over || {});
 
 test('нет Индекса в ответе — числа нет, пишем «считаем»; ничего не выдумываем', () => {
   assert.strictEqual(O.indeks(r()), null);
@@ -21,12 +21,12 @@ test('нет Индекса в ответе — числа нет, пишем «
 });
 
 test('Индекс из ответа: 1–99, шкала с маркером, уровень без «надёжн» (222-ФЗ)', () => {
-  assert.strictEqual(O.indeks(r({ indeks: 64 })), 64);
-  assert.strictEqual(O.indeks(r({ indeks: { znachenie: 71 } })), 71);
-  for (const bad of [0, 100, -3, 'много', null, NaN]) assert.strictEqual(O.indeks(r({ indeks: bad })), null, String(bad));
-  const h = O.htmlIndeks(r({ indeks: 64 }));
-  assert.match(h, /ot-ix__big n">64</);
-  assert.match(h, /left:64%/);
+  assert.strictEqual(O.indeks(r({ indeks: 64, polnota: 80 })), 64);
+  assert.strictEqual(O.indeks(r({ indeks: { znachenie: 71, polnota: 80 } })), 71);
+  for (const bad of [0, 100, -3, 'много', null, NaN]) assert.strictEqual(O.indeks(r({ indeks: bad, polnota: 80 })), null, String(bad));
+  const h = O.htmlIndeks(r({ indeks: 64, polnota: 80 }));
+  assert.match(h, /ot-ix__big n">65<small>%</);
+  assert.match(h, /left:65%/);
   assert.match(h, /Есть вопросы/);
   assert.deepStrictEqual([99, 70, 69, 50, 49, 30, 29, 1].map((n) => O.uroven(n).t),
     ['Без серьёзных сигналов', 'Без серьёзных сигналов', 'Есть вопросы', 'Есть вопросы', 'Есть серьёзные сигналы', 'Есть серьёзные сигналы', 'Много признаков риска', 'Много признаков риска']);
@@ -42,10 +42,10 @@ test('полоса вывода: цвет по risk_level; одна главна
   assert.strictEqual(a.filter((x) => x.glavnaya).length, 1);
   // dosje-glavnaya-v1: у организации главная — Паспорт / Досье сделки, «Следить» — второй
   assert.strictEqual(a[0].t, 'Паспорт контрагента');
-  assert.strictEqual(a[0].href, '/pasport/kontragent/?inn=7736050003');
+  assert.strictEqual(a[0].href, '/pasport/kontragent/?inn=0000000001');
   assert.strictEqual(a[1].t, 'Следить за компанией');
   assert.strictEqual(a[1].glavnaya, false);
-  assert.strictEqual(O.dejstviya(r({ company: { inn: '770000000012' } })).length, 1, 'ИП — Паспорт не выпускаем');
+  assert.strictEqual(O.dejstviya(r({ company: { inn: '000000000001' } })).length, 1, 'ИП — Паспорт не выпускаем');
   const s = O.dejstviya(r(), true);
   assert.deepStrictEqual(s.map((x) => x.t), ['Следить за своей компанией']);
   const g = O.dejstviya(r(), true, { href: '/nalogi/x/', knopka: 'Как снять недостоверность' });

@@ -79,3 +79,28 @@ test('сохранение из старой формы не переносит 
   assert.equal(z.galki.svereny || z.galki.telefon,false);
   assert.equal(z.rekvIst.length,1);
 });
+
+test('старый модуль не записывает правки при сохранении и перед повторной проверкой', () => {
+  const html = require('node:fs').readFileSync(require.resolve('../pasport/kontragent/index.html'), 'utf8');
+  const bind = html.slice(html.indexOf('var SD_SVYAZANO='), html.indexOf('function pereschitat('));
+  const listeners = {}, actions = [];
+  const note = {focus(){actions.push('focus')}, scrollIntoView(){}, setAttribute(){}};
+  const ctx = {
+    SDK:{mskVremya:()=>"12:00"}, window:{addEventListener(){}},
+    pk:{addEventListener(type, fn){listeners[type]=fn}},
+    document:{querySelector(sel){return sel.includes('data-sd-msg') ? note : null}},
+    sdSchetUstarel:()=>false, sdMsg:t=>{note.textContent=t},
+    sdObnovit:()=>actions.push('render'), sdSohranit:()=>actions.push('save'),
+    sdPovtor:()=>actions.push('repeat')
+  };
+  // Только локальные обработчики. Повторную проверку заменяет счётчик.
+  require('node:vm').runInNewContext(bind+'\nsdSvyazat();', ctx);
+  const press = action => listeners.click({target:{closest:s=>s==='[data-sd-act]' ? {getAttribute:()=>action} : null}});
+  press('save');
+  press('povtor');
+  assert.deepEqual(actions, ['focus','focus']);
+  assert.match(note.textContent, /не сохранены/);
+  ctx.SDK.prinyatRekv=S.prinyatRekv;
+  press('povtor');
+  assert.deepEqual(actions, ['focus','focus','repeat']);
+});

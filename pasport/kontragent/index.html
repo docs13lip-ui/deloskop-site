@@ -349,7 +349,16 @@ td b{font-weight:600}
 @media(prefers-reduced-motion:reduce){#sd-rekv,#sd-rekv *{animation:none!important;transition:none!important}}
 #sd-rekv .sd-g[hidden]{display:none}
 #sd-rekv .btn{min-height:44px;font-size:1rem;max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
-#sd-rekv.sd-pravka form~*,#sd-rekv.sd-pravka #sd-sverka{display:none}
+#sd-rekv.sd-pravka form~*,#sd-rekv.sd-pravka #sd-sverka,#sd.sd-bez-istorii #sd-rekv form~*{display:none}
+#sd.sd-bez-istorii .sd-cover__main{display:block}
+#sd.sd-bez-istorii .sd-ring{display:none}
+#sd.sd-bez-istorii .sd-cover__notice{font-size:1rem;font-weight:600;line-height:1.45;overflow-wrap:anywhere;background:var(--card);color:var(--ink);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+#sd.sd-bez-istorii [data-sd-msg]{font-size:1rem;line-height:1.5;color:var(--ink);background:var(--card);padding:12px 14px;border-left:3px solid var(--accent);overflow-wrap:anywhere}
+#sd.sd-bez-istorii [data-sd-msg]:focus{outline:2px solid var(--ink);outline-offset:3px}
+#sd.sd-bez-istorii .sd-btns .btn{max-width:100%;min-height:44px;height:auto;white-space:normal;overflow-wrap:anywhere}
+#sd.sd-bez-istorii .sd-btns .btn.primary{background:var(--ink);border-color:var(--ink);color:var(--card)}
+#sd.sd-bez-istorii #sd-hran .sd-st{color:var(--ink);font-size:.875rem}
+#sd.sd-bez-istorii .sd-btns .btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .sd-f input:focus,.sd-f textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(18,48,95,.14)}
 .sd-f small{flex-basis:100%;font-size:13px;color:var(--muted)}
 .sd-gs{display:grid;gap:2px;margin-top:6px}
@@ -1159,7 +1168,8 @@ td b{font-weight:600}
     var z=SDK.najti(LS,inn);
     if(z){SD.sohraneno=z;SD.rekvIst=Array.isArray(z.rekvIst)?z.rekvIst:[];SD.galki={svereny:!!z.galki.svereny,telefon:!!z.galki.telefon,dogovor:!!z.galki.dogovor,docs:z.galki.docs||{}};
       SD.rekvTekst=sdRekvTekst(z.rekv);
-      if(SDK.prinyatRekv)SDK.prinyatRekv(SD,SD.rekvTekst); // В старом архиве у неполных данных могли остаться отметки.
+      if(typeof SDK.prinyatRekv==='function')SDK.prinyatRekv(SD,SD.rekvTekst); // В старом архиве у неполных данных могли остаться отметки.
+      else SD.galki.svereny=SD.galki.telefon=false;
       if(z.rekv)SD.rekvKogda='при сохранении '+SDK.mskVremya(z.t);
       (z.otm||[]).forEach(function(o){if(o&&o.ok&&o.razdel&&!OTM[o.razdel])OTM[o.razdel]=o;});
       if(!opts.summa&&z.summa)opts.summa=z.summa;}
@@ -1302,7 +1312,7 @@ td b{font-weight:600}
     PasportObzor.refresh(pk,obzor,state,P.dataRu);
   }
   function sdPrinyat(tekst){
-    if(SDK.prinyatRekv){SDK.prinyatRekv(SD,tekst);return;}
+    if(typeof SDK.prinyatRekv==='function'){SDK.prinyatRekv(SD,tekst);return;}
     // В старой вкладке может остаться предыдущая версия модуля.
     SD.galki.svereny=SD.galki.telefon=false;
     SD.rekvTekst=tekst.slice(0,2000);SD.rekvKogda='';
@@ -1334,7 +1344,28 @@ td b{font-weight:600}
     obzorObnovit(d);
     sdOrbita();sdTilt();sdFin();
     sdNav();
-    SD.posl=d;sdSchetUstarel();
+    SD.posl=d;
+    if(typeof SDK.prinyatRekv!=='function'){
+      sdE.classList.add('sd-bez-istorii');
+      var main=sdE.querySelector('.sd-cover__main');
+      if(main){
+        var notice=document.createElement('p');
+        notice.className='sd-cover__notice';
+        notice.textContent='Открылась старая версия досье. Обновите страницу до ввода новых реквизитов.';
+        main.prepend(notice);
+      }
+      var hran=sdE.querySelector('#sd-hran');
+      if(hran){
+        hran.classList.remove('gotov');
+        hran.querySelector('.sd-n').textContent='6';
+        hran.querySelector('.sd-st').textContent='нужно обновить страницу';
+        var msg=hran.querySelector('[data-sd-msg]');
+        hran.querySelector('.sd-btns').before(msg);
+      }
+      sdOstanovitSverku('Открылась старая версия досье. Запишите правки перед обновлением страницы.');
+      sdMsg('Сохранение недоступно. Запишите свои правки перед обновлением страницы.');
+    }
+    sdSchetUstarel();
   }
   function sdMsg(t){var e=document.querySelector('#sd [data-sd-msg]');if(e)e.textContent=t;}
   // Не возвращаем прежние отметки поверх другого счёта из соседней вкладки.
@@ -1343,19 +1374,22 @@ td b{font-weight:600}
     var z=SDK.najti(LS,SD.posl.inn),old=SD.sohraneno;
     if(sdRekvTekst(z&&z.rekv)===sdRekvTekst(old&&old.rekv)&&
        JSON.stringify(z&&z.rekvIst||[])===JSON.stringify(old&&old.rekvIst||[]))return false;
+    sdOstanovitSverku('Сохранённые реквизиты изменились. Откройте досье заново, чтобы сверить текущий счёт.');
+    sdMsg('Правки не сохранены. Откройте досье заново.');
+    return true;
+  }
+  function sdOstanovitSverku(tekst){
     var step=document.getElementById('sd-rekv');
     if(step){
       step.classList.remove('gotov');
       step.querySelector('.sd-n').textContent='3';
       step.querySelector('.sd-st').textContent='нужна сверка';
       var note=step.querySelector('#sd-sverka')||document.createElement('p');
-      note.id='sd-sverka';note.setAttribute('role','status');
+      note.id='sd-sverka';note.setAttribute('role','status');note.tabIndex=-1;
       step.querySelector('h4').after(note);step.classList.remove('sd-pravka');
-      note.textContent='Сохранённые реквизиты изменились. Откройте досье заново, чтобы сверить текущий счёт.';
+      note.textContent=tekst;
       step.querySelectorAll('.sd-g').forEach(function(g){g.querySelector('input').checked=false;g.hidden=true;});
     }
-    sdMsg('Правки не сохранены. Откройте досье заново.');
-    return true;
   }
   function sdSohranit(){
     var d=sdVvod()?sdDannye():(SD.posl||sdDannye());if(!d)return false;
@@ -1417,6 +1451,13 @@ td b{font-weight:600}
       if((a==='save'||a==='povtor'||a==='del')&&sdSchetUstarel())return;
       var pole=document.querySelector('#sd [name=sd_rekv]');
       if((a==='save'||a==='povtor')&&pole&&!pole.reportValidity())return;
+      // Старый модуль не сохраняет историю сверки. Повторная проверка тоже пишет досье.
+      if((a==='save'||a==='povtor')&&typeof SDK.prinyatRekv!=='function'){
+        sdMsg('Правки не сохранены. Запишите их перед обновлением страницы.');
+        var msg=document.querySelector('#sd [data-sd-msg]');
+        if(msg){msg.tabIndex=-1;msg.focus({preventScroll:true});msg.scrollIntoView({block:'center',behavior:'instant'});}
+        return;
+      }
       if(a==='save'){var ok=sdSohranit();sdObnovit();sdMsg(ok?'Досье сохранено на этом устройстве '+SDK.mskVremya(Date.now())+'.':'Браузер не дал сохранить (приватный режим или запрет хранилища). Сохраните PDF — кнопка наверху.');return;}
       if(a==='del'){SDK.udalit(LS,TEK.p.meta.inn);SD.sohraneno=null;SD.rekvIst=[];sdObnovit();sdMsg('Удалили с этого устройства.');return;}
       if(a==='povtor')sdPovtor(b);

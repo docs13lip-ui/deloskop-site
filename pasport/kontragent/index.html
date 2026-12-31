@@ -341,6 +341,24 @@ td b{font-weight:600}
 .sd-f .sd-w100{flex-basis:100%}
 .sd-f input[type=text],.sd-f textarea{font:inherit;font-size:17px;color:var(--ink);padding:10px 12px;border:1px solid #D8D1BE;border-radius:10px;background:var(--card);width:100%;box-sizing:border-box;min-width:0;font-variant-numeric:tabular-nums;transition:border-color .2s,box-shadow .2s}
 .sd-f textarea{resize:vertical}
+#sd-sverka{padding:12px 14px;margin:0 0 10px;border-left:3px solid var(--accent);background:var(--card);color:var(--ink);font-size:1rem;line-height:1.5;scroll-margin-top:130px;overflow-wrap:anywhere}
+#sd-rekv :is(summary,button,#sd-sverka):focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#sd-rekv .sd-ist-otm{margin-bottom:12px;font-size:.94rem;color:var(--ink2);overflow-wrap:anywhere}
+#sd-rekv summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#sd-rekv .sd-st{color:var(--ink);font-size:.875rem;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){#sd-rekv,#sd-rekv *{animation:none!important;transition:none!important}}
+#sd-rekv .sd-g[hidden]{display:none}
+#sd-rekv .btn{min-height:44px;font-size:1rem;max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
+#sd-rekv.sd-pravka form~*,#sd-rekv.sd-pravka #sd-sverka,#sd.sd-bez-istorii #sd-rekv form~*{display:none}
+#sd.sd-bez-istorii .sd-cover__main{display:block}
+#sd.sd-bez-istorii .sd-ring{display:none}
+#sd.sd-bez-istorii .sd-cover__notice{font-size:1rem;font-weight:600;line-height:1.45;overflow-wrap:anywhere;background:var(--card);color:var(--ink);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+#sd.sd-bez-istorii [data-sd-msg]{font-size:1rem;line-height:1.5;color:var(--ink);background:var(--card);padding:12px 14px;border-left:3px solid var(--accent);overflow-wrap:anywhere}
+#sd.sd-bez-istorii [data-sd-msg]:focus{outline:2px solid var(--ink);outline-offset:3px}
+#sd.sd-bez-istorii .sd-btns .btn{max-width:100%;min-height:44px;height:auto;white-space:normal;overflow-wrap:anywhere}
+#sd.sd-bez-istorii .sd-btns .btn.primary{background:var(--ink);border-color:var(--ink);color:var(--card)}
+#sd.sd-bez-istorii #sd-hran .sd-st{color:var(--ink);font-size:.875rem}
+#sd.sd-bez-istorii .sd-btns .btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .sd-f input:focus,.sd-f textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(18,48,95,.14)}
 .sd-f small{flex-basis:100%;font-size:13px;color:var(--muted)}
 .sd-gs{display:grid;gap:2px;margin-top:6px}
@@ -1148,13 +1166,16 @@ td b{font-weight:600}
     if(!SDK)return;
     var inn=String(r&&r.company&&r.company.inn||'');
     var z=SDK.najti(LS,inn);
-    if(z){SD.sohraneno=z;SD.galki={svereny:!!z.galki.svereny,telefon:!!z.galki.telefon,dogovor:!!z.galki.dogovor,docs:z.galki.docs||{}};
-      if(z.rekv){SD.rekvTekst=sdRekvTekst(z.rekv);SD.rekvKogda='при сохранении '+SDK.mskVremya(z.t);}
+    if(z){SD.sohraneno=z;SD.rekvIst=Array.isArray(z.rekvIst)?z.rekvIst:[];SD.galki={svereny:!!z.galki.svereny,telefon:!!z.galki.telefon,dogovor:!!z.galki.dogovor,docs:z.galki.docs||{}};
+      SD.rekvTekst=sdRekvTekst(z.rekv);
+      if(typeof SDK.prinyatRekv==='function')SDK.prinyatRekv(SD,SD.rekvTekst); // В старом архиве у неполных данных могли остаться отметки.
+      else SD.galki.svereny=SD.galki.telefon=false;
+      if(z.rekv)SD.rekvKogda='при сохранении '+SDK.mskVremya(z.t);
       (z.otm||[]).forEach(function(o){if(o&&o.ok&&o.razdel&&!OTM[o.razdel])OTM[o.razdel]=o;});
       if(!opts.summa&&z.summa)opts.summa=z.summa;}
     // из «Проверь счёт»: реквизиты и сумма счёта — через sessionStorage этой вкладки, не через адресную строку
     var vh=null;try{vh=JSON.parse(sessionStorage.getItem('dlk_sdelka_vhod')||'null');sessionStorage.removeItem('dlk_sdelka_vhod');}catch(_){vh=null}
-    if(vh&&String(vh.inn||'')===inn){if(vh.rekv){SD.rekvTekst=sdRekvTekst(vh.rekv);SD.rekvKogda='';}if(!opts.summa&&vh.summa>0)opts.summa=vh.summa;}
+    if(vh&&String(vh.inn||'')===inn){if(vh.rekv)sdPrinyat(sdRekvTekst(vh.rekv));if(!opts.summa&&vh.summa>0)opts.summa=vh.summa;}
   }
   var SD_FAKTY=['rekvizity','finansy','nalogi','sudy','scheta','pristavy','stoplisty'];
   function sdFakty(p){
@@ -1290,12 +1311,28 @@ td b{font-weight:600}
     })});
     PasportObzor.refresh(pk,obzor,state,P.dataRu);
   }
+  function sdPrinyat(tekst){
+    if(typeof SDK.prinyatRekv==='function'){SDK.prinyatRekv(SD,tekst);return;}
+    // В старой вкладке может остаться предыдущая версия модуля.
+    SD.galki.svereny=SD.galki.telefon=false;
+    SD.rekvTekst=tekst.slice(0,2000);SD.rekvKogda='';
+  }
+  function sdVvod(){
+    var pole=document.querySelector('#sd-rekv [name=sd_rekv]');
+    if(!pole||pole.value.length>2000||pole.value===SD.rekvTekst)return false;
+    sdPrinyat(pole.value);
+    return true;
+  }
   function sdObnovit(fokus){
+    // Изменение другого пункта не должно затирать слишком длинный черновик.
+    var pole=document.querySelector('#sd-rekv [name=sd_rekv]');
+    if(pole&&!pole.validity.valid)return;
+    sdVvod();
     var mesto=document.getElementById('sd')||document.getElementById('sd-mesto');if(!mesto||!SDK)return;
     var d=sdDannye();if(!d)return;
     var m=TEK.p.meta;sdKesh();var pervyj=!document.getElementById('sd');
     mesto.outerHTML=SDK.html({r:d.r,nomer:d.r.report_id||id,dengi:SD.dg,nagruzka:SD.ng,realnost:SD.rl,svyazi:SD.svz,svyaziNajdeno:SD.najdeno,nazvanie:m.nazvanie,inn:d.inn,summa:d.summa,svedeniyaNa:vremya(m.sformirovan),sobrano:SDK.mskVremya(Date.now()),
-      it:d.it,ned:d.ned,pr:d.pr,rekv:d.rk,rekvTekst:SD.rekvTekst,rekvKogda:SD.rekvKogda,galki:SD.galki,docs:d.v.docs,pvBaza:!!(d.v.predvaritelno&&d.v.predvaritelno.baza),
+      it:d.it,ned:d.ned,pr:d.pr,rekv:d.rk,rekvTekst:SD.rekvTekst,rekvKogda:SD.rekvKogda,rekvIst:SD.rekvIst,galki:SD.galki,docs:d.v.docs,pvBaza:!!(d.v.predvaritelno&&d.v.predvaritelno.baza),
       fakty:sdFakty(TEK.p),sohraneno:SD.sohraneno,izm:d.izm,svezh:SDK.svezhest(d.r.checked_at),napomnit:demo?null:SDK.napominanie(d.r,d.summa),delopis:d.delopis});
     // «Решение о сделке»: «Платить» при незакрытом досье — предупреждение на экране и в PDF
     var w=document.getElementById('rs-w');
@@ -1308,11 +1345,55 @@ td b{font-weight:600}
     sdOrbita();sdTilt();sdFin();
     sdNav();
     SD.posl=d;
+    if(typeof SDK.prinyatRekv!=='function'){
+      sdE.classList.add('sd-bez-istorii');
+      var main=sdE.querySelector('.sd-cover__main');
+      if(main){
+        var notice=document.createElement('p');
+        notice.className='sd-cover__notice';
+        notice.textContent='Открылась старая версия досье. Обновите страницу до ввода новых реквизитов.';
+        main.prepend(notice);
+      }
+      var hran=sdE.querySelector('#sd-hran');
+      if(hran){
+        hran.classList.remove('gotov');
+        hran.querySelector('.sd-n').textContent='6';
+        hran.querySelector('.sd-st').textContent='нужно обновить страницу';
+        var msg=hran.querySelector('[data-sd-msg]');
+        hran.querySelector('.sd-btns').before(msg);
+      }
+      sdOstanovitSverku('Открылась старая версия досье. Запишите правки перед обновлением страницы.');
+      sdMsg('Сохранение недоступно. Запишите свои правки перед обновлением страницы.');
+    }
+    sdSchetUstarel();
   }
   function sdMsg(t){var e=document.querySelector('#sd [data-sd-msg]');if(e)e.textContent=t;}
+  // Не возвращаем прежние отметки поверх другого счёта из соседней вкладки.
+  function sdSchetUstarel(){
+    if(!SDK||!SD.posl||!LS)return false;
+    var z=SDK.najti(LS,SD.posl.inn),old=SD.sohraneno;
+    if(sdRekvTekst(z&&z.rekv)===sdRekvTekst(old&&old.rekv)&&
+       JSON.stringify(z&&z.rekvIst||[])===JSON.stringify(old&&old.rekvIst||[]))return false;
+    sdOstanovitSverku('Сохранённые реквизиты изменились. Откройте досье заново, чтобы сверить текущий счёт.');
+    sdMsg('Правки не сохранены. Откройте досье заново.');
+    return true;
+  }
+  function sdOstanovitSverku(tekst){
+    var step=document.getElementById('sd-rekv');
+    if(step){
+      step.classList.remove('gotov');
+      step.querySelector('.sd-n').textContent='3';
+      step.querySelector('.sd-st').textContent='нужна сверка';
+      var note=step.querySelector('#sd-sverka')||document.createElement('p');
+      note.id='sd-sverka';note.setAttribute('role','status');note.tabIndex=-1;
+      step.querySelector('h4').after(note);step.classList.remove('sd-pravka');
+      note.textContent=tekst;
+      step.querySelectorAll('.sd-g').forEach(function(g){g.querySelector('input').checked=false;g.hidden=true;});
+    }
+  }
   function sdSohranit(){
-    var d=SD.posl||sdDannye();if(!d)return false;
-    var z=SDK.sohranit(LS,{inn:d.inn,nazvanie:TEK.p.meta.nazvanie,id:d.r.report_id||id,summa:d.summa,rekv:d.rk.vvedeny?d.rk.vvod:null,galki:SD.galki,
+    var d=sdVvod()?sdDannye():(SD.posl||sdDannye());if(!d)return false;
+    var z=SDK.sohranit(LS,{inn:d.inn,nazvanie:TEK.p.meta.nazvanie,id:d.r.report_id||id,summa:d.summa,rekv:d.rk.vvedeny?d.rk.vvod:null,rekvIst:SD.rekvIst,galki:SD.galki,
       otm:Object.keys(OTM).map(function(k){return OTM[k]}),snimok:d.sn});
     if(z)SD.sohraneno=z;
     return !!z;
@@ -1334,10 +1415,27 @@ td b{font-weight:600}
   var SD_SVYAZANO=false;
   function sdSvyazat(){
     if(SD_SVYAZANO||!SDK)return;SD_SVYAZANO=true;
+    window.addEventListener('storage',function(e){if(e.key===SDK.KEY||e.key===null)sdSchetUstarel();});
+    window.addEventListener('pageshow',function(e){if(e.persisted)sdSchetUstarel();});
+    pk.addEventListener('input',function(e){
+      if(e.target.name!=='sd_rekv')return;
+      var step=e.target.closest('#sd-rekv');if(!step)return;
+      e.target.setCustomValidity(e.target.value.length>2000?'Текст длиннее 2 000 знаков. Оставьте ИНН, БИК и номер счёта получателя.':'');
+      if(!step.classList.contains('sd-pravka')&&sdSchetUstarel())return;
+      step.classList.add('sd-pravka');step.classList.remove('gotov');
+      step.querySelector('.sd-n').textContent='3';
+      step.querySelector('.sd-st').textContent='есть правки';
+      sdMsg('Реквизиты изменены. Правки ещё не сохранены.');
+    });
     pk.addEventListener('submit',function(e){
       var f=e.target;if(!f.closest||!f.closest('#sd'))return;e.preventDefault();
       if(f.getAttribute('data-sd')==='summa'){var v=U.parseAmount(f.sd_summa.value);pereschitat(v||null,TEK.opts.rezhim);location.hash='sd';return;}
-      if(f.getAttribute('data-sd')==='rekv'){SD.rekvTekst=String(f.sd_rekv.value||'').slice(0,2000);SD.rekvKogda='';sdObnovit();var a=document.querySelector('#sd-rekv .sd-acc');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest'});}
+      if(f.getAttribute('data-sd')==='rekv'){
+        sdObnovit();
+        var a=document.getElementById('sd-sverka');
+        if(a){a.focus({preventScroll:true});a.scrollIntoView({block:'start'});}
+        else {a=document.querySelector('#sd-rekv .sd-acc');if(a)a.scrollIntoView({block:'nearest'});}
+      }
     });
     pk.addEventListener('change',function(e){
       var t=e.target;if(!t||!t.name)return;
@@ -1350,8 +1448,18 @@ td b{font-weight:600}
       var nb=e.target.closest&&e.target.closest('[data-sd-najti]');if(nb){sdNajti(nb.getAttribute('data-sd-najti'),nb);return;}
       var b=e.target.closest&&e.target.closest('[data-sd-act]');if(!b)return;
       var a=b.getAttribute('data-sd-act');
+      if((a==='save'||a==='povtor'||a==='del')&&sdSchetUstarel())return;
+      var pole=document.querySelector('#sd [name=sd_rekv]');
+      if((a==='save'||a==='povtor')&&pole&&!pole.reportValidity())return;
+      // Старый модуль не сохраняет историю сверки. Повторная проверка тоже пишет досье.
+      if((a==='save'||a==='povtor')&&typeof SDK.prinyatRekv!=='function'){
+        sdMsg('Правки не сохранены. Запишите их перед обновлением страницы.');
+        var msg=document.querySelector('#sd [data-sd-msg]');
+        if(msg){msg.tabIndex=-1;msg.focus({preventScroll:true});msg.scrollIntoView({block:'center',behavior:'instant'});}
+        return;
+      }
       if(a==='save'){var ok=sdSohranit();sdObnovit();sdMsg(ok?'Досье сохранено на этом устройстве '+SDK.mskVremya(Date.now())+'.':'Браузер не дал сохранить (приватный режим или запрет хранилища). Сохраните PDF — кнопка наверху.');return;}
-      if(a==='del'){SDK.udalit(LS,TEK.p.meta.inn);SD.sohraneno=null;sdObnovit();sdMsg('Удалили с этого устройства.');return;}
+      if(a==='del'){SDK.udalit(LS,TEK.p.meta.inn);SD.sohraneno=null;SD.rekvIst=[];sdObnovit();sdMsg('Удалили с этого устройства.');return;}
       if(a==='povtor')sdPovtor(b);
       if(a==='ics'){var d=SD.posl||sdDannye(),n=d&&SDK.napominanie(d.r,d.summa);if(!n||!window.Perepoverit)return;try{Perepoverit.skachat(document,n)}catch(x){}try{if(window.dlkGoal)dlkGoal('sdelka_ics')}catch(x){}b.textContent='Файл календаря скачан';sdMsg('Событие на '+n['do']+' — в файле календаря. Откройте его: напоминание придёт за день, ссылка ведёт в это досье.');}
     });

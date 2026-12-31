@@ -62,8 +62,15 @@
     var c = r && r.company || {}, inn = cifry(c.inn), tekst = typeof vvod === 'string' ? vvod : '';
     var d = typeof vvod === 'string' ? (S ? S.razobrat(vvod) : {}) : (vvod || {});
     d = { inn: d.inn ? cifry(d.inn) : null, bik: d.bik ? cifry(d.bik) : null, acc: d.acc ? cifry(d.acc) : null, ks: d.ks || null };
+    // Один номер может повторяться. Корреспондентский счёт (301…) не является вторым расчётным.
+    var nomera = tekst.replace(/(\d)[ \t\u00a0]+(?=\d)/g, '$1').match(/\d+/g) || [];
+    // В таблице за номером может идти сумма. После удаления пробелов они сливаются.
+    nomera = nomera.concat(tekst.match(/\d+/g) || []);
+    var neskolko = !!d.acc && nomera.some(function (n) { return n.length === 20 && !/^301/.test(n) && n !== d.acc; });
+    if (neskolko) d.acc = null;
     var vvedeny = !!(d.bik || d.acc);
     var out = { vvod: d, vvedeny: vvedeny, stroki: [], oshibka: false, priostanovka: false };
+    if (neskolko) out.neskolko = true;
     if (!vvedeny) return out;
     // ИНН получателя: в счёте бывают оба ИНН (покупателя и поставщика) — ищем ИНН проверенной компании во всём тексте
     var vTekste = inn && tekst && cifry(tekst.replace(/(\d)\s+(?=\d)/g, '$1')).indexOf(inn) >= 0 && new RegExp('(^|\\D)' + inn + '(\\D|$)').test(tekst.replace(/(\d)\s+(?=\d)/g, '$1'));
@@ -93,6 +100,43 @@
     out.oshibka = out.stroki.some(function (x) { return x.cls === 'is-bad'; });
     out.priostanovka = out.stroki.some(function (x) { return x.cls === 'is-high'; });
     return out;
+  }
+
+  // Храним только дату, типы полей и снятые отметки. Текст письма и прежние номера не нужны.
+  function istoriyaRekv(a) {
+    return (Array.isArray(a) ? a : []).filter(function (x) {
+      return x && Number.isFinite(x.t) && Array.isArray(x.polya) && (x.svereny || x.telefon);
+    }).slice(-20).map(function (x) {
+      return {t: x.t, svereny: !!x.svereny, telefon: !!x.telefon,
+        polya: ['inn','bik','acc'].filter(function (k) { return x.polya.includes(k); })};
+    });
+  }
+  function snyatOtmetki(sd, old, next) {
+    var g = sd.galki;
+    var polya = ['inn','bik','acc'].filter(function (k) { return !next[k] || next[k] !== old[k]; });
+    if (polya.length && (g.svereny || g.telefon)) {
+      sd.rekvIst = istoriyaRekv(sd.rekvIst).concat({t: Date.now(), polya: polya, svereny: !!g.svereny, telefon: !!g.telefon}).slice(-20);
+      g.svereny = g.telefon = false;
+    }
+  }
+  function prinyatRekv(sd, tekst) {
+    if (String(tekst || '').length > 2000) return false;
+    tekst = String(tekst || '').replace(/[\u2009\u202f]/g, ' ');
+    snyatOtmetki(sd, rekvizity(sd.rekvTekst).vvod, rekvizity(tekst).vvod);
+    sd.rekvTekst = tekst;
+    sd.rekvKogda = '';
+  }
+  function podskazkaRekv(o, rk) {
+    var d = rk.vvod || {}, g = o.galki || {}, a = istoriyaRekv(o.rekvIst), x = a[a.length - 1];
+    if (rk.neskolko) return 'В тексте разные расчётные счета. Уточните у поставщика, какой номер оставить.';
+    if (!rk.vvedeny && !x && !o.rekvTekst) return '';
+    if (!d.acc || !d.bik || !d.inn) {
+      var pole = !d.acc ? 'номер счёта' : !d.bik ? 'БИК' : 'ИНН получателя';
+      return 'Не удалось определить ' + pole + '. Уточните его у поставщика.';
+    }
+    if (!x || g.svereny || g.telefon) return '';
+    var poleIzm = x.polya.length === 1 ? {acc:'номер счёта', bik:'БИК', inn:'ИНН получателя'}[x.polya[0]] : '';
+    return 'Прежние отметки сняты. Сверьте ' + (poleIzm || 'реквизиты') + ' с договором.';
   }
 
   // ---------- 4. Чего не хватает ----------
@@ -270,7 +314,20 @@
       otm: (d.otm || []).filter(function (o) { return o && o.ok; }).slice(0, 20),
       snimok: d.snimok || null, t: seichas == null ? Date.now() : +seichas
     };
-    var a = chitat(ls).filter(function (x) { return x.inn !== z.inn; });
+    var records = chitat(ls), ist = istoriyaRekv(d.rekvIst);
+    if (ist.length) z.rekvIst = ist;
+    if (!('rekvIst' in d)) {
+      // Страница из кэша не передаёт историю. Сохранение не должно возвращать прежние отметки.
+      var prev = records.find(function (x) { return x.inn === z.inn; });
+      if (prev) {
+        z.rekvIst = istoriyaRekv(prev.rekvIst);
+        snyatOtmetki(z, prev.rekv || {}, z.rekv || {});
+        // Повторное нажатие в старой вкладке не заменяет новую сверку.
+        z.galki.svereny = z.galki.svereny && !!(prev.galki && prev.galki.svereny);
+        z.galki.telefon = z.galki.telefon && !!(prev.galki && prev.galki.telefon);
+      }
+    }
+    var a = records.filter(function (x) { return x.inn !== z.inn; });
     a.unshift(z);
     return pisat(ls, a.slice(0, MAX)) ? z : false;
   }
@@ -786,7 +843,9 @@
     var it = o.it || {}, ned = o.ned || [], pr = o.pr || [], rk = o.rekv || {}, g = o.galki || {}, dg = g.docs || {}, U = modul('Usloviya', './usloviya.js');
     var po = {}; ned.forEach(function (x) { (po[x.gruppa] = po[x.gruppa] || []).push(x); });
     var docs = o.docs || [], s = o.sohraneno;
-    var G = [o.summa > 0, !(po.fakty || []).length, rk.vvedeny && !rk.oshibka && !rk.priostanovka && !(po.rekvizity || []).length, !ned.length && !pr.length,
+    var starayaStranica = s && !('rekvIst' in o) && (g.svereny || g.telefon);
+    var polnye = !starayaStranica && rk.vvedeny && rk.vvod && rk.vvod.acc && rk.vvod.inn && rk.vvod.bik;
+    var G = [o.summa > 0, !(po.fakty || []).length, polnye && !rk.oshibka && !rk.priostanovka && !(po.rekvizity || []).length, !ned.length && !pr.length,
       !(po.dokumenty || []).length && !ned.some(function (x) { return x.k === 'vyruchka'; }), !!s && !(o.izm && o.izm.length) && !(o.svezh && o.svezh.staroe)];
     var gotovo = G.filter(Boolean).length, kod = it.kod || 'predv';
     var h = '<section class="sd" id="sd" aria-labelledby="sd-h">' +
@@ -817,13 +876,19 @@
       return '<li class="' + esc(x.cls) + '"><span class="m ' + mk[0] + '" role="img" aria-label="' + esc(mk[1]) + '"></span><div><b>' + nb(x.nazv) + '</b> <span class="sd-v">' + nb(x.verdikt) + '</span>' +
         '<small>' + nb(x.meta) + (x.ssylka ? ' <a href="' + esc(x.ssylka.href) + '" target="_blank" rel="noopener nofollow">' + esc(x.ssylka.text) + '</a>' : '') + '</small></div></li>';
     }).join('');
+    var podskazka = podskazkaRekv(o, rk), ist = istoriyaRekv(o.rekvIst);
+    if (starayaStranica) podskazka = 'Обновите страницу, чтобы сверить реквизиты по текущей версии счёта.';
     h += shag(3, 'sd-rekv', 'Реквизиты для оплаты', G[2],
+      (podskazka ? '<p id="sd-sverka" role="status" tabindex="-1">' + esc(podskazka) + '</p>' : '') +
+      (ist.length ? '<details class="sd-ist-otm"><summary>История отметок</summary><ul>' + ist.reverse().map(function (x) {
+        return '<li>' + esc(mskVremya(x.t)) + ' · Сняты отметки: ' + [x.svereny && 'сверка с договором', x.telefon && 'звонок поставщику'].filter(Boolean).join(', ') + '.</li>';
+      }).join('') + '</ul></details>' : '') +
       '<form class="sd-f noprint" data-sd="rekv" onsubmit="return false"><label class="sd-w100">Реквизиты из счёта или письма<textarea name="sd_rekv" rows="3" autocomplete="off" spellcheck="false" placeholder="ИНН 7700000000, р/с 40702…, БИК 04…">' + esc(o.rekvTekst || '') + '</textarea></label>' +
         '<button class="btn" type="submit">Сверить реквизиты</button><small>Сверяем в вашем браузере — реквизиты никуда не отправляются. Счёт целиком (PDF) — в <a href="/proverit-schet/">«Проверь счёт»</a>.</small></form>' +
-      (rk.vvedeny ? '<p class="sd-p">ИНН ' + esc(rk.vvod.inn || '—') + ' · БИК ' + esc(rk.vvod.bik || '—') + ' · счёт ' + esc(rk.vvod.acc || '—') + ' — сверено ' + esc(o.rekvKogda || o.sobrano || '') + '</p><ul class="sd-acc">' + rRows + '</ul>' +
-        galka('svereny', g.svereny, 'Сверили банк, БИК и номер счёта с договором или карточкой за подписью директора') +
-        galka('telefon', g.telefon, 'Подтвердили реквизиты у поставщика по телефону из договора или с сайта — не из письма со счётом') : ''),
-      rk.oshibka ? 'ошибка в реквизитах' : rk.vvedeny ? 'нужны отметки' : 'не сверены');
+      (rk.vvedeny ? '<p class="sd-p">ИНН ' + esc(rk.vvod.inn || '—') + ' · БИК ' + esc(rk.vvod.bik || '—') + ' · счёт ' + esc(rk.vvod.acc || '—') + ' · ' + esc(o.rekvKogda || o.sobrano || '') + '</p><ul class="sd-acc">' + rRows + '</ul>' +
+        (polnye ? galka('svereny', g.svereny, 'Сверили банк, БИК и номер счёта с договором или карточкой за подписью директора') +
+        galka('telefon', g.telefon, 'Подтвердили реквизиты у поставщика по телефону из договора или с сайта — не из письма со счётом') : '') : ''),
+      podskazka ? 'нужна сверка' : rk.oshibka ? 'ошибка в реквизитах' : rk.vvedeny ? 'нужны отметки' : 'не сверены');
     // 4. Чего не хватает
     h += shag(4, 'sd-ned', 'Чего не хватает', G[3],
       (pr.length ? '<ul class="sd-pr">' + pr.map(function (x) { return '<li><b>' + nb(x.t) + '</b>' + (x.kak ? '<small>' + nb(x.kak) + '</small>' : '') + '</li>'; }).join('') + '</ul>' : '') +
@@ -864,7 +929,7 @@
 
   return {
     VERSIYA: VERSIYA, KEY: KEY, MAX: MAX, KLYUCH: KLYUCH, OGOVORKA: OGOVORKA, OGOVORKA_OTM: OGOVORKA_OTM, STARYJ_DNEJ: STARYJ_DNEJ,
-    rekvizity: rekvizity, nedostaet: nedostaet, problemy: problemy, itog: itog, otmetkiZakazchika: otmetkiZakazchika, delopisSsylka: delopisSsylka,
+    prinyatRekv: prinyatRekv, rekvizity: rekvizity, nedostaet: nedostaet, problemy: problemy, itog: itog, otmetkiZakazchika: otmetkiZakazchika, delopisSsylka: delopisSsylka,
     snimok: snimok, sravnit: sravnit, svezhest: svezhest, napominanie: napominanie, spisok: spisok, najti: najti, sohranit: sohranit, udalit: udalit,
     mskData: mskData, mskVremya: mskVremya, html: html, spisokHtml: spisokHtml, esc: esc, realnost: realnost, svyazi: svyazi, obshchijAdres: obshchijAdres, adresKlyuch: adresKlyuch, kratko: kratko, zaprosImeni: zaprosImeni, kratkoGraf: kratkoGraf, svyaziDop: svyaziDop, dengi: dengi, dengiSvg: dengiSvg, dengiGod: dengiGod, dengiHtml: dengiHtml, rubIz: rubIz, krupno: krupno, istochniki: istochniki
   };

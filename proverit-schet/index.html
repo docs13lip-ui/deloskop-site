@@ -72,6 +72,8 @@ footer a{color:var(--muted)}
 .tool .go{margin-top:12px;min-height:52px;width:100%;border:0;border-radius:16px;background:var(--accent);color:#fff;font:inherit;font-weight:600;font-size:17px;cursor:pointer}
 .tool .go:hover{background:var(--accent-hover)}
 #msg{min-height:22px;font-size:15px;color:var(--muted);margin-top:10px}
+.tool :is(.drop,.go,#vernut){overflow-wrap:anywhere}
+#msg:not(:empty){color:var(--ink);font-size:1rem;line-height:1.5;overflow-wrap:anywhere}
 #vernut{min-height:44px;background:transparent;color:var(--accent);border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer}
 .priv{font-size:15px;color:var(--muted);margin:12px 0 0}
 #out{margin-top:22px}
@@ -353,10 +355,33 @@ function parse(raw){
   m=t.match(/БИК[^\d]{0,12}(\d{9})(?!\d)/i)||j.match(/БИК[^\d]{0,12}(\d{9})(?!\d)/i)||t.match(/(?:^|\D)(04\d{7})(?!\d)/)||j.match(/(?:^|\D)(04\d{7})(?!\d)/);
   if(m)r.bik=m[1];
   function all20(s){var a=[],mm,rr=/(?:^|\D)(\d{20})(?!\d)/g;while((mm=rr.exec(s)))a.push(mm[1]);return a}
-  var accs=all20(t);if(!accs.length)accs=all20(j);
+  // Явно подписанный УИН не является расчётным счётом.
+  var fields=' '+t.replace(/(^|[^а-яёa-z])УИН[ :№]*\d(?: ?\d){19}(?!\d)/gi,'$1 ');
+  var accs=all20(fields),blocks=fields.match(/\d+(?: \d+)*/g)||[],joined=[];
+  blocks.forEach(function(block){
+    // Не дописываем к 19 цифрам рубли и не объединяем два соседних ИНН.
+    var n=block.replace(/ /g,'');
+    if(n.length===20&&!/^\d{19} \d$|^\d{10} \d{10}$/.test(block))joined.push(n);
+  });
+  if(!accs.length)accs=joined;
   r.ks=accs.filter(function(a){return a.indexOf('301')===0})[0]||null;
-  var cand=accs.filter(function(a){return a.indexOf('301')!==0});
-  if(r.bik){var good=cand.filter(function(a){return accOk(r.bik,a)});r.acc=good[0]||cand[0]||null}else r.acc=cand[0]||null;
+  function raschetny(a){return a.indexOf('301')!==0}
+  var cand=accs.filter(raschetny);
+  // В PDF рядом с номером бывает сумма. Возможные границы групп нужны
+  // только для остановки. Не выбираем по ним номер для досье.
+  var variants=new Set(cand.concat(joined.filter(raschetny)));
+  var groups=/\D(?=(\d{5} \d{3} \d \d{4} \d{7}|\d{5} \d{3} \d{12}|\d{5} \d{4} \d{11}|(?:\d{4} ){4}\d{4}|(?:\d{5} ){3}\d{5})(?!\d))/g;
+  while((m=groups.exec(fields)))if(raschetny(m[1]))variants.add(m[1].replace(/ /g,''));
+  // Явная подпись позволяет заметить и нестандартный разрыв в номере.
+  var labelled=/(?:р *\/ *с|расч[её]тный сч[её]т)[ :№]*(\d(?:[ \r\n]*\d){19})(?!\d)/gi;
+  while((m=labelled.exec(fields))){
+    if(/^\d{19} \d$/.test(m[1])&&/^ \d/.test(fields.slice(labelled.lastIndex)))continue;
+    var n=m[1].replace(/\s/g,'');
+    if(raschetny(n))variants.add(n);
+  }
+  // Контрольный ключ не определяет, какой из разных счетов относится к сделке.
+  if(variants.size>1)r.raznyeScheta=true;
+  else r.acc=cand[0]||null;
   // КПП (schet-kpp-v1): каждый КПП — тому ИНН, что стоит прямо перед ним (не дальше 120 знаков; «КПП … ИНН …» — тому, что сразу после).
   // Позиция — по цифрам КПП, а не по слову: в «ИНН/КПП 7707083893/773601001» КПП идёт после ИНН.
   // У ИП (12 цифр) КПП нет; чужой КПП поставщику не достаётся — ни «первый в тексте», ни покупателя.
@@ -526,6 +551,10 @@ function check(text){
   var v=sbrosScheta();
   if(!text||text.replace(/\s/g,'').length<20){msg.textContent='Вставьте текст счёта или загрузите PDF.';return}
   var r=parse(text);
+  if(r.raznyeScheta){
+    msg.textContent='Похоже, в тексте разные расчётные счета. Уточните у поставщика по телефону из договора, какой счёт оставить для этой оплаты.';
+    return;
+  }
   if(!r.inns.length&&!r.acc){msg.textContent='Не нашли в тексте ни ИНН, ни номера счёта. Если PDF — это скан-картинка, вставьте реквизиты текстом.';out.hidden=true;return}
   msg.textContent='';
   run(r,pickSeller(r),v);
